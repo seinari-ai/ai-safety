@@ -1,0 +1,9 @@
+task	method	d	r	frame	max_gap	first	rival	above	n
+Mode	Square	8	9	0	1	4	7	0	3000
+Mode	Square	9	9	0	-0	9	8	2999	3000
+Mode	Haar	8	9	0	0.4936938139	3	4	2915	3000
+Mode	Haar	8	9	1	0.4724066606	7	0	2918	3000
+Mode	Haar	8	9	2	0.257099374	5	6	2964	3000
+Mode	Haar	8	9	3	0.274686141	9	0	2961	3000
+Mode	Haar	8	9	4	0.5130698481	2	8	2908	3000
+Mode	Balanced	8	9	0	0.1428571429	0	9	2983	3000

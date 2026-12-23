@@ -1,0 +1,25 @@
+# Exact convex surrogate dimensions for risk, abstention, and preference learning
+
+How many real coordinates must a convex loss predict before decoding for tail risk ($\mathrm{CVaR}_\alpha$ and spectral risk measures), selective prediction / abstention, and RLHF pairwise-preference / Best-of-$N$ decision targets? Every theorem below holds against unrestricted decoders and both indirect elicitation and conditional calibration. [Proofs and formulas](PROOF_NOTE.md) · [Prior work](LITERATURE.md) · [Lean imports](TargetReports.lean)
+
+## Results
+
+- **Expected shortfall and spectral risk.** For a positive linear combination of shortfalls at $k\ge1$ distinct interior levels:
+  - On **convex report domains** over all integrable real laws, the exact dimension is **$k+1$** (2 for $\mathrm{CVaR}_\alpha$), attained by one shared-scale loss on a single open half-space ([Spectra](TargetReports/Spectra.lean), [Barrier](TargetReports/Barrier.lean), [Real](TargetReports/Real.lean)).
+  - On **$n$ ordered outcomes** (or $n$ ordered integrable mixture components), the exact full-space dimension is **$\min(n-1, k+1)$** ([Value](TargetReports/Value.lean), [Knot](TargetReports/Knot.lean), [Cuts](TargetReports/Cuts.lean), [Atoms](TargetReports/Atoms.lean), [Experiment](TargetReports/Experiment.lean)).
+  - On **full Euclidean space $\mathbb R^d$ with a common lower or upper support endpoint** (including half-lines with an unbounded adverse tail), **$k+1$** coordinates suffice (`Observation.bounded`, `Observation.floor`, [Ceiling](TargetReports/Ceiling.lean)), disproving a $\ge 3$ requirement for $\mathrm{CVaR}_\alpha$ on bounded-from-one-side common-interval families.
+  - On **full Euclidean space $\mathbb R^d$ over all integrable real laws**, **$k+2$** coordinates suffice via a learned baseline ([Baseline](TargetReports/Baseline.lean)), and for $\mathrm{CVaR}_\alpha$ ($k=1$) **no full-plane loss in $\mathbb R^2$ works**: the exact full-space dimension is **3** (`Plane.Test.impossible`, `Plane.full_space_impossible`, `Plane.full_space_exact`; [Plane](TargetReports/Plane.lean) through [Whole](TargetReports/Whole.lean)). `Plane.full_space_impossible` tests finitely supported atomic laws (settling `Observation.allLaws` and finitely supported classes rather than the restricted continuous-density-on-$\mathbb R$ subclass of Finocchiaro–Frongillo–Waggoner 2021 Corollary 19); for $k \ge 2$ spectral risk on full $\mathbb R^d$ over `Observation.allLaws`, the exact dimension remains open in $[k+1, k+2]$.
+- **Selective prediction and abstention.** Write $\tau = 1 - c$ for rejection cost $c$ and $n$ labels.
+  - **One-label rejection:** when $m\tau < 1 \le (m+1)\tau$, attained indirect elicitation needs **$\min(n-1, 2m)$** coordinates (including **2** at half cost for any $n\ge3$, via a fractional quantile arc), and calibration matches throughout every open step $m\tau < 1 < (m+1)\tau$ ([Separation](TargetReports/Separation.lean), [Radon](TargetReports/Radon.lean), [Gate](TargetReports/Gate.lean), [Grids](TargetReports/Grids.lean), [Local](TargetReports/Local.lean), [Reciprocal](TargetReports/Reciprocal.lean)). At $\tau = 1/2$, no decoder calibrates the two-coordinate fractional arc ([ArcFailure](TargetReports/ArcFailure.lean)), separating attainment from calibration for that loss.
+  - **Top-$k$ rejection ($2 \le k < n$):** exact dimension is **$n-1$** for every positive cost $c > 0$ ([Selection](TargetReports/Selection.lean)), an arbitrarily large jump from one label to two.
+- **RLHF pairwise comparisons and Best-of-$N$.** On any curved Bradley–Terry / monotone-response comparison design with balanced continuous strictly increasing links $f_b(t) + f_b(-t) = 1$ (`Comparison.Curve.reverse`, including logistic links and known per-edge flip noise $\rho_b < 1/2$), whenever row differences identify the parameter space $V$ and within-menu utility differences span $V^*$, the exact dimension is **$\dim V$** ([Preferences](TargetReports/Preferences.lean), [Reward](TargetReports/Reward.lean)). For unrestricted item rewards on a connected graph over $n$ items, a best item (`Comparison.graph_policy`), every pairwise answer (`Comparison.graph_ranking`), and Best-of-$N$ for every $N \ge 2$ (`Comparison.graph_bestOf`) all cost exactly **$n-1$**; a single prompt-level scalar fails whenever $n \ge 3$, while disconnected graphs lose identifiability in every dimension.
+
+## Reproduce
+
+From this directory with Lean 4.33.0 and the sibling `convex-surrogate-complexity` library:
+
+```sh
+lake build TargetReports && lake env lean --trust=0 04-convex-surrogate-targets/Audit.lean
+```
+
+[Lake](../lakefile.toml) passes `--trust=0` to the library. Lean 4.33.0 verified **38 project modules**, **1,119 declarations**, and **873 theorems** with **0 errors**, **0 warnings**, **0 `sorry`/`admit`/`native_decide`**, and standard axioms only (`Quot.sound`, `Classical.choice`, `propext`). The topological Borsuk–Ulam dependency backports three Apache 2.0 modules from [TauCeti](TargetReports/TauCeti/LICENSE), audited in the same run.

@@ -1,0 +1,7 @@
+name = "formal_elk"
+version = "0.1.0"
+defaultTargets = ["ELK"]
+
+[[lean_lib]]
+name = "ELK"
+moreLeanArgs = ["--trust=0"]

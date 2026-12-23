@@ -1,0 +1,23 @@
+name = "hidden_markov_prediction"
+version = "0.1.0"
+defaultTargets = ["Seinari", "Pure", "HiddenMarkovPrediction"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "Pure"
+globs = ["Pure.+"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "HiddenMarkovPrediction"
+roots = ["HiddenMarkovPrediction"]
+moreLeanArgs = ["--trust=0"]

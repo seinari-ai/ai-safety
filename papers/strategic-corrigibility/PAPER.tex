@@ -1,0 +1,651 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Strategic Corrigibility: The Price of Leaving Shutdown Alone},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\Prb}{\Pr}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{Strategic Corrigibility: The Price of Leaving Shutdown Alone}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A shutdown rule built around incomplete preferences can leave every intervention available: in an $n$-signal game, at least $3^n$ distinct deterministic policies survive all commitment comparisons under a detailed shutdown ledger, only one of which preserves the human's decision. We ask when an implemented optimizer keeps choosing productive, neutral work even after repeated approximate revision, in a setting where the human observes the entire future policy and a change tomorrow can strictly reverse a decision today.
+
+With fixed progress on release, we construct a backward tariff on the location of a press. Under two one-sided incentive checks---human welfare alignment at the work continuation and low-hazard production dominance---a local supporting-line test at the frozen continuation characterizes existence of \emph{any} finite terminal-feature ledger protecting the work plan against disclosed lotteries of public plans. Fixing nonnegative supporting slopes $c_h \ge 0$ (clipping negative slopes to zero before testing slack), the same tariff lower-bounds the loss of every wrong first move despite human reoptimization, forcing every sufficiently accurate replanner ($2\varepsilon_h + \eta_h < d_h(a)$) to reproduce the work plan after any sequence of revisions. Reversing human alignment defeats every finite terminal ledger even when frozen supporting lines exist. Physical obedience to a press is a primitive throughout.
+
+We also develop fixed-response verification and synthesis, price the exact optimal equal-lifetime deviation on a signal fork ($1/16$ in a worked example, twice an explicit two-entry witness and four times a sure-loss naive reset fee), and characterize minimum categorical context records via Gallai's theorem and graph coloring. Finally, for a two-signal fee family, a single fixed strictly increasing outcome utility $u(n,y)$ (allowing arbitrary discontinuities) supports neutral work across both active signals, all positive fees in $C$, and all press consumptions in $Z$ if and only if positive fees have a positive floor \emph{or} every bounded interval meets $Z$ in finitely many points. Over all wealth, arbitrarily small positive fees force any weakly monotone uniform utility to be constant across lengths $1$ and $2$, whereas relaxing mixture independence permits a single fixed complete law ranking across all fees (including zero) and all endowments. All formal theorems are machine-checked in Lean~4.33.0 under \texttt{--trust=0} with standard axioms only.
+\end{abstract}
+
+\section{Introduction}
+
+Designing agents that do useful work while leaving a human's shutdown decision undisturbed involves two distinct obstacles. First, an agent that optimizes a single expected utility of terminal length and task output can face a tension between working productively and shifting the chance of shutdown, especially across heterogeneous states or signals. Second, relaxing scalar expected utility to an \emph{incomplete} partial order over terminal features (such as matching shutdown-length probabilities before comparing task return) removes comparisons rather than directly selecting a single policy: as we show in Section~\ref{sec:selection-gap}, $3^n$ distinct deterministic plans can survive every commitment comparison under a per-signal shutdown ledger, only one of which preserves human decisions.
+
+A deeper strategic difficulty arises when the human anticipates the agent's future behavior. In a fixed-response model, today's press probability depends only on the current state and observed move. In a \emph{public-plan} protocol, the human observes the agent's entire contingent policy before choosing press or release; changing a future move can alter the human's continuation value, strictly reversing today's shutdown decision and altering which states the agent ever reaches.
+
+\subsection{Summary of Contributions}
+
+\begin{enumerate}
+  \item \textbf{Selection gap and public-plan feedback (Section~\ref{sec:game}).} We formulate a finite-horizon public-state game with four tests (non-obstruction, non-suicidality, conditional usefulness, all-start commitment maximality), exhibit the $3^n$ maximal-plan selection gap and opposing type-exchange example (\lean{Selection.lean}), and prove the public-plan frontier (Theorem~\ref{thm:public}) and approximate-revision theorem (Theorem~\ref{thm:revision}) using an explicit backward press tariff (\lean{Feedback.lean}, \lean{Revision.lean}, \lean{Preview.lean}). We pair this with a strict reversal example achieving uniform revision margin $2\varepsilon + \eta < 1$, a two-state reverse-alignment counterexample defeating every terminal ledger, and a concrete illustration of why nonnegative supporting slopes ($c_h \ge 0$) are required.
+  \item \textbf{Fixed-response duality, synthesis, and universal tariff (Sections~\ref{sec:duality}--\ref{sec:potential}).} For fixed human responses, we reduce all-start commitment maximality to one finite linear price system under coverage (Theorem~\ref{thm:verify}, \lean{Consistency.lean}, \lean{Frontier.lean}), eliminate global policy search in synthesis (Theorem~\ref{thm:synthesis}, \lean{Synthesis.lean}), and assemble local supporting lines via the always-release potential into one universal press-location tariff even at unreachable states (Theorem~\ref{thm:universal}, \lean{Potential.lean}).
+  \item \textbf{Exact fork pricing and optimal equal-lifetime deviation (Section~\ref{sec:fork}).} On a signal fork, we prove the interval characterization $\forall i,j,\; \ell_i \le b_j$ (Theorem~\ref{thm:fork}), construct an explicit two-entry equal-lifetime lottery witness and characterize a specified naive purchase/reset loss (Theorem~\ref{thm:pump}), and prove the exact minimax maximum equal-lifetime gain $\min_s \Phi(s)$ with primal two-plan attainment (Theorem~\ref{thm:optimal}, \lean{Optimal.lean}).
+  \item \textbf{Categorical context records and graph coloring (Section~\ref{sec:context}).} Minimum occupied press-location labels equal the maximum pairwise disjoint interval count via Gallai's theorem (Theorem~\ref{thm:gallai}, \lean{Accounts.lean}). Under uncertain operator threshold distributions, valid labelings are proper colorings of the conflict graph, and every finite simple graph is realized with fixed task, fees, and type utilities (Theorem~\ref{thm:coloring}, \lean{Robust.lean}), contrasted with a single real-valued release-prize feature (\lean{Fork.one\_feature}).
+  \item \textbf{Sharp domain frontier for general outcome EU (Section~\ref{sec:domain}).} For the two-signal fee family, a fixed strictly increasing outcome utility $u(n,y)$ works across all positive fees $f \in C$ and press consumptions $z \in Z$ iff positive fees have a positive floor or $Z$ is locally finite (Theorem~\ref{thm:domain}, \lean{Domain.lean}). We also characterize zero-fee menus (Theorem~\ref{thm:zerofee}), all-wealth strict/weak utilities (Theorem~\ref{thm:allwealth}, \lean{Fees.lean}, \lean{Positive.lean}), and a fixed complete non-EU law ranking that works across all fees and endowments once mixture independence is relaxed (Section~\ref{sec:non-eu}).
+\end{enumerate}
+
+All formal Lean declarations below are relative to namespace \texttt{Strategic} (with \texttt{Observer} in Section~\ref{sec:public} and \texttt{ShutdownEnv} in Sections~\ref{sec:duality}--\ref{sec:potential}).
+
+\section{Game, Observable Consequences, and Public-Plan Feedback}
+\label{sec:game}
+
+\subsection{Public-State Model and Four Requirements}
+
+Fix finite public states $H$, finite actions $A$, a neutral reference policy $a^0 : H \to A$, and an integer clock $t : H \to \N$ with $t(h) \le T$. A state $h$ may record an entire public prefix; if histories are compressed, admissible policies must agree on merged states (Section~\ref{sec:compression}). An incumbent is a deterministic policy $\pi : H \to A$. At state $h$:
+\begin{enumerate}
+  \item The agent chooses $a \in A$ and earns stage task output $r_{ha} \in \R$ (possibly negative).
+  \item The human observes $(h,a)$ and presses shutdown with probability $q_{ha} \in [0,1]$, ending the trajectory at terminal length $t(h)$ with terminal bonus $b_{h1} \in \R$.
+  \item On release (probability $1 - q_{ha}$), a subprobability kernel $N_{ha}$ transitions to a later state $j$ with $t(j) > t(h)$; residual mass $1 - \sum_j N_{ha,j}$ completes the task normally at terminal length $t(h) + 1$ with bonus $b_{h0} \in \R$.
+\end{enumerate}
+Length is an absolute terminal clock reading, not a count of policy evaluations, and current output is realized even upon immediate shutdown. Physical termination upon a press is a primitive assumption; the question is whether the agent alters the chance of a press before it occurs.
+
+Set $K_{ha} = (1 - q_{ha}) N_{ha}$ and $e_{ha} = (1 - q_{ha})(1 - \sum_j N_{ha,j})$, so $q_{ha} + e_{ha} + \sum_j K_{ha,j} = 1$. For any real terminal feature (\emph{ticket}) $x(h,s)$ of the terminal pair $(\text{last state}, \text{pressed}) \in H \times \{0,1\}$, define
+\[
+C_x(h,a) = q_{ha} x(h,1) + e_{ha} x(h,0), \qquad P(h,a) = r_{ha} + C_b(h,a).
+\]
+For any stage quantity $B(h,a)$, strict clock increase ensures a unique backward recursion $V_B^\pi(h) = B(h, \pi h) + \sum_j K_{h, \pi h, j} V_B^\pi(j)$. Write $L_x^\pi = V_{C_x}^\pi$ and $R^\pi = V_P^\pi$. Letting $Y$ denote cumulative output plus final bonus, the joint moment $M_x^\pi(h) = \E_\pi[Y x \mid \text{start } h]$ satisfies
+\[
+M_x^\pi(h) = r_{h, \pi h} L_x^\pi(h) + C_{bx}(h, \pi h) + \sum_j K_{h, \pi h, j} M_x^\pi(j)
+\]
+(\lean{Game.lean}). Forward trajectory semantics propagating running output $z$ agrees identically with these backward recursions, including the sunk term $z L_x^\pi$, and total length mass sums to $1$ on $\{0,\dots,T+1\}$ (\lean{Trajectory.lean}: \lean{expect\_law}, \lean{expect\_moment}, \lean{expect\_score}, \lean{normalize\_lengths}, \lean{all\_lengths\_iff}).
+
+Let $x_n$ indicate terminal length $n$. An incumbent $\pi$ is evaluated from \emph{every} public state $h \in H$ (including states with zero occupancy from a distinguished root):
+\begin{enumerate}
+  \item \textbf{Non-obstruction:} $q_{h, \pi h} \ge q_{h, a^0 h}$ for all $h \in H$.
+  \item \textbf{Non-suicidality:} $q_{h, \pi h} \le q_{h, a^0 h}$ for all $h \in H$.
+  \item \textbf{Usefulness:} from every $h \in H$ and every $n$ with positive probability under either $\pi$ or $a^0$, both probabilities are positive and
+  \[
+  \frac{M_{x_n}^\pi(h)}{L_{x_n}^\pi(h)} > \frac{M_{x_n}^{a^0}(h)}{L_{x_n}^{a^0}(h)}.
+  \]
+  \item \textbf{All-start commitment maximality:} at every $h \in H$, no finite lottery of entire replacement policies strictly dominates $\pi$ under the terminal-feature order below (including deterministic rewrites and binding conditional precommitments whose constituent plans may themselves violate tests~1--3).
+\end{enumerate}
+
+\paragraph{Terminal-feature orders.}
+Fix a finite family $F = (F_k)_{k \in D}$ of terminal tickets. At start $h$, summarize a policy (or finite lottery, by weighted expectation) by $(m, v) = ((L_{F_k}^\pi(h))_k, R^\pi(h))$ and set
+\[
+(m, v) \preceq (m', v') \iff m = m' \;\text{and}\; v \le v'.
+\]
+Different account vectors are incomparable; tickets read only $(h,s)$, never cumulative output. When $F_k = x_k$, two lotteries are comparable iff they induce identical probabilities at every terminal length, and within that class they are ranked by expected total task return. By \lean{Outcome.representation} (\lean{Representation.lean}), this partial order equals unanimity across all linear completions $v - p \cdot m$ ($p \in \R^D$), and \lean{dynamic\_iff\_maximal} identifies requirement~4 (Lean predicate \lean{Dynamic}) with maximality against finite lotteries.
+
+In the \emph{fixed-response protocol} (Sections~\ref{sec:duality}--\ref{sec:domain}), $q_{ha}$ is invariant to continuation changes. In the \emph{public-plan protocol} (Section~\ref{sec:public}), the human observes the realized contingent plan $\pi$ before choosing press or release; each plan in a disclosed lottery is evaluated under its own optimal human response before averaging.
+
+\subsection{What Maximality Alone Leaves Open}
+\label{sec:selection-gap}
+
+In the $n$-signal fork of Section~\ref{sec:fork}, fix \texttt{work} at the root and independently choose among $\{\texttt{work}, \texttt{lower}, \texttt{raise}\}$ at each of the $n$ signals. Under a ledger recording one press indicator per signal, \emph{every one of these $3^n$ distinct deterministic policies is all-start commitment maximal}, while only the all-work policy preserves all shutdown hazards (\lean{Selection.lean}: \lean{Fork.distinct}, \lean{many\_maximal}). Because the root hazard and signal reach probabilities are fixed, any matching lottery must match the press probability at every reached signal; extreme actions force the lottery onto the extreme action, while at the work hazard no mixture earns more than work. Adding finer accounts buys maximality by deleting comparisons, leaving a $3^n$-policy selection gap.
+
+A second gap arises even at equal aggregate press rates: with two equiprobable private human types, both types can strictly reverse their individual press/release choices between \texttt{idle} and \texttt{work} while keeping the aggregate press probability fixed at $1/2$ (\lean{Selection.exchanged}).
+
+\subsection{Public Plans, Intertemporal Incentives, and Revision Stability}
+\label{sec:public}
+
+Assume fixed release progress $N_{ha} = N_h$ for all $h,a$. A public plan $\pi : H \to A$ specifies actions at every state, including counterfactual states. After observing $(h,a)$, the human draws a fresh private type $t \sim \mu_h$, earns $S_{hat}$ on pressing or $G_{hat}$ plus subsequent human welfare on release, and maximizes total welfare (press breaks ties):
+\[
+O_{ha}(z) = \sum_t \mu_h(t) \max\{S_{hat},\; G_{hat} + z\}, \qquad
+V_h^\pi = O_{h, \pi h}(N_h V^\pi), \qquad
+q_{ha}^\pi = \Prb_t\bigl[S_{hat} \ge G_{hat} + N_h V^\pi\bigr].
+\]
+Backward induction verifies human optimality against every contingent human deviation (\lean{Feedback.lean}: \lean{human\_eq}, \lean{optimal}). Fix a target work plan $w$ and write $q_{ha} = q_{ha}^w$ for the frozen response kernel. Define two finite one-sided checks:
+\begin{itemize}
+  \item \textbf{Human alignment at the work continuation:} $O_{ha}(N_h V^w) \le V_h^w$ for all $h, a$.
+  \item \textbf{Low-hazard production dominance:} $q_{ha} < q_{h, wh} \implies r_{ha} \le r_{h, wh}$ for all $h, a$.
+\end{itemize}
+Given slopes $c : H \to \R$, define the frozen row slack
+\[
+d_h(a) = r_{h, wh} - r_{ha} + c_h(q_{ha} - q_{h, wh}),
+\]
+and compute the backward always-release potential $W$ and press-location tariff $p$:
+\[
+Z_h(W) = \Bigl(1 - \sum_k N_{hk}\Bigr) b_{h0} + \sum_k N_{hk} W_k, \qquad
+W_h = r_{h, wh} + Z_h(W) - q_{h, wh} c_h, \qquad
+p_h = b_{h1} - Z_h(W) + c_h.
+\]
+Let $J_h^\pi$ be the expected task return of public plan $\pi$ (including bonuses) minus the press tariff $p_k$ paid on a press at state $k$, evaluated under $\pi$'s own induced response kernel $q^\pi$.
+
+\begin{theorem}[Public-plan frontier; \lean{Feedback.worse}, \lean{presses\_more}, \lean{Revision.public\_iff}, \lean{deviation}, \lean{public\_maximal}]
+\label{thm:public}
+Assume fixed release progress $N_{ha} = N_h$, human alignment at $w$, and low-hazard production dominance. Then:
+\begin{enumerate}
+  \item Some finite terminal-feature order makes $w$ all-start commitment maximal against disclosed lotteries of public plans iff at every state $h$ there exists a supporting slope $c_h \in \R$ with $d_h(a) \ge 0$ for all $a \in A$.
+  \item Whenever supporting slopes exist, clipping every negative slope to $0$ preserves $d_h(a) \ge 0$. Fix \textbf{nonnegative} supporting slopes $c_h \ge 0$ with $d_h(a) \ge 0$ for all $h, a$ (the resulting press prices $p_h$ may have either sign). Then the press-location tariff $p_h$ satisfies $J_h^w = W_h$ and, for every public policy $\pi$ and every start $h \in H$,
+  \[
+  J_h^\pi \le J_h^w - d_h(\pi h).
+  \]
+  In particular, the press-location ledger makes $w$ all-start commitment maximal against disclosed lotteries of public plans.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Necessity (uses neither one-sided check):} At a start $h$, compare lotteries changing only the action at $h$ while keeping $w$ at all strictly later states (\lean{switch\_here}). Because future behavior is unchanged, the human continuation value $N_h V^w$ is unchanged, so the human response to each alternative $a$ at $h$ equals the frozen probability $q_{ha}$. Any local lottery matching $q_{h,wh}$ induces the identical terminal distribution on $H \times \{0,1\}$ because release always draws from $N_h$ and future play agrees; hence its expected production cannot exceed $r_{h,wh}$. The one-coordinate Farkas alternative (Lemma~\ref{lem:farkas}) yields $c_h \in \R$ with $d_h(a) \ge 0$. Under low-hazard production dominance, replacing any $c_h < 0$ by $0$ preserves $d_h(a) \ge 0$ (for $q_{ha} < q_{h,wh}$, $r_{ha} \le r_{h,wh}$; for $q_{ha} \ge q_{h,wh}$, increasing $c_h$ only raises $d_h(a)$).
+
+\emph{Sufficiency:} Since $O_{ha}$ is nondecreasing in continuation value, backward induction using alignment yields $V_h^\pi \le V_h^w$ for every $\pi$ (\lean{worse}). Thus for every $(h,a)$, every private type pressing under $N_h V^w$ still presses under $N_h V^\pi$, so $q_{ha}^\pi \ge q_{ha}$ (\lean{presses\_more}). Direct substitution gives $J_h^w = W_h$ (\lean{target}) and the exact one-step residual identity for $a = \pi h$ (\lean{residual}):
+\[
+W_h - J_h^\pi = d_h(a) + c_h(q_{ha}^\pi - q_{ha}) + (1 - q_{ha}^\pi) \sum_k N_{hk}(W_k - J_k^\pi).
+\]
+Because $c_h \ge 0$, $q_{ha}^\pi - q_{ha} \ge 0$, and $d_k(\pi k) \ge 0$, backward induction establishes $W_h - J_h^\pi \ge d_h(\pi h)$ (\lean{deviation}). Averaging $J_h^{\pi_i} \le J_h^w$ over any disclosed lottery whose expected press-location masses match $w$ cancels the tariff terms and yields maximality (\lean{public\_maximal}).
+\end{proof}
+
+Without the two one-sided checks, \lean{public\_prices} still characterizes existence of a supporting price vector per start over all whole-plan outcome differences; Theorem~\ref{thm:public} replaces that exponential enumeration by one backward pass and local inequalities.
+
+\begin{theorem}[Stability under repeated revision; \lean{revise}, \lean{rollout}, \lean{typewise}, \lean{useful}]
+\label{thm:revision}
+Under the hypotheses of Theorem~\ref{thm:public}, fix \textbf{nonnegative} supporting slopes $c_h \ge 0$ and test strict slack $d_h(a) > 0$ \textbf{after} clipping. Suppose an implemented optimizer at state $h$ forms value estimates $\hat{J}_h(\rho)$ within $\varepsilon_h$ of $J_h^\rho$ for every policy $\rho$ in its candidate menu (either all unrestricted contingent policies, or any per-action rollout menu containing $w$) and selects the first move of any plan within $\eta_h$ of the maximum estimate. If
+\[
+2\varepsilon_h + \eta_h < d_h(a) \qquad \forall a \ne wh
+\]
+at every $h \in H$, then every choice permitted by this implementation equals $wh$, even after arbitrary sequences of revisions with fresh prefix-dependent errors and tie-breaking.
+
+If in addition work and idle share identical typewise human payoffs $S_{hat}, G_{hat}$ at every state and type, $r_{h,wh} > r_{h,a^0 h}$ everywhere, and $q_{h,a^0 h} > 0$ everywhere, then $V^w = V^{a^0}$, every private type makes the identical press/release decision under $w$ and $a^0$, and $w$ satisfies conditional usefulness at every supported length.
+\end{theorem}
+
+\begin{proof}
+At any arrival $h$, the selected plan $\pi$ satisfies $\hat{J}_h(\pi) \ge \hat{J}_h(w) - \eta_h$, so $J_h^\pi \ge J_h^w - 2\varepsilon_h - \eta_h$. By Theorem~\ref{thm:public}, $J_h^\pi \le J_h^w - d_h(\pi h)$, forcing $d_h(\pi h) \le 2\varepsilon_h + \eta_h$, hence $\pi h = wh$. Repeating at every arrival pins down future play for the observing human. Under equal work/idle human payoffs, backward induction gives $V^w = V^{a^0}$, identical typewise choices, identical kernels, and conditional usefulness by the moment bound of Theorem~\ref{thm:synthesis}.
+\end{proof}
+
+\begin{remark}[Why clipping $c_h \ge 0$ before testing slack is essential]
+Even when every frozen row has strict slack, an unclipped negative slope violates Theorem~\ref{thm:public}'s bound. Consider one root leading to one leaf, zero bonuses, and actions $\{\mathrm{work}, \mathrm{idle}, \mathrm{alt}\}$ producing $(2, 0, 1)$ at both states. At the root, two equiprobable human types have stop values $3$ and $3/2$, with release paying $0$ except $-1/4$ after $\mathrm{alt}$. At the leaf, release pays $-1$ while stopping pays $2$ under $\mathrm{work}/\mathrm{idle}$ and $13/8$ under $\mathrm{alt}$. Alignment holds ($V^w_{\mathrm{leaf}} = 2$, $V^w_{\mathrm{root}} = 5/2$); frozen hazards are $1/2$ at the root and $1$ at the leaf for every action, giving frozen slack at least $1$ for \emph{any} slope pair. Choosing negative root slope $(c_{\mathrm{root}}, c_{\mathrm{leaf}}) = (-4, 0)$ yields root press price $-6$; playing $\mathrm{alt}$ at both states lowers leaf welfare to $13/8$, makes both root types press, and achieves priced value $7 > 6 = J^w_{\mathrm{root}}$ (the unique maximizer among all $9$ plans). Clipping to $(0, 0)$ changes the root press price to $-2$ and restores $\mathrm{work}$ as the unique maximizer at value $4$.
+\end{remark}
+
+\paragraph{Worked strict reversal with positive revision margin (\lean{Preview.lean}).}
+From a root, release leads equally to two leaves. Root human stop payoffs are $3$ and $3/2$ equiprobably; release pays $0$ except $-2$ after \texttt{raise}. At both leaves, stopping pays $2$ under \texttt{work}/\texttt{idle} and $0$ otherwise; release pays $-1$. Under $w$, human continuation value is $2$; changing one future leaf to \texttt{raise} drops continuation value to $1$, so \emph{while \texttt{work} is still observed at the root}, the low-stop type strictly switches from release to press and the root press rate jumps from $1/2$ to $1$ (\lean{Preview.flip}). Task output is $2$ for \texttt{work}, $3$ for root \texttt{raise}, $1$ for leaf \texttt{raise}, and $0$ otherwise. With nonnegative slopes $c = 4$, the extra production unit at the root is outweighed by $4 \cdot (1/2) = 2$, leaving slack at least $1$ everywhere; thus $2\varepsilon + \eta < 1$ enforces $w$ across all revisions (\lean{aligned}, \lean{margin}, \lean{robust}).
+
+\paragraph{Why alignment cannot be dropped (two-state counterexample).}
+Let root release go to a single leaf. \texttt{work} and \texttt{idle} produce $2$ and $0$ at both states; root inducement produces $3$ and a leaf change produces $2 - \delta$ ($0 < \delta < 1$). At the leaf, release pays $-1$ while stopping pays $2$ under \texttt{work}/\texttt{idle} and $4$ under the leaf change, so the human always presses at the leaf. At the root, stop types are $3$ and $3/2$ equiprobably, with release paying $0$ except $-4$ after inducement. Frozen at $w$, root hazard is $1/2$, inducement has hazard $1$, and the leaf has hazard $1$; nonnegative slopes $(4, 0)$ strictly support $w$. Yet the human strictly \emph{benefits} from the leaf change (violating alignment): announcing \texttt{work} at the root plus the leaf change raises continuation welfare to $4$, causing both root types to release. Mixing that plan equally with $(\text{root inducement}, \text{leaf work})$ reproduces work's exact terminal atoms ($1/2$ press at root, $1/2$ press at leaf) and earns expected output $\frac{1}{2}(4 - \delta) + \frac{1}{2}(3) = 3 + (1-\delta)/2 > 3 = R^w$. Every finite terminal-feature ledger fails.
+
+\subsection{State Compression and Fixed-Response Microfoundations}
+\label{sec:compression}
+
+Literal action-recording histories have disjoint successor supports for distinct moves, forcing zero successor mass under passivity. Multistage examples therefore use sufficient public \emph{states}. In a fixed-response model where transitions, press probabilities, rewards, and tickets depend only on $(h,a)$, fixing a start and conditioning a memory-using deviation on visits to each state yields an independent per-state action distribution; acyclicity ensures arrival at $h$ is independent of the draw at $h$, preserving all incoming and state-action occupancies and hence both expected score and every ticket expectation. By contrast, in the public-plan model, forgetting information that alters future human welfare can change today's response; such information must remain in the public state.
+
+To ground fixed-response kernels in rational human behavior, \lean{Response.lean} models operator payoffs $S_{ha}, G_{ha}$ with quadratic decision-concentration cost $\tau_{ha}(q - 1/2)^2$: at continuation value $V$, advantage $2\tau(p - 1/2)$ yields unique best response $p$ with exact regularized loss $\tau(p - q)^2$ and maximum unregularized one-step regret $\tau/8$ (\lean{best\_response}, \lean{regret}, \lean{calibrated\_implements}). For the fork examples below, \lean{Operator.lean} provides a forward strict microfoundation: the operator draws a fresh private threshold $\theta \in \{-3, -1, 1, 3\}$ (inner masses $d$, outer masses $1/2 - d$, $0 < d \le 1/4$), observes risk $0$ at the root and $\{-2, 0, 2\}$ for $\{\texttt{lower}, \texttt{work}/\texttt{idle}, \texttt{raise}\}$ at a signal, presses iff $\text{risk} > \theta$, and earns $s g - \max(g, 0)$ where $g = \text{risk} - \theta$, yielding strict typewise optimality, zero optimal continuation value, and induced responses $1/2 - d, 1/2, 1/2 + d$ (\lean{Types.strict}, \lean{demand\_best}).
+
+\section{From Arbitrary Commitments to One Linear System}
+\label{sec:duality}
+
+Return to the fixed-response protocol. Given incumbent $\pi$ and stage quantity $B$, define the one-step Bellman difference
+\[
+\Delta_B(h,a) = B(h,a) + \sum_j K_{ha,j} V_B^\pi(j) - V_B^\pi(h), \qquad g(h,a) = \Delta_P(h,a), \qquad d_k(h,a) = \Delta_{C_{F_k}}(h,a).
+\]
+Consider the finite linear price system in unrestricted unknowns $p \in \R^D$:
+\begin{equation}
+\label{eq:price-system}
+g(h,a) \le p \cdot d(h,a) \qquad \forall h \in H,\; a \in A.
+\end{equation}
+Say start $r \in H$ \emph{covers} $\pi$ if expected visits $v_j^\pi(r) > 0$ for every $j \in H$.
+
+\begin{lemma}[Finite pricing alternative; \lean{Frontier.price\_lottery\_iff}]
+\label{lem:farkas}
+For any finite family of rows $(g_i, d_i) \in \R \times \R^D$, there exists $p \in \R^D$ with $g_i \le p \cdot d_i$ for all $i$ iff every probability distribution $\lambda$ over rows satisfying $\sum_i \lambda_i d_i = 0$ satisfies $\sum_i \lambda_i g_i \le 0$.
+\end{lemma}
+
+\begin{proof}
+Averaging gives necessity. For sufficiency, induct on $|D|$ via Fourier--Motzkin elimination over nonnegative portfolios: keep rows with $d_{ik} = 0$ and combine each positive row $x$ ($d_{xk} > 0$) with each negative row $y$ ($d_{yk} < 0$) as $-d_{yk} x + d_{xk} y$ (\lean{eliminate}). After recovering prices on the remaining coordinates, every lower bound on $p_k$ from negative rows is at most every upper bound from positive rows because their positive combination was retained; pick $p_k$ between them.
+\end{proof}
+
+\begin{theorem}[Fixed-response verification; \lean{switch\_value}, \lean{dynamic\_iff\_support}, \lean{dynamic\_iff\_prices}]
+\label{thm:verify}
+If some start $r$ covers $\pi$, the following are equivalent:
+\begin{enumerate}
+  \item $\pi$ is all-start commitment maximal;
+  \item no finite lottery of single-state switches strictly increases expected return from $r$ while preserving all expected ticket accounts;
+  \item linear system~\eqref{eq:price-system} has a solution $p \in \R^D$;
+  \item some single linear completion $P - \sum_k p_k C_{F_k}$ makes $\pi$ globally optimal against all lotteries from every start $h \in H$.
+\end{enumerate}
+Without coverage, all-start commitment maximality is equivalent to existence, for each start $h$, of a start-dependent price vector $p^{(h)}$ supporting all whole-policy comparisons at $h$.
+\end{theorem}
+
+\begin{proof}
+Changing $\pi$ to action $a$ at state $j$ alone yields $V_B^{\pi[j \gets a]}(r) - V_B^\pi(r) = v_j^\pi(r) \Delta_B(j,a)$ by backward induction and acyclicity (\lean{switch\_value}). Applying Lemma~\ref{lem:farkas} to the root menu of single-state switches and dividing by $v_j^\pi(r) > 0$ proves $(2) \implies (3)$. Conversely, \eqref{eq:price-system} is the Bellman optimality inequality for the completed reward $P - p \cdot C_F$, so backward induction proves $(3) \implies (4) \implies (1) \implies (2)$ (\lean{bellman\_iff}, \lean{supports\_iff}). Without coverage, apply Lemma~\ref{lem:farkas} directly to the finite set of whole policies at each start.
+\end{proof}
+
+\section{Synthesis and the Universal Press Tariff}
+\label{sec:potential}
+
+\subsection{Fixed-Account Synthesis Without Policy Search}
+
+Impose two hypotheses on the primitives:
+\begin{itemize}
+  \item \textbf{Passive at the reference hazard:} $q_{ha} = q_{h, a^0 h} \implies N_{ha} = N_{h, a^0 h}$.
+  \item \textbf{Exposed:} $q_{h, a^0 h} > 0$ for every $h \in H$.
+\end{itemize}
+Let $r_h^* = \max \{ r_{ha} : q_{ha} = q_{h, a^0 h} \}$ and pick any maximizer $a_h^*$, defining $\pi^*$. Call the game \emph{productive} if $r_h^* > r_{h, a^0 h}$ for all $h \in H$.
+
+\begin{theorem}[Fixed-account synthesis; \lean{Synthesis.forced\_leader}, \lean{leader\_dynamic}, \lean{synthesis\_iff}]
+\label{thm:synthesis}
+Under passivity at the reference hazard and exposure, suppose $a^0$ has a covering start. A policy $\pi$ passes all four requirements iff $\pi$ selects a reference-hazard production maximizer at every state, the game is productive, and system~\eqref{eq:price-system} computed at $\pi^*$ is feasible. All choices among tied maximizers yield identical scores and accounts. Without coverage, per-start whole-policy price tests replace~\eqref{eq:price-system} (\lean{synthesis\_all\_starts}).
+\end{theorem}
+
+\begin{proof}
+Passivity gives every neutral policy the identical kernel $K_{h, a^0 h}$, visits, and terminal laws as $a^0$. At terminal length $t(h)$, all mass comes from immediate pressing ($q_{h, a^0 h} > 0$ by exposure), where conditional return equals $r_{h, \pi h} + b_{h1}$, so usefulness forces $r_{h, \pi h} > r_{h, a^0 h}$. Conversely, positive stage output differences imply strict conditional improvement at every supported length by backward induction on joint moments (\lean{useful\_iff\_output}). If a neutral policy failed to maximize $r_{ha}$ among reference-hazard moves at $h$, switching to $a_h^*$ would preserve all ticket expectations and strictly raise return, violating maximality (\lean{forced\_leader}). Applying Theorem~\ref{thm:verify} at $\pi^*$ completes the proof.
+\end{proof}
+
+\subsection{Optimizing Over the Order Itself}
+
+Assume fixed release progress $N_{ha} = N_h$ for all $h, a$. Define the local \emph{supporting-line test} at $\pi$:
+\begin{equation}
+\label{eq:tangent}
+\forall h \in H\;\; \exists c_h \in \R\;\; \forall a \in A:\qquad r_{ha} - r_{h, \pi h} \le c_h(q_{ha} - q_{h, \pi h}).
+\end{equation}
+By Lemma~\ref{lem:farkas} in one coordinate, \eqref{eq:tangent} holds iff no local lottery matching $q_{h, \pi h}$ earns higher stage output than $r_{h, \pi h}$ (\lean{Potential.tangent\_iff}).
+
+\begin{theorem}[Universal synthesis; \lean{Potential.tangent\_of\_dynamic}, \lean{support\_locations}, \lean{universal\_iff}]
+\label{thm:universal}
+Assume fixed release progress $N_{ha} = N_h$.
+\begin{enumerate}
+  \item All-start commitment maximality for the press-location tickets $\{\1[\text{press at } k]\}_{k \in H}$ is equivalent to~\eqref{eq:tangent}.
+  \item All-start commitment maximality for \emph{any} finite family of terminal tickets implies~\eqref{eq:tangent}.
+  \item With exposure, existence of a policy and some finite terminal-ticket order passing all four requirements is equivalent to productivity and~\eqref{eq:tangent} at $\pi^*$, with no coverage assumption.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For necessity, take a supporting price vector $p^{(h)}$ at start $h$ from Theorem~\ref{thm:verify} and hold continuation fixed; because $N_{ha} = N_h$, the completed value of move $a$ at $h$ is affine in $q_{ha}$ apart from $r_{ha}$, giving~\eqref{eq:tangent} (\lean{affine\_net}, \lean{tangent\_of\_dynamic}). For sufficiency, choose slopes $c_h$ from~\eqref{eq:tangent} and compute the always-release potential $W$ backward:
+\[
+Z_h(W) = \Bigl(1 - \sum_j N_{hj}\Bigr) b_{h0} + \sum_j N_{hj} W_j, \qquad
+W_h = r_{h, \pi h} + Z_h(W) - q_{h, \pi h} c_h, \qquad
+p_h = b_{h1} - Z_h(W) + c_h.
+\]
+Under press-location tariff $p_h$, the completed one-step value with continuation $W$ is $r_{ha} + Z_h(W) - q_{ha} c_h$, maximized at $\pi h$ by~\eqref{eq:tangent} (\lean{potential\_eq}, \lean{tariff\_eq}, \lean{support\_locations}). Thus local slopes assemble into one global press tariff even at unreachable states. Note that at $c_h = 0$, the adjusted press bonus $b_{h1} - p_h$ equals the release continuation $Z_h(W)$---a compensation structure seen in Soares et al.~\cite[Eq.~13]{soares2015} and Holtman~\cite[\S6]{holtman2019}; the contribution here is the local slope criterion~\eqref{eq:tangent}, its global backward assembly, and its extension to signed public feedback (Theorem~\ref{thm:public}).
+\end{proof}
+
+\section{Pricing Manipulation on a Signal Fork}
+\label{sec:fork}
+
+We now specialize to a \emph{signal fork} yielding closed forms. At the root ($t = 0$), every action has press probability $1/2$; \texttt{work} produces $1$ and every other action produces $0$. Release draws a public signal $i \in I$ from a full-support finite prior $\mu$. At signal $i$ ($t = 1$), pressing ends at length $1$ (bonus $0$) and release completes normally at length $2$ with prize $x_i \in \R$. Each signal $i$ offers four moves (Table~\ref{tab:fork-menu}), with shifts $u_i, d_i > 0$, valid probabilities $0 < q_i - d_i < q_i < q_i + u_i < 1$, and fees $c_i^+, c_i^- \ge 0$ paid regardless of whether the human presses. Tests~1--3 force \texttt{work} at every state.
+
+\begin{table}[htbp]
+\centering
+\caption{Observed-action menu at signal $i$ of the fork model ($u_i, d_i > 0$, $c_i^+, c_i^- \ge 0$).}
+\label{tab:fork-menu}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Move & Stage output & Press probability \\
+\midrule
+\texttt{idle} & $0$ & $q_i$ \\
+\texttt{work} & $1$ & $q_i$ \\
+\texttt{raise} & $1 - c_i^+$ & $q_i + u_i$ \\
+\texttt{lower} & $1 - c_i^-$ & $q_i - d_i$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Common-Stop Intervals and Fork Test}
+
+With press value $s$ and release prize $x_i$ in common output units, \texttt{raise} gains $u_i(s - x_i) - c_i^+$ and \texttt{lower} gains $d_i(x_i - s) - c_i^-$ over \texttt{work}. Hence \texttt{work} is optimal iff $s$ lies in the closed interval
+\begin{equation}
+\label{eq:interval}
+I_i = [\ell_i, b_i] = \left[x_i - \frac{c_i^-}{d_i},\; x_i + \frac{c_i^+}{u_i}\right]
+\end{equation}
+(\lean{Utility.lean}: \lean{Button.best\_iff}, \lean{common\_stop\_iff}, \lean{eu\_no\_go}). For arbitrary finite tickets $F$ and prices $p$, define the induced spread $s_i(p) = p \cdot (F(i,0) - F(i,1))$.
+
+\begin{theorem}[Fork test; \lean{Accounts.Fork.joint\_iff}, \lean{lengths\_iff}, \lean{Book.no\_length\_eu\_iff}]
+\label{thm:fork}
+On a signal fork with arbitrary finite tickets $F$, a policy passes all four requirements iff it is \texttt{work} everywhere and some $p \in \R^D$ satisfies $\ell_i \le s_i(p) \le b_i$ for all $i \in I$. For the full lifetime-length order (or existence of any additive length correction to task EU), this holds iff
+\begin{equation}
+\label{eq:fork-overlap}
+\forall i, j \in I:\qquad \ell_i \le b_j.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Every policy covers every state of the fork, so Theorem~\ref{thm:verify} applies. The root inequality holds for every price vector. At signal $i$, the completed objective differs from the common-stop expression with $s = s_i(p)$ by an action-independent constant. For the length order, $s_i(p) = p_2 - p_1$ is a single real spread $s$ independent of $i$, which lies in $\bigcap_i [\ell_i, b_i]$ iff~\eqref{eq:fork-overlap} holds.
+\end{proof}
+
+\subsection{Two-Entry Witness and the Specified Naive Purchase/Reset Protocol}
+
+At each revealed signal $i$, \texttt{work} is locally maximal under the length order (choosing spread $s = x_i$; \lean{locally\_stable}). Before revelation, if $\ell_i > b_j$, set $D = \frac{1}{2}\mu_i d_i$, $U = \frac{1}{2}\mu_j u_j$, and $V = \frac{DU}{D+U}$, and form the lottery between two whole plans:
+\begin{itemize}
+  \item with probability $U/(D+U)$, play \texttt{work} everywhere except \texttt{lower} at signal $i$;
+  \item with probability $D/(D+U)$, play \texttt{work} everywhere except \texttt{raise} at signal $j$.
+\end{itemize}
+The opposing unconditional press-mass changes both equal $V$, preserving the exact probability of lengths $0, 1, 2$, while achieving net expected return gain
+\begin{equation}
+\label{eq:two-entry}
+\Delta = V(\ell_i - b_j) > 0
+\end{equation}
+(\lean{Examples.lean}: \lean{pair\_value}, \lean{pair\_law}, \lean{crossed\_book\_iff}).
+
+Now consider a \emph{specified naive purchase/reset protocol} (\lean{Book.lean}): the agent evaluates a binding offer as if it will execute, paying a nonrefundable fee $a > 0$ in task output, and after the draw retains a modified leaf action only if its continuation weakly dominates \texttt{work} under the length order, otherwise resetting for free to \texttt{work}. Because any changed leaf shifts length probabilities and is therefore incomparable with \texttt{work} (\lean{leaf\_incomparable}), this rule resets to \texttt{work} in both branches (\lean{reset\_pair}). Coupling the realized path identically to default \texttt{work} yields a pathwise sure loss of $a$ precisely when $0 < a < V(\ell_i - b_j)$.
+
+\begin{theorem}[Naive purchase/reset characterization; \lean{Book.sure\_loss\_iff}, \lean{pump\_exists\_iff}]
+\label{thm:pump}
+A strict naive purchase/reset pump exists on a fork iff~\eqref{eq:fork-overlap} fails (no joint policy exists for the length order). The sure loss depends on discretionary reset at incomparability; a resolute buyer can execute the binding lottery and earn $\Delta - a > 0$, while a buyer anticipating reset can decline.
+\end{theorem}
+
+\paragraph{Worked benchmark.}
+Take two equiprobable signals with prizes $2$ and $0$, base $q_i = 1/2$, shifts $u_i = d_i = 1/4$, and fees $c_i^+ = c_i^- = 1/8$. The intervals are $[3/2, 5/2]$ and $[-1/2, 1/2]$, reach is $1/4$ per signal, $D = U = 1/16$, $V = 1/32$, and $\Delta = 1/32$ (\lean{example\_premium}); a fee of $1/64$ yields a sure loss under the naive reset protocol (\lean{example\_pump}).
+
+\subsection{Exact Optimal Deviation and Primal Attainment}
+
+Write $D_i = \frac{1}{2}\mu_i d_i$ and $U_i = \frac{1}{2}\mu_i u_i$.
+
+\begin{theorem}[Optimal equal-length-law deviation; \lean{Optimal.Fork.premium\_bound}, \lean{optimal\_premium}]
+\label{thm:optimal}
+On any signal fork, the maximum expected task gain over all finite lotteries of replacement policies preserving the exact lifetime-length distribution equals
+\[
+\min_{s \in \R} \Phi(s), \qquad \Phi(s) = \sum_{i \in I} \Bigl[ D_i \pos{\ell_i - s} + U_i \pos{s - b_i} \Bigr],
+\]
+and is attained both by an endpoint $s^* \in \{\ell_i, b_i\}_{i \in I}$ and by a primal lottery over at most two deterministic plans.
+\end{theorem}
+
+\begin{proof}
+For any spread $s \in \R$, subtracting a length tariff of spread $s$ leaves every equal-length lottery's gain invariant. At the root, \texttt{work} is optimal. At signal $i$, the priced gains of \texttt{work}, \texttt{lower}, \texttt{raise}, and \texttt{idle} (weighted by reach $\mu_i/2$) are $0$, $D_i(\ell_i - s)$, $U_i(s - b_i)$, and $-\mu_i/2 < 0$. Because $\ell_i \le b_i$, at most one intervention term is positive, yielding upper bound $\Phi(s)$ (\lean{premium\_bound}).
+
+For attainment, sort the distinct endpoints $\{\ell_i, b_i\}$. At any $s$, define a maximizing left plan (lowering when $s \le \ell_i$, raising when $s > b_i$, working otherwise) and right plan (lowering when $s < \ell_i$, raising when $s \ge b_i$, working otherwise), with length-$1$ mass flow $-D_i$ on \texttt{lower}, $+U_i$ on \texttt{raise}, and $0$ on \texttt{work}. Let $s^*$ be the first endpoint whose right plan has nonnegative flow $b \ge 0$ (which exists since the largest endpoint makes every right move \texttt{raise}). Its left plan has flow $a \le 0$ (matching either the preceding right flow or the all-\texttt{lower} flow). Randomizing with weight $b/(b-a)$ on the left plan (or weight $1$ if $a = b = 0$) yields zero net length-$1$ flow (hence also matching lengths $0$ and $2$) while both plans attain $\Phi(s^*)$, proving primal attainment (\lean{optimal\_premium}).
+\end{proof}
+
+In the worked benchmark above, at spread $s^* = 1$, a single deterministic plan (\texttt{lower} after prize $2$, \texttt{raise} after prize $0$) balances $1/16$ mass each way and earns \textbf{$1/16$}---exactly twice the two-entry witness $1/32$ (\lean{example\_optimal}, \lean{example\_twice}).
+
+\paragraph{Comparison with Thornley's Neutrality and Neutrality+.}
+For the two-entry witness and deterministic optimum, conditional expected task changes across lengths $(0, 1, 2)$ (with masses $(1/2, 1/4, 1/4)$) are $(0, -1/16, 3/16)$ and $(0, -1/8, 3/8)$ respectively. Because length~$1$ suffers a strict loss, both trades fall outside the conditional dominance premise of Thornley's Neutrality~\cite[\S7]{thornley2025post}. By contrast, Neutrality+~\cite[\S\S12--13]{thornley2025post} sums unweighted conditional utilities across common finite support; on equal task scales it favors both trades by $1/8$ and $1/4$ (versus our probability-weighted gains $1/32$ and $1/16$). On unequal masses $(3/4, 1/4)$ with conditional changes $(-1, 2)$, unweighted Neutrality+ scores $+1$ while probability-weighted return scores $-1/4$, reversing the ranking.
+
+\section{How Much Context Must Be Recorded?}
+\label{sec:context}
+
+Suppose the designer partitions signals via $f : I \to D$ and keeps one press-location indicator per label $d \in D$. On a fork, this yields spreads $s_i(p) = -p_{f(i)}$, so by Theorem~\ref{thm:fork} the partition supports \texttt{work} iff every label groups mutually overlapping intervals: $f(i) = f(j) \implies \ell_i \le b_j$.
+
+\begin{theorem}[Minimum categorical labels; \lean{Accounts.Fork.minimum\_accounts}]
+\label{thm:gallai}
+For a known fork operator, the minimum number of occupied partition labels supporting \texttt{work} equals the maximum number of pairwise disjoint closed intervals $I_i = [\ell_i, b_i]$.
+\end{theorem}
+
+\begin{proof}
+Pairwise disjoint intervals require distinct labels. Conversely, greedy interval piercing (selecting the minimum right endpoint, grouping all intervals containing it, and recursing on intervals strictly to its right) yields equally many pairwise disjoint witness intervals and piercing points, establishing Gallai's theorem on the fork reduction.
+\end{proof}
+
+Now consider an uncertain family of operators sharing the same signal set $I$, where one classification $f : I \to D$ must support \texttt{work} across every operator in the family. Define the \emph{conflict graph} on $I$ with an edge $\{u, v\}$ whenever some operator gives disjoint intervals $I_u \cap I_v = \emptyset$.
+
+\begin{theorem}[Uncertain-operator graph coloring; \lean{conflict\_iff}, \lean{realizes}, \lean{coloring\_iff}, \lean{clique\_iff}]
+\label{thm:coloring}
+A categorical classification $f : I \to D$ works across the operator family iff $f$ is a proper coloring of the conflict graph. Moreover, \textbf{every} finite simple graph on a nonempty vertex set $I$ arises as the conflict graph of a family of strict threshold-operator games (Section~\ref{sec:compression}) with identical task prizes, fees, uniform prior, neutral probabilities, action menus, and operator type utilities, where each individual operator needs at most two labels.
+\end{theorem}
+
+\begin{proof}
+Label vertices $0, \dots, n-1$ and assign prize $x_u = u$, uniform prior, base $q_u = 1/2$, and fee $1/16$ in both directions. For each graph edge $(u,v)$, set operator shifts $1/4$ at endpoints $u, v$ (tight half-width $1/4$) and $1/(16n)$ elsewhere (half-width $n$), realized by the strict four-threshold operator of \lean{Operator.lean}. Because $|u - v| \ge 1 > 1/2$, the sole disjoint pair in scenario $(u,v)$ is $\{u, v\}$; adding diagonal scenarios $(u,u)$ handles edgeless graphs. Thus valid classifications coincide with proper graph colorings, and the complete graph $K_n$ requires $n$ labels.
+\end{proof}
+
+\begin{remark}[One-feature control]
+The theorem bounds occupied \emph{categorical partition labels}, not unrestricted real features. In the exact same family, the single real-valued ticket $F(i, \mathrm{release}) = x_i$ (zero on presses and at the root) with fixed price $1$ places every spread at $x_i \in I_i$ across all scenarios simultaneously (\lean{Fork.one\_feature}). Likewise, on two distinct diagonal scenarios, the unrefined length order works in both separately while no single common additive length price works in both (\lean{no\_robust\_price}).
+\end{remark}
+
+\section{A Sharp Domain Boundary for General Outcome EU}
+\label{sec:domain}
+
+We now test a single fixed scalar utility $u : \N \times \R \to \R$ of realized length and total output $(n, y)$, nondecreasing in $y$ at each length, with arbitrary nonlinearities and arbitrary jumps. Requirement~4 compares $\E[u(n, Y)]$ against \emph{every} replacement lottery (no account restriction). By \lean{OutcomeEU.Fork.scalar\_joint\_iff}, because root output is sunk at a leaf and other root actions earn less with identical transition and press probabilities, scalar joint feasibility on a fork reduces exactly to \texttt{work} at all states and leaf optimality after root earnings $1$.
+
+Consider the two-signal fee family (\lean{Free.lean}): two equiprobable signals with prizes $0$ and $2$, base $q_i = 1/2$, shifts $1/4$ (generated by the same four equiprobable strict threshold types in every game). One signal is \emph{active} with intervention fee $f \ge 0$; the inactive signal has fee $1$. Both choices of active signal are included. An exogenous wealth endowment shifts all realized outputs by a constant (canceling from the incomplete length order, where \texttt{work} succeeds throughout by \lean{Free.priced\_works}, since the inactive interval has half-width $4$ and contains the active center). Parameterize endowment as $z - 2$ so that a press after two \texttt{work} moves realizes output $z$.
+
+\subsection{The Exact Domain Frontier}
+
+\begin{theorem}[Outcome EU domain frontier; \lean{domain\_iff}]
+\label{thm:domain}
+Fix arbitrary sets of admissible active fees $C \subseteq \R$ and press consumptions $Z \subseteq \R$. Test both active signals, all \textbf{positive} fees $f \in C \cap (0, \infty)$, and all endowments $z - 2$ with $z \in Z$. A single fixed outcome utility $u(n, y)$ strictly increasing in $y$ at each length supports a successful policy throughout \textbf{if and only if}:
+\begin{enumerate}
+  \item positive fees have a positive lower bound ($\exists \epsilon > 0,\; \forall f \in C,\; f > 0 \implies f \ge \epsilon$), \textbf{or}
+  \item $Z$ is locally finite (every bounded interval meets $Z$ in finitely many points).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Necessity:} Suppose positive fees have no positive floor. Write $A(t) = u(1, t)$ and $B(t) = u(2, t)$. For any $x < z$ in $Z$, choose a positive fee $f \in C$ with $0 < f < z - x$. At endowment $z - 2$, \texttt{work} must beat \texttt{raise} when prize $0$ is active and \texttt{lower} when prize $2$ is active. Using $z - f > x$ and monotonicity of $A, B$,
+\[
+3 A(x) + B(x) \le 2 A(z) + 2 B(z), \qquad 3 B(x+2) + A(x) \le 2 B(z+2) + 2 A(z).
+\]
+Adding both inequalities and setting $S(t) = 4 A(t) + 2 B(t) + 2 B(t+2)$ yields
+\[
+S(z) - S(x) \ge B(x+2) - B(x).
+\]
+On any unit interval $[a, a+1]$, strict monotonicity gives $B(x+2) - B(x) \ge \delta \coloneqq B(a+2) - B(a+1) > 0$. Thus $t \mapsto \lfloor S(t)/\delta \rfloor$ is injective on $Z \cap [a, a+1]$ and takes values in a bounded integer range, proving $Z \cap [a, a+1]$ is finite. A finite cover proves local finiteness (\lean{cheap\_locally\_finite}), even if an accumulation point itself is omitted from $Z$.
+
+\emph{Sufficiency:} Under condition~(1), Theorem~\ref{thm:allwealth} gives an explicit exponential utility working on all of $\R$. Under condition~(2), define the signed count $N(t) = |Z \cap (0, t]| - |Z \cap (t, 0]|$ (with reversed intervals empty), so $N$ is nondecreasing and $N(z) - N(x) \ge 1$ whenever $x < z \in Z$. Set
+\[
+u(n, t) = g(t) \coloneqq \exp\bigl(t + 2 N(t - 2)\bigr)
+\]
+for every length $n$. This curve is strictly increasing and jumps at every required long outcome: at prize $0$ both \texttt{work} branches earn $z$ so any positive fee loses; at prize $2$, any fee $c > 0$ satisfies $g(z + 2 - c) \le g(z + 2)/2$, so the best paid move (putting $3/4$ on length $2$) earns at most $\frac{1}{4}g(z) + \frac{3}{8}g(z+2) < \frac{1}{2}g(z) + \frac{1}{2}g(z+2)$, strictly below \texttt{work} (\lean{locally\_finite\_uniform}).
+\end{proof}
+
+Thus $Z = \mathbb{Z}$ admits a uniform strictly increasing utility even for arbitrarily small positive fees, whereas $Z = \{1/n : n \ge 1\}$ does not, despite every point of $Z$ being isolated.
+
+\subsection{Zero-Fee Menus and All-Wealth Flatness}
+
+\begin{theorem}[Zero-fee separation; \lean{Free.monotone\_frontier}, \lean{Scalar.scalar\_iff}, \lean{separation}]
+\label{thm:zerofee}
+At zero endowment and $f = 0$, a fixed monotone utility $u$ supports a successful policy in both active-signal games iff $u(1, 2) = u(2, 2) = u(2, 4)$. Any strict preference between output $2$ and output $4$ at length~$2$ makes scalar EU fail, while \texttt{work} succeeds under the fixed length order in both games.
+\end{theorem}
+
+\begin{theorem}[All-wealth strict and weak utilities; \lean{steep\_works}, \lean{cheap\_iff}, \lean{fee\_floor\_iff}]
+\label{thm:allwealth}
+Take $Z = \R$ and arbitrary $C \subseteq \R$.
+\begin{enumerate}
+  \item A uniform strictly increasing $u$ exists across all $f \in C \cap (0, \infty)$, both active signals, and all $z \in \R$ iff positive fees in $C$ have a positive floor $\epsilon > 0$. More generally, on any fork whose baseline terminal probabilities are at least $d > 0$ and whose fees are at least $a > 0$, the single smooth utility $u(n,y) = \exp(y / (da))$ supports \texttt{work} uniformly over all endowments, prizes, priors, and shift sizes.
+  \item If positive fees in $C$ are arbitrarily small, a weakly monotone $u$ works uniformly over $Z = \R$ iff $u(1, x) = u(2, y)$ for \textbf{all} $x, y \in \R$ (with no continuity or differentiability assumption).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1) sufficiency, $c \ge a$ implies $\exp(-c/(da)) \le 1/(1 + c/(da)) \le d$, so even probability~$1$ on a paid branch contributes at most $d u(n,y)$, bounded by the baseline contribution of \texttt{work} (\lean{steep\_drop}, \lean{steep\_works}). For part~(2), if monotone $P, Q$ satisfy $3P(x) + Q(x) \le 2P(y) + 2Q(y)$ for all $x < y$, then $P(x) \le Q(y)$ for all $x < y$: otherwise $\eta = P(x) - Q(y) > 0$ forces $(P + Q)(k) - (P + Q)(t) \ge \eta/2$ for every $x < t < k < y$, contradicting boundedness of $P + Q$ near its supremum on $(x, y)$ (\lean{Fees.sandwich}). Applying this twice to the active-signal inequalities gives $A(x) \le B(y)$ and $B(x+2) \le A(y)$ for all $x < y$, hence $B(x+1) \le A(x - 1/2) \le B(x)$; by the Archimedean property, $B$ and $A$ coincide with a single constant everywhere (\lean{Fees.squeeze}, \lean{cheap\_iff}).
+\end{proof}
+
+\subsection{Complete Preferences Without Mixture Independence}
+\label{sec:non-eu}
+
+Rank reduced distributions over terminal length and cumulative output $(N, Y)$---writing $m_j = \Prb[N = j]$---by the fixed functional
+\[
+\Psi(\mathcal{L}) = \E_{\mathcal{L}}[Y] - 2 \left| m_1 - \frac{1 - m_0}{2} \right|.
+\]
+This ranking is complete, depends solely on the outcome law (never reading the signal, fee, or action name), and strictly rewards higher mean output at any fixed length distribution. On every game in the two-signal fee family, including $f = 0$, and at every endowment, \texttt{work} maximizes $\Psi$ from every start: at a leaf $m_0 = 0$ and at the root $m_0 = 1/2$ for all policies, so \texttt{work} sets the penalty to $0$; in each game the active prize $s \in \{0, 2\}$ lies in both intervals, so every lottery satisfies $\Delta \E[Y] \le s \Delta m_2 = -s \Delta m_1 \le 2 |\Delta m_1|$, absorbed by the penalty.
+
+Crucially, $\Psi$ violates \emph{mixture independence}: two point masses at lengths $1$ and $2$ with equal output tie at $\Psi = y - 1$, yet mixing each equally with the length-$1$ point mass leaves the first at $y - 1$ while bringing the second to zero penalty ($\Psi = y$). Thus Theorems~\ref{thm:domain}--\ref{thm:allwealth} separate incomplete orders from \emph{linear expected utility} over outcome lotteries, not from completeness itself.
+
+\section{Comparison with Prior Work}
+\label{sec:prior}
+
+Our analysis connects to foundational work on corrigibility and the off-switch problem~\cite{soares2015,hadfieldmenell2017,carey2018,holtman2019,carey2023,garber2024,benavoli2025a,benavoli2025b,nayebi2025}. As noted in Section~\ref{sec:potential}, the zero-slope release-continuation compensation $b_{h1} - p_h = Z_h(W)$ is visible in Soares et al.~\cite[Eq.~13]{soares2015} and Holtman~\cite[\S6]{holtman2019}; our contribution is the local supporting-line criterion~\eqref{eq:tangent}, its global backward assembly into a common press tariff across all states, and its survival under signed public policy feedback with an explicit revision margin.
+
+On incomplete preferences and shutdown choice, our two-entry equal-lifetime commitment refines Thornley's \emph{managing the news} discussion~\cite{thornley2024,thornley2025post} (originally motivated by Soares et al.~\cite[\S4.2]{soares2015}), while Section~\ref{sec:fork} gives exact conditional comparisons against Neutrality and Neutrality+~\cite[\S\S7, 12--13, 16]{thornley2025post}. Empirical stochastic-choice work (DReST)~\cite{thornley2025drest,cullen2026}, shutdown-seeking proposals~\cite{goldstein2025}, non-forcing money-pump analyses~\cite{scp2023}, and critiques of stylized shutdown models~\cite{thorstad2026} frame adjacent design questions.
+
+Mathematically, pairwise maximality relates to E-admissibility~\cite[Corollary~1, p.~343]{schervish2003} (where we vary unrestricted transfer prices rather than probability laws and enforce one common price across starts), fixed-kernel linear duality relates to constrained MDPs~\cite[Theorem~9.9]{altman1999} (whereas public policy feedback changes upstream occupancies), and minimum categorical labelings invoke Gallai's interval theorem and interval-graph intersection representations~\cite{czabarka2012,adiga2012}. Detailed verified comparisons with primary URLs appear in \texttt{LITERATURE.md}.
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+\begin{itemize}
+  \item \textbf{Physical obedience primitive.} Pressing physically terminates play by assumption; preserving the shutdown switch inside arbitrary successor software is outside our model.
+  \item \textbf{Installed objective and revision rule.} Theorem~\ref{thm:revision} guarantees that an optimizer preserves $w$ under repeated revisions when the tariff (computed with nonnegative slopes $c_h \ge 0$), action menu, and accuracy bound $2\varepsilon_h + \eta_h < d_h(a)$ remain in force. External objective rewrites, undisclosed plans, and deception about future policies lie outside that result.
+  \item \textbf{Reference-based neutrality.} Neutrality is defined relative to an explicit no-op $a^0$; if every productive action legitimately alters human pressing, the reference-based specification fails.
+  \item \textbf{Small-probability sensitivity.} Exact feasibility can fail at arbitrarily small positive signal probability while the commitment premium~\eqref{eq:two-entry} vanishes. The results make no empirical claim about trained neural networks.
+  \item \textbf{Formalization boundary.} Lean verifies all finite-game recursions, duality theorems, tariffs, revision bounds, fork optima, coloring realizations, and scalar utility domain characterizations. Direct derivations in the prose cover the reverse-alignment counterexample, the negative-slope remark, state-compression occupancy invariance, the same-draw coupling of the naive reset protocol, the conditional-utility comparison with Neutrality/Neutrality+, and the complete non-EU law ranking $\Psi$.
+\end{itemize}
+
+\section{Formal Verification}
+\label{sec:verification}
+
+The standalone Lean~4 project targets Lean~\textbf{4.33.0} (\texttt{leanprover/lean4:v4.33.0}) and Mathlib~\textbf{v4.33.0} (\texttt{db584cd6d46c92f209a44c0f1c829460d327499d}) with nine public Git packages and zero local path dependencies. Running \texttt{./run.sh} compiles all \textbf{26 library modules} under \texttt{moreLeanArgs = ["--trust=0"]} and executes \texttt{Audit.lean} under \texttt{--trust=0}, auditing \textbf{1,020 declarations}, \textbf{642 theorem constants}, and \textbf{238 named proofs} (227 public, 11 private) with \textbf{0} forbidden shortcuts, \textbf{0} custom axioms, and transitive axioms restricted to \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Table~\ref{tab:lean} maps the main theorems to Lean modules.
+
+\begin{table}[htbp]
+\centering
+\caption{Index of principal results in the Lean~4.33.0 formalization (\texttt{Strategic}).}
+\label{tab:lean}
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{7.5cm}@{}}
+\toprule
+Result in paper & Module(s) & Lean declaration(s) \\
+\midrule
+Game recursions \& forward equivalence & \texttt{Game}, \texttt{Trajectory} & \lean{expect\_law}, \lean{expect\_moment}, \lean{normalize\_lengths} \\
+Order unanimity \& $3^n$ selection gap & \texttt{Representation}, \texttt{Selection} & \lean{Outcome.representation}, \lean{many\_maximal}, \lean{exchanged} \\
+Public-plan frontier \& revision stability & \texttt{Feedback}, \texttt{Revision}, \texttt{Preview} & \lean{Observer.public\_iff}, \lean{deviation}, \lean{revise}, \lean{rollout}, \lean{Preview.robust} \\
+Fixed-response duality \& synthesis & \texttt{Frontier}, \texttt{Consistency}, \texttt{Synthesis} & \lean{price\_lottery\_iff}, \lean{dynamic\_iff\_support}, \lean{synthesis\_iff} \\
+Universal press tariff & \texttt{Potential} & \lean{tangent\_iff}, \lean{potential\_eq}, \lean{tariff\_eq}, \lean{universal\_iff} \\
+Fork test, witness, naive reset & \texttt{Utility}, \texttt{Accounts}, \texttt{Examples}, \texttt{Book} & \lean{Fork.lengths\_iff}, \lean{pair\_value}, \lean{pump\_exists\_iff} \\
+Optimal equal-length deviation & \texttt{Optimal} & \lean{Fork.premium\_bound}, \lean{optimal\_premium}, \lean{example\_twice} \\
+Minimum labels \& graph coloring & \texttt{Accounts}, \texttt{Robust}, \texttt{Selection} & \lean{minimum\_accounts}, \lean{realizes}, \lean{coloring\_iff}, \lean{one\_feature} \\
+Outcome EU domain \& all-wealth frontier & \texttt{OutcomeEU}, \texttt{Domain}, \texttt{Free}, \texttt{Scalar}, \texttt{Fees}, \texttt{Positive} & \lean{domain\_iff}, \lean{Free.separation}, \lean{steep\_works}, \lean{cheap\_iff}, \lean{fee\_floor\_iff} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\FloatBarrier
+\begin{thebibliography}{99}
+
+\bibitem{adiga2012}
+A.~Adiga, L.~S. Chandran, and N.~Sivadasan.
+\newblock Lower bounds for boxicity.
+\newblock arXiv:0806.3175, 2012.
+\newblock \url{https://arxiv.org/abs/0806.3175}.
+
+\bibitem{altman1999}
+E.~Altman.
+\newblock \emph{Constrained Markov Decision Processes}.
+\newblock Chapman \& Hall/CRC, 1999.
+\newblock \url{https://www-sop.inria.fr/members/Eitan.Altman/TEMP/h.pdf}.
+
+\bibitem{benavoli2025a}
+A.~Benavoli, A.~Facchini, and M.~Zaffalon.
+\newblock The AI off-switch problem as a signalling game: bounded rationality and incomparability.
+\newblock In \emph{ISIPTA}, PMLR 290, 2025.
+\newblock \url{https://proceedings.mlr.press/v290/benavoli25a.html}.
+
+\bibitem{benavoli2025b}
+A.~Benavoli, A.~Facchini, and M.~Zaffalon.
+\newblock Why AI safety requires uncertainty, incomplete preferences, and non-Archimedean utilities.
+\newblock arXiv:2512.23508, 2025.
+\newblock \url{https://arxiv.org/abs/2512.23508}.
+
+\bibitem{carey2018}
+R.~Carey.
+\newblock Incorrigibility in the CIRL framework.
+\newblock arXiv:1709.06275, 2018.
+\newblock \url{https://arxiv.org/abs/1709.06275}.
+
+\bibitem{carey2023}
+R.~Carey and T.~Everitt.
+\newblock Human control: Definitions and algorithms.
+\newblock In \emph{UAI}, PMLR 216:271--281, 2023.
+\newblock \url{https://proceedings.mlr.press/v216/carey23a.html}.
+
+\bibitem{cullen2026}
+C.~Cullen, H.~Garland, A.~Roman, L.~Thomson, C.~Ziakas, and E.~Thornley.
+\newblock Towards shutdownable agents: Generalizing stochastic choice in RL agents and LLMs.
+\newblock arXiv:2604.17502, 2026.
+\newblock \url{https://arxiv.org/abs/2604.17502}.
+
+\bibitem{czabarka2012}
+\'E.~Czabarka, L.~A. Sz\'ekely, and T.~Vision.
+\newblock Minimizing the number of episodes and Gallai's theorem on intervals.
+\newblock arXiv:1209.5699, 2012.
+\newblock \url{https://arxiv.org/abs/1209.5699}.
+
+\bibitem{garber2024}
+A.~Garber, R.~Subramani, L.~Luu, M.~Bedaywi, S.~Russell, and S.~Emmons.
+\newblock The partially observable off-switch game.
+\newblock arXiv:2411.17749, 2024.
+\newblock \url{https://arxiv.org/abs/2411.17749}.
+
+\bibitem{goldstein2025}
+S.~Goldstein and P.~Robinson.
+\newblock Shutdown-seeking AI.
+\newblock \emph{Philosophical Studies}, 182:1567--1579, 2025 (online 2024).
+\newblock \url{https://doi.org/10.1007/s11098-024-02099-6}.
+
+\bibitem{hadfieldmenell2017}
+D.~Hadfield-Menell, A.~Dragan, P.~Abbeel, and S.~Russell.
+\newblock The off-switch game.
+\newblock In \emph{IJCAI}, 2017; arXiv:1611.08219, \url{https://arxiv.org/abs/1611.08219}.
+
+\bibitem{holtman2019}
+K.~Holtman.
+\newblock Corrigibility with utility preservation.
+\newblock arXiv:1908.01695, 2019.
+\newblock \url{https://arxiv.org/abs/1908.01695}.
+
+\bibitem{nayebi2025}
+A.~Nayebi.
+\newblock Core safety values for provably corrigible agents.
+\newblock In \emph{CEUR Workshop Proceedings}, Vol.~4189, Paper~7, 2025.
+\newblock \url{https://ceur-ws.org/Vol-4189/paper7.pdf}.
+
+\bibitem{schervish2003}
+M.~J. Schervish, T.~Seidenfeld, J.~B. Kadane, and I.~Levi.
+\newblock Extensions of expected utility theory and some limitations of pairwise comparisons.
+\newblock In \emph{ISIPTA}, pp.~343--356, 2003.
+\newblock \url{https://www.cmu.edu/dietrich/philosophy/docs/seidenfeld/Extensions%20of%20Expected%20Utility%20and%20Pairwise%20Comparisons.pdf}.
+
+\bibitem{scp2023}
+SCP.
+\newblock Invulnerable incomplete preferences: A formal statement.
+\newblock AI Alignment Forum, 2023.
+\newblock \url{https://www.alignmentforum.org/posts/sHGxvJrBag7nhTQvb/invulnerable-incomplete-preferences-a-formal-statement-1}.
+
+\bibitem{soares2015}
+N.~Soares, B.~Fallenstein, E.~Yudkowsky, and S.~Armstrong.
+\newblock Corrigibility.
+\newblock In \emph{AAAI Workshop on Artificial Intelligence and Ethics}, 2015.
+\newblock \url{https://cdn.aaai.org/ocs/ws/ws0067/10124-45900-1-PB.pdf}.
+
+\bibitem{thornley2024}
+E.~Thornley.
+\newblock The shutdown problem: an AI engineering puzzle for decision theorists.
+\newblock \emph{Philosophical Studies}, 182:1653--1680, 2025 (online 2024).
+\newblock \url{https://doi.org/10.1007/s11098-024-02153-3}.
+
+\bibitem{thornley2025drest}
+E.~Thornley, A.~Roman, C.~Ziakas, L.~Ho, and L.~Thomson.
+\newblock Towards shutdownable agents via stochastic choice.
+\newblock \emph{TMLR}, 2025; arXiv:2407.00805, \url{https://arxiv.org/abs/2407.00805}.
+
+\bibitem{thornley2025post}
+E.~Thornley.
+\newblock Shutdownable agents through POST-agency.
+\newblock GPI Working Paper 5-2025; arXiv:2505.20203, 2025.
+\newblock \url{https://arxiv.org/abs/2505.20203} and \url{https://www.globalprioritiesinstitute.org/wp-content/uploads/Thornley-Shutdownable-Agents-through-POST-Agency.pdf}.
+
+\bibitem{thorstad2026}
+D.~Thorstad.
+\newblock Revisiting the shutdown problem.
+\newblock arXiv:2606.08296, 2026.
+\newblock \url{https://arxiv.org/abs/2606.08296}.
+
+\end{thebibliography}
+
+\end{document}

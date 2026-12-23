@@ -1,0 +1,12 @@
+name = "universal_oversight_capacity"
+version = "0.1.0"
+defaultTargets = ["Capacity"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Capacity"
+moreLeanArgs = ["--trust=0", "--threads=2"]

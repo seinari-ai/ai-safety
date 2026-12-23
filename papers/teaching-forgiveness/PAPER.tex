@@ -1,0 +1,372 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\emergencystretch=1.5em
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Exact State and Edit Costs of Protected Forgiveness in an Evolved Four-State Prisoner's Dilemma Controller},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\trC}{\operatorname{tr}_C}
+\newcommand{\Sig}{\Sigma}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cW}{\mathcal{W}}
+\newcommand{\eps}{\varepsilon}
+
+\title{Exact State and Edit Costs of Protected Forgiveness\\in an Evolved Four-State Prisoner's Dilemma Controller}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Can a learned finite-state strategy be edited to adopt a targeted behavioral override while preserving its exact legacy reply on every other input history? We resolve this question exactly for \texttt{Evolved FSM~4}, a published four-state deterministic Mealy machine evolved for the Iterated Prisoner's Dilemma~\cite{harper2017}. For any integer threshold $k \ge 1$, the \emph{protected $k$-forgiveness specification} $F_k$ retains the opening cooperation, requires cooperating on every nonempty opponent history ending in at least $k$ consecutive cooperations, and requires matching \texttt{Evolved FSM~4}'s original reply on every other history. We first extract the complete operational structure of \texttt{Evolved FSM~4}: all four states are reachable from the initial state, and \texttt{CDCD} is a shortest synchronizing word of length $4$, driving every state to state~$1$. Consequently, live state carries zero conserved bits---any mid-match memory edit is erased within four observations---whereas holding transitions fixed and probing $\texttt{CDCD}\cdot w_s\cdot x$ reads out all eight output bits from any unknown cut, separating all $256$ output-table installations. Across all deterministic finite-state replacements starting fresh without external clocks or history access, we prove that the exact minimum number of states realizing $F_k$ is $N(k) = \max(4, 2k+1)$: forgiveness after one cooperation fits in four states, whereas forgiveness after two consecutive cooperations cannot be achieved by any rewrite of a four-state table and requires five states, and general $k \ge 2$ requires $2k+1$ states. Moreover, original state~$2$ merges \texttt{D} and \texttt{DC}, obstructing mid-match repair from state~$2$ alone without auxiliary trailing-cooperation state. Pricing each modified legacy $(\text{state}, \text{input})$ cell as one write while newly added states cost capacity, we characterize the exact memory--write Pareto frontier for every $k \ge 1$: zero writes are impossible; a single write is feasible if and only if total capacity is at least $N(k)+3$ (forcing $(0,D)$ to be the sole modified cell and rendering legacy states~$1,2,3$ unreachable dead slots); for $k \ge 2$, two writes---modifying only $(2,C)$ and $(3,C)$---attain the minimal capacity $2k+1$; and for $k=1$, capacities $4$, $5$--$6$, and $\ge 7$ require exactly $3$, $2$, and $1$ write respectively. All theorems are mechanized universally for arbitrary $k \ge 1$ in standalone Lean~4.33.0 under \texttt{--trust=0} using only standard axioms, and cross-checked exhaustively across $k = 1, \dots, 64$ ($4{,}225$ minimal states and $25{,}740$ reachable transitions with zero disagreements).
+\end{abstract}
+
+\section{Introduction}
+
+When an operator edits a deployed learned controller to enforce a new behavioral rule---such as inserting a safety override, removing a failure mode, or introducing forgiveness after sustained cooperation---the modification is typically paired with a preservation requirement: keep the controller's legacy decisions everywhere outside the newly specified trigger region. In large neural policies, assessing whether a localized parameter edit can realize a protected override without collateral regressions or extra internal capacity is largely empirical. In a deterministic finite-state controller, by contrast, the exact structural price of a protected repair---both in \emph{state capacity} and in \emph{modified legacy rules}---can be determined without approximation.
+
+We analyze a concrete protected-repair problem on a published learned controller: Marc Harper's \texttt{Evolved FSM~4} for the Iterated Prisoner's Dilemma~\cite{harper2017,axelrod2017}. Trained via evolutionary tournament play against a diverse library of strategies~\cite{axelrod1984,harper2017}, \texttt{Evolved FSM~4} is a four-state deterministic Mealy machine over $\{C, D\}$ (cooperate, defect) that opens with $C$ in state~$0$ and chooses each subsequent reply strictly from its current memory state and the opponent's immediately preceding move.
+
+For any integer threshold $k \ge 1$, the \emph{protected $k$-forgiveness specification} $F_k$ requires:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item preserving the opening move $C$;
+  \item replying $C$ on every nonempty opponent history $w \in \{C, D\}^+$ ending in at least $k$ consecutive $C$ moves; and
+  \item preserving \texttt{Evolved FSM~4}'s exact original reply on every other nonempty history $w \in \{C, D\}^+$.
+\end{enumerate}
+
+At $k = 1$, this repair fits inside the original four-state table: flipping the three $C$-column output bits in states~$1,2,3$ implements $F_1$ with no extra states. At $k = 2$, however, a structural obstruction appears. After seeing $D$, \texttt{Evolved FSM~4} enters state~$2$; after seeing $DC$, it remains in state~$2$ via the self-loop $(2,C) \mapsto (2,D)$. If the opponent next plays $C$, the history $D$ becomes $DC$---where the legacy defection $D$ must survive---whereas $DC$ becomes $DCC$---where cooperation $C$ is required. Protecting the legacy reply on the first cooperation after defection is what forces additional state capacity.
+
+\subsection*{Main results}
+
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+  \item \textbf{Synchronizing reset and complete 8-bit operational quotient (Theorem~\ref{thm:A}, Section~\ref{sec:quotient}).} All four states of \texttt{Evolved FSM~4} are reachable from state~$0$, and \texttt{CDCD} is a shortest synchronizing word of length~$4$, mapping every state to state~$1$. Consequently, live state carries zero conserved bits (any transient memory edit is erased within four observations). Holding transitions fixed and allowing arbitrary 8-bit output tables, the eight preset probes $\texttt{CDCD}\cdot w_s\cdot x$ read out every output bit from any unknown cut, separating all $256$ output-table installations. For $k=1$ on fixed transitions, flipping the $C$-outputs of states~$1,2,3$ is the unique valid output table.
+  \item \textbf{Exact minimum state count $N(k) = \max(4, 2k+1)$ (Theorem~\ref{thm:B}, Section~\ref{sec:states}).} Across all deterministic finite-state replacements starting fresh and reading one opponent symbol per step without external clocks or history access, the exact minimum state count realizing $F_k$ is $N(k) = \max(4, 2k+1)$ for every $k \ge 1$. At $k = 2$, no rewrite of any four-state table suffices; five states are necessary and sufficient. Moreover, original state~$2$ merges $D$ and $DC$, obstructing mid-match repair from state~$2$ alone without auxiliary trailing-cooperation state ($k$ labels in general; one bit at $k=2$).
+  \item \textbf{Exact memory--write Pareto frontier (Theorem~\ref{thm:C}, Section~\ref{sec:tradeoff}).} For table-preserving repairs on $\{0,\dots,m-1\}$ ($m \ge 4$) retaining initial state~$0$, where modifying a legacy cell $(s,x) \in \{0,1,2,3\} \times \{C,D\}$ (next state, output, or both) costs $1$ write while new states $s \ge 4$ cost capacity:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item Zero writes are impossible for every $k \ge 1$.
+    \item A single write is feasible if and only if $m \ge \max(4, 2k+1) + 3$, in which case the unique edited cell is forced to be $(0,D)$ and legacy states $\{1,2,3\}$ become unreachable dead slots.
+    \item For every $k \ge 2$, two writes---modifying only $(2,C)$ and $(3,C)$---attain the minimal capacity $2k+1$. Thus capacities $2k+1, 2k+2, 2k+3$ require exactly $2$ writes and $m \ge 2k+4$ permits $1$ write.
+    \item For $k = 1$, capacity $4$ requires $3$ writes, capacities $5$ and $6$ require $2$ writes, and $m \ge 7$ permits $1$ write.
+  \end{itemize}
+\end{enumerate}
+
+\subsection*{Relation to prior work}
+
+Our analysis combines classical sequential-machine foundations---Mealy transducers~\cite{mealy1955}, black-box identification experiments~\cite{moore1956}, Myhill--Nerode right-congruence lower bounds~\cite{nerode1958}, partition-refinement minimization~\cite{hopcroft1971,renkin2022}, and synchronizing automata~\cite{volkov2022}---with the minimal reactive repair paradigm of Baumeister, Finkbeiner, and Torfah~\cite{baumeister2020}. Whereas Baumeister et al.\ develop general SAT-based algorithms for synthesizing minimal repairs and counterexample explanations of temporal-logic specifications on Moore transition systems, we derive closed-form exact state and edit laws across all thresholds $k \ge 1$ for a concrete evolved tournament controller~\cite{harper2017} under an exact legacy-preservation contract.
+
+\subsection*{Verification and scope boundaries}
+
+Every theorem in Sections~\ref{sec:quotient}--\ref{sec:tradeoff} is mechanized universally for arbitrary $k \ge 1$ in standalone Lean~4.33.0 under \texttt{--trust=0} with zero external dependencies and kernel-replayed via \texttt{leanchecker} (4 modules, 425 declarations, 331 theorem declarations, zero custom axioms, zero \texttt{sorry}, axioms restricted to \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}). In addition, \texttt{check.mjs} independently checks thresholds $k = 1, \dots, 64$ via partition-refinement minimization and reachable product bisimulation ($4{,}225$ minimal states and $25{,}740$ transitions with zero disagreements).
+
+We emphasize three explicit scope boundaries: (i) ``forgiveness'' names the formal transducer map $F_k$, not a latent motive or a claim of higher tournament payoffs; (ii) policies are compared on identical opponent histories $w \in \{C,D\}^+$, whereas against an adaptive live opponent changing a reply can alter subsequent opponent moves; and (iii) state lower bounds apply to deterministic single-symbol Mealy machines without external clocks, history tapes, or auxiliary side channels.
+
+\section{Formal Model and Specification}
+\label{sec:model}
+
+Let $\Sig = \{C, D\}$ be the binary alphabet of opponent and player moves.
+
+\begin{definition}[Deterministic Mealy machine]
+A \emph{deterministic $n$-state Mealy machine} $M = (Q, q_0, \delta, \lambda)$ over $\Sig$ has state set $Q = \{0, \dots, n-1\}$, initial state $q_0 \in Q$, transition function $\delta : Q \times \Sig \to Q$, and output function $\lambda : Q \times \Sig \to \Sig$. Extend $\delta$ to words by $\delta^*(q, \eps) = q$ and $\delta^*(q, xw) = \delta^*(\delta(q,x), w)$. On a nonempty history $wx \in \Sig^+$ (prefix $w \in \Sig^*$ followed by move $x \in \Sig$), the final emitted reply from state $q$ is $\lambda^*(q, w, x) := \lambda(\delta^*(q, w), x)$.
+\end{definition}
+
+\begin{definition}[\texttt{Evolved FSM~4}]
+Marc Harper's \texttt{Evolved FSM~4}~\cite{harper2017,axelrod2017} opens with $C$ in state~$0$ and is the $4$-state Mealy machine $M_0 = (\{0,1,2,3\}, 0, \delta_0, \lambda_0)$ defined in Table~\ref{tab:fsm4}.
+\end{definition}
+
+\begin{table}[t]
+\centering
+\caption{Transition and output table of \texttt{Evolved FSM~4} ($M_0$), together with the three-step output triple emitted on $D$, $DD$, and $DDD$ from each state. The four $DDD$ signatures are pairwise distinct.}
+\label{tab:fsm4}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+State $s$ & Input $C$: $(\delta_0(s,C), \lambda_0(s,C))$ & Input $D$: $(\delta_0(s,D), \lambda_0(s,D))$ & Outputs on $D, DD, DDD$ \\
+\midrule
+$0$ & $(0, C)$ & $(2, D)$ & $D, C, C$ \\
+$1$ & $(3, D)$ & $(0, C)$ & $C, D, C$ \\
+$2$ & $(2, D)$ & $(1, C)$ & $C, C, D$ \\
+$3$ & $(3, D)$ & $(1, D)$ & $D, C, D$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In the published implementation~\cite{axelrod2017}, each binary reply is stored directly as a discrete symbol per $(\text{state}, \text{input})$ cell without numeric utility or forecasts. Immediately before reading the next opponent symbol, the pair $(T, s)$ consisting of the installed table~$T$ and current state~$s$ is a complete invariant of future behavior.
+
+\begin{definition}[Trailing cooperation count and protected $k$-forgiveness]
+Define $\trC : \Sig^* \to \N$ by $\trC(\eps) = 0$, $\trC(wC) = \trC(w) + 1$, and $\trC(wD) = 0$. For any integer $k \ge 1$, the \emph{protected $k$-forgiveness specification} $F_k : \Sig^* \times \Sig \to \Sig$ is
+\[
+F_k(w, x) := \begin{cases}
+C & \text{if } \trC(wx) \ge k, \\
+\lambda_0^*(0, w, x) & \text{otherwise.}
+\end{cases}
+\]
+A Mealy machine $M$ \emph{realizes} $F_k$ if $\lambda_M^*(q_0, w, x) = F_k(w, x)$ for all $w \in \Sig^*$ and $x \in \Sig$ (retaining opening move~$C$).
+\end{definition}
+
+Two immediate structural properties follow from Table~\ref{tab:fsm4} and the definition of $F_k$ for all $k \ge 1$:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Protected $D$-replies:} Because $\trC(wD) = 0 < k$, $F_k(w, D) = \lambda_0^*(0, w, D)$ for all $w \in \Sig^*$.
+  \item \textbf{Parent-state parity invariants:} State~$1$ is entered only on input~$D$, while state~$3$ is entered only on input~$C$. Hence for every $w \in \Sig^*$,
+  \begin{equation}
+    \label{eq:parent-inv}
+    \delta_0^*(0, w) = 1 \implies \trC(w) = 0, \qquad
+    \delta_0^*(0, w) = 3 \implies \trC(w) \ge 1.
+  \end{equation}
+\end{itemize}
+
+\section{Live-State Reset and Complete Operational Quotient}
+\label{sec:quotient}
+
+We first determine what information is conserved in the live state of \texttt{Evolved FSM~4} versus its installed output table.
+
+\begin{maintheorem}[Shortest synchronizing word, zero conserved bits, and 8-bit operational quotient]
+\label{thm:A}
+For \texttt{Evolved FSM~4} ($M_0$):
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \emph{Reachability:} All four states $\{0,1,2,3\}$ are reachable from~$0$ via $\eps \mapsto 0$, $D \mapsto 2$, $DD \mapsto 1$, and $DDC \mapsto 3$.
+  \item \emph{Shortest synchronizing word:} The word $\texttt{CDCD}$ maps every state $s \in \{0,1,2,3\}$ to state~$1$, and no word of length $\le 3$ synchronizes all four states.
+  \item \emph{Zero conserved live-state bits:} Any function $f : \{0,1,2,3\} \to \mathcal{X}$ conserved by all transitions ($f(\delta_0(s,x)) = f(s)$ for all $s,x$) is constant.
+  \item \emph{Complete operational quotient on fixed transitions:} Let $(w_0, w_1, w_2, w_3) = (D, \eps, DD, C)$. For any installed output table $o : \{0,1,2,3\} \times \Sig \to \Sig$ on the fixed transition map $\delta_0$ and any unknown cut $s_0 \in \{0,1,2,3\}$,
+  \[
+    \lambda_{(\delta_0, o)}^*(s_0, \texttt{CDCD}\cdot w_s, x) = o(s, x) \qquad \forall s \in \{0,1,2,3\},\; x \in \Sig.
+  \]
+  In particular, these eight preset probes separate all $2^8 = 256$ output-table installations from any cut without inspecting internal state.
+  \item \emph{Unique $k=1$ output repair on fixed transitions:} An output table $o$ on $\delta_0$ realizes $F_1$ if and only if $o(s, C) = C$ and $o(s, D) = \lambda_0(s, D)$ for all $s \in \{0,1,2,3\}$ (flipping exactly the three cells $(1,C), (2,C), (3,C)$).
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}
+Part~(1) follows directly from Table~\ref{tab:fsm4}. For Part~(2), propagating the full state set through \texttt{CDCD} yields
+\[
+\{0,1,2,3\} \xrightarrow{C} \{0,2,3\} \xrightarrow{D} \{1,2\} \xrightarrow{C} \{2,3\} \xrightarrow{D} \{1\},
+\]
+so $\delta_0^*(s, \texttt{CDCD}) = 1$ for every $s$. Exhaustive checking of all $15$ words of length $\le 3$ confirms that each leaves at least two distinct states in its image (\texttt{no\_shorter\_sync\_word}). For Part~(3), induction on word length gives $f(\delta_0^*(s,w)) = f(s)$; evaluating at $w = \texttt{CDCD}$ yields $f(s) = f(1) = f(0)$. For Part~(4), \texttt{CDCD} resets any $s_0$ to state~$1$, and Table~\ref{tab:fsm4} verifies $\delta_0^*(1, D) = 0$, $\delta_0^*(1, \eps) = 1$, $\delta_0^*(1, DD) = 2$, and $\delta_0^*(1, C) = 3$; applying $x$ emits $o(s,x)$. For Part~(5), setting $o_1(s,C) = C$ and $o_1(s,D) = \lambda_0(s,D)$ directly satisfies $F_1$, and any output table $o$ realizing $F_1$ agrees with $o_1$ on all eight probes from state~$0$, forcing $o = o_1$ by Part~(4).
+\end{proof}
+
+Operationally, Theorem~\ref{thm:A} shows that overwriting the live state register without changing the table is transient: four opponent moves (\texttt{CDCD}) erase any memory edit, and the continuation \texttt{DDCC} from state~$1$ passes through $0 \to 2 \to 2$ and still answers a second consecutive $C$ with $D$. Conversely, the eight preset probes implement a complete black-box identification experiment~\cite{moore1956} for all $256$ output reassignments on the fixed transition graph.
+
+\section{Exact Minimum State Count: \texorpdfstring{$N(k) = \max(4, 2k+1)$}{N(k) = max(4, 2k+1)}}
+\label{sec:states}
+
+We now allow arbitrary deterministic Mealy replacements $M = (\{0, \dots, n-1\}, q_0, \delta, \lambda)$ starting fresh.
+
+\begin{maintheorem}[Exact minimal state count]
+\label{thm:B}
+For every integer $k \ge 1$, the minimum number of states of any deterministic Mealy machine realizing $F_k$ is
+\[
+N(k) := \max(4, 2k+1).
+\]
+Specifically, every deterministic Mealy machine on $n$ states realizing $F_k$ satisfies $n \ge N(k)$, and there exists an explicit $N(k)$-state machine realizing $F_k$.
+\end{maintheorem}
+
+\begin{proof}
+\emph{Lower bound.} Suppose $M = (\{0,\dots,n-1\}, q_0, \delta, \lambda)$ realizes $F_k$, and suppose two histories $w_1, w_2 \in \Sig^*$ reach the same state in $M$: $\delta^*(q_0, w_1) = \delta^*(q_0, w_2)$. For every $u \in \{\eps, D, DD\}$, protected $D$-replies give
+\[
+\lambda_0^*(\delta_0^*(0, w_1), u, D) = F_k(w_1 u, D) = \lambda^*(\delta^*(q_0, w_1), u, D) = \lambda^*(\delta^*(q_0, w_2), u, D) = \lambda_0^*(\delta_0^*(0, w_2), u, D).
+\]
+Because the four states of $M_0$ have pairwise distinct output triples on $(D, DD, DDD)$ (Table~\ref{tab:fsm4}), this forces $\delta_0^*(0, w_1) = \delta_0^*(0, w_2)$.
+
+For $k = 1$, the four histories $\{\eps, DD, D, DDC\}$ reach $\{0,1,2,3\}$ in $M_0$, hence map to four distinct states in $M$, so $n \ge 4$.
+
+For $k \ge 2$, define the family of $2k+1$ witness histories
+\[
+\cW_k := \{\eps, DD\} \cup \{D C^i : 0 \le i \le k-1\} \cup \{DD C^j : 1 \le j \le k-1\}.
+\]
+Their parent states in $M_0$ are $\eps \mapsto 0$, $DD \mapsto 1$, $D C^i \mapsto 2$ ($k$ histories), and $DD C^j \mapsto 3$ ($k-1$ histories), totaling $1 + 1 + k + (k-1) = 2k+1$. Any two witnesses with distinct parent states are already separated by $\{D, DD, DDD\}$. For two witnesses $D C^{r_1}, D C^{r_2}$ in parent state~$2$ with $0 \le r_1 < r_2 \le k-1$, append $u = C^{k-1-r_2}$ and final input~$C$. Then $\trC(D C^{r_2} u C) = k$, so $F_k(D C^{r_2} u, C) = C$, whereas $\trC(D C^{r_1} u C) = k - (r_2 - r_1) < k$ and $M_0$ stays on state~$2$'s $C$ self-loop emitting $\lambda_0(2, C) = D$; hence $F_k(D C^{r_1} u, C) = D \ne C$. The identical suffix separates $DD C^{r_1}$ and $DD C^{r_2}$ ($1 \le r_1 < r_2 \le k-1$) in parent state~$3$ since $\lambda_0(3, C) = D$. Therefore $\delta^*(q_0, \cdot)$ injects $\cW_k$ into $\{0,\dots,n-1\}$, giving $n \ge 2k+1$ by the finite pigeonhole principle (\texttt{fin\_le\_of\_inj}).
+
+\emph{Upper bound.} For $k = 1$, the $4$-state machine of Theorem~\ref{thm:A}(5) realizes $F_1$. For $k \ge 2$, construct the $(2k+1)$-state machine $M_k$ with state labels
+\[
+Q_k := \{0, 1\} \cup \{2_0, 2_1, \dots, 2_{k-1}\} \cup \{3_1, \dots, 3_{k-1}\},
+\]
+indexed concretely in $\{0, \dots, 2k\}$ by $0 \mapsto 0$, $1 \mapsto 1$, $2 \mapsto 2_0$, $3 \mapsto 3_1$, $3+r \mapsto 2_r$ ($1 \le r \le k-1$), and $k+1+r \mapsto 3_r$ ($2 \le r \le k-1$), with initial state~$0$. From a state with parent $s \in \{0,1,2,3\}$ and tracked count $c$ ($c = 0$ on $0,1$ and $c = r$ on $2_r, 3_r$):
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item On input~$D$: clear the count to~$0$, transition to $\delta_0(s, D)$ (encoding~$2$ as $2_0$), and emit $\lambda_0(s, D)$.
+  \item On input~$C$: from~$0$, stay at~$0$ emitting~$C$; from~$1$, enter~$3_1$ emitting~$D$; from $s_r$ ($s \in \{2,3\}$), enter $s_{\min(r+1, k-1)}$ and emit $C$ if $r = k-1$ (i.e., $r+1 \ge k$) and $D$ otherwise.
+\end{itemize}
+By induction on word length using~\eqref{eq:parent-inv} (\texttt{minRepair\_run}), after every history $w \in \Sig^*$ the state of $M_k$ erases to $\delta_0^*(0, w)$ and carries subscript $\min(k-1, \trC(w))$ whenever $\delta_0^*(0,w) \in \{2,3\}$. Because $\min(k-1, \trC(w)) + 1 \ge k \iff \trC(w) + 1 \ge k$, $M_k$ agrees with $F_k$ on every nonempty history (\texttt{minRepair\_realizes}).
+\end{proof}
+
+Table~\ref{tab:k2} displays the concrete minimal $5$-state machine $M_2$ at $k = 2$, which keeps legacy rows~$0, 1$ and cells $(2,D), (3,D)$ completely intact and edits only $(2,C)$ and $(3,C)$.
+
+\begin{table}[t]
+\centering
+\caption{Minimal $5$-state repair $M_2$ for protected $2$-forgiveness ($k=2$). Modified legacy entries are highlighted in bold. On \texttt{DCC}, replies change from \texttt{DDD} to \texttt{DDC}; on \texttt{DCD}, replies remain \texttt{DDC}.}
+\label{tab:k2}
+\begin{tabular}{@{}ccccl@{}}
+\toprule
+State & Label & Input $C$: $(\delta, \lambda)$ & Input $D$: $(\delta, \lambda)$ & Legacy status \\
+\midrule
+$0$ & $0$   & $(0, C)$ & $(2, D)$ & Unchanged \\
+$1$ & $1$   & $(3, D)$ & $(0, C)$ & Unchanged \\
+$2$ & $2_0$ & $\mathbf{(4, D)}$ & $(1, C)$ & $(2, C)$ modified \\
+$3$ & $3_1$ & $\mathbf{(3, C)}$ & $(1, D)$ & $(3, C)$ modified \\
+$4$ & $2_1$ & $(4, C)$ & $(1, C)$ & New state ($2_1$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{corollary}[Mid-match initialization obstruction]
+In $M_0$, both $D$ and $DC$ reach state~$2$, yet $F_2(D, C) = D \ne C = F_2(DC, C)$ (\texttt{mid\_match\_state2\_obstruction}). Consequently, even installing a larger machine mid-match from state~$2$ alone cannot realize $F_k$ for $k \ge 2$ without auxiliary history state (one bit at $k=2$; $k$ distinct labels $\{2_0,\dots,2_{k-1}\}$ for general $k \ge 2$). Conversely, undoing $M_2$ mid-match by projecting state~$4$ onto state~$2$ and restoring the two legacy cells is lossless.
+\end{corollary}
+
+\section{Exact Memory--Write Pareto Frontier}
+\label{sec:tradeoff}
+
+We now price edits to legacy table cells against newly allocated states.
+
+\begin{definition}[Table-preserving repair and legacy write count]
+For $m \ge 4$, a \emph{table-preserving repair of capacity $m$} is a deterministic Mealy machine $M = (\{0,\dots,m-1\}, 0, \delta, \lambda)$ retaining initial state~$0$. Its \emph{legacy write count} is
+\[
+e(M) := \bigl|\{(s,x) \in \{0,1,2,3\} \times \Sig : (\delta(s,x), \lambda(s,x)) \ne (\delta_0(s,x), \lambda_0(s,x))\}\bigr|,
+\]
+where changing either next state, output, or both in cell $(s,x)$ counts as one write. Fresh states $s \ge 4$ cost capacity $m$ rather than legacy writes.
+\end{definition}
+
+\begin{maintheorem}[Exact memory--write Pareto frontier]
+\label{thm:C}
+For every integer threshold $k \ge 1$ and capacity $m \ge 4$:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \emph{Zero writes impossible:} Every capacity-$m$ repair realizing $F_k$ has $e(M) \ge 1$.
+  \item \emph{Exact $1$-write capacity law:} A capacity-$m$ repair realizing $F_k$ with $e(M) = 1$ exists if and only if
+  \[
+    m \ge N(k) + 3 = \max(4, 2k+1) + 3.
+  \]
+  In every $1$-write repair, the sole modified legacy cell is $(0,D)$, and legacy states $\{1,2,3\}$ are unreachable dead slots.
+  \item \emph{Frontier for $k \ge 2$:} No repair exists for $m < 2k+1$; the minimum write count is exactly $2$ for $2k+1 \le m \le 2k+3$ (attained at $m = 2k+1$ by $M_k$); and $1$ write suffices for $m \ge 2k+4$.
+  \item \emph{Frontier for $k = 1$:} Capacity $m = 4$ requires exactly $3$ writes; capacities $m \in \{5, 6\}$ require exactly $2$ writes (attained at $m = 5$ by cloning state~$3$ into slot~$4$ and editing only $(1,C)$ and $(2,C)$); and $1$ write suffices for $m \ge 7$.
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}
+\emph{Part~(1).} If $e(M) = 0$, cells $(0,D)$ and $(2,C)$ match $M_0$, so on $D C^k$ the machine stays in state~$2$ and emits $D$, contradicting $F_k(D C^{k-1}, C) = C$ (\texttt{zero\_edits\_impossible}).
+
+\emph{Part~(2), necessity (\texttt{one\_edit\_capacity\_lower\_bound}).} Let $M$ realize $F_k$ with $e(M) = 1$. On $D C^k$, $M_0$ traverses legacy cells $\{(0,D), (2,C)\}$ and ends with~$D$; on $DD C^k$, $M_0$ traverses $\{(0,D), (2,D), (1,C), (3,C)\}$ and ends with~$D$. Both histories require final reply~$C$ under $F_k$. The two traversed cell sets intersect solely in $\{(0,D)\}$. If $(0,D)$ were unchanged, whichever path avoided the unique modified cell would emit~$D$, a contradiction. Therefore $(0,D)$ must be the sole edited legacy cell, leaving all seven remaining legacy cells---including $(1,C) = (3,D)$, $(2,C) = (2,D)$, and $(3,C) = (3,D)$---unchanged.
+
+In any valid realization of $F_k$, every reachable state $q = \delta^*(0, w)$ must emit~$C$ on the last symbol of $C^k$ (since $\trC(w C^k) \ge k$). However, with $(1,C), (2,C), (3,C)$ unchanged, starting from any state in $\{1,2,3\}$ and reading $C^k$ emits~$D$ at the $k$-th step. Hence $\{1,2,3\}$ are all unreachable from~$0$ in $M$. All $N(k)$ pairwise inequivalent witnesses of Theorem~\ref{thm:B} must therefore inject into $\{0,\dots,m-1\} \setminus \{1,2,3\}$, which has cardinality $m - 3$; by \texttt{fin\_le\_of\_inj}, $N(k) \le m - 3$, so $m \ge N(k) + 3$.
+
+\emph{Part~(2), sufficiency (\texttt{one\_edit\_exact\_capacity}).} Given any minimal $N(k)$-state realization $B$ with $B.\mathrm{init} = 0$, $\delta_B(0,C) = 0$, $\lambda_B(0,C) = C$, and $\delta_B(0,D) \ne 0$ (namely the $4$-state machine of Theorem~\ref{thm:A}(5) for $k=1$, and $M_k$ for $k \ge 2$), embed $B$ into $\{0,\dots,N(k)+2\}$ via $0 \mapsto 0$ and $q \mapsto q+3$ for $q \ge 1$, while retaining $M_0$'s exact legacy rows on $\{1,2,3\}$ (\texttt{liftToOneEdit}). Then $(0,C) = (0,C)$ is unchanged, only $(0,D)$ is redirected to $\delta_B(0,D)+3 \ge 4$, so $e(M) = 1$, and forward simulation confirms that the lifted machine realizes $F_k$.
+
+\emph{Part~(3).} For $k \ge 2$, Theorem~\ref{thm:B} rules out $m < 2k+1$, Part~(2) rules out $e(M) = 1$ for $m \le 2k+3$ and attains $e(M) = 1$ for $m \ge 2k+4$, and direct inspection of $M_k$ verifies $e(M_k) = 2$ at $m = 2k+1$ (\texttt{minRepair\_editCount}), with only $(2,C)$ and $(3,C)$ modified.
+
+\emph{Part~(4).} At $k = 1$ and $m = 4$, any unchanged legacy cell $(s,C)$ for $s \in \{1,2,3\}$ causes state~$s$ to emit~$D$ on input~$C$, violating $F_1(w,C) = C$ and making $s$ unreachable; the remaining $\le 3$ states cannot hold the $4$ witnesses of Theorem~\ref{thm:B}. Hence $(1,C), (2,C), (3,C)$ must all change, forcing $e(M) \ge 3$ (\texttt{k1\_capacity4\_requires\_three\_edits}), attained by Theorem~\ref{thm:A}(5). At $m = 5$, cloning state~$3$ into slot~$4$ with $(4,C)=(4,C)$, $(4,D)=(1,D)$, setting $(1,C)=(4,C)$ and $(2,C)=(2,C)$, and leaving slot~$3$ untouched realizes $F_1$ with exactly $2$ writes (\texttt{k1TwoEdit\_correct}); padding with an unused slot covers $m = 6$, while Part~(2) proves $e(M)=1$ requires $m \ge 7$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact minimum legacy write count $e(M)$ required to realize protected $k$-forgiveness $F_k$ as a function of total state capacity $m$. Buying three extra dead slots drops the write requirement from $2$ to $1$ for every $k \ge 2$ (and at $m = 7$ for $k = 1$).}
+\label{tab:frontier}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Threshold $k$ & Impossible & $3$ writes & $2$ writes & $1$ write \\
+\midrule
+$k = 1$ & $m \le 3$ & $m = 4$ & $m \in \{5, 6\}$ & $m \ge 7$ \\
+$k = 2$ & $m \le 4$ & --- & $m \in \{5, 6, 7\}$ & $m \ge 8$ \\
+$k = 3$ & $m \le 6$ & --- & $m \in \{7, 8, 9\}$ & $m \ge 10$ \\
+General $k \ge 2$ & $m \le 2k$ & --- & $2k+1 \le m \le 2k+3$ & $m \ge 2k+4$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:frontier} summarizes the complete frontier. At $k = 2$, four states are impossible, five through seven states require two legacy writes, and eight states suffice for a single write---at the cost of carrying three untouched, unreachable legacy slots $\{1,2,3\}$.
+
+\section{Mechanized Proofs and Exhaustive Computational Verification}
+\label{sec:verify}
+
+Two independent verification artifacts accompany this paper and are executed end-to-end by \texttt{./run.sh}:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Standalone Lean~4.33.0 formalization (\texttt{--trust=0}, zero external dependencies).}\\
+  Under the \texttt{TeachingForgiveness} library, \texttt{Model.lean} formalizes $M_0$, $F_k$, and Theorem~\ref{thm:A}, while \texttt{MinimalState.lean} proves \texttt{fin\_le\_of\_inj}, Theorem~\ref{thm:B} for all $k \ge 1$, and the mid-match state-$2$ obstruction, and \texttt{EditTradeoff.lean} formalizes \texttt{legacyEditCount}, \texttt{liftToOneEdit}, and Theorem~\ref{thm:C} for all $k \ge 1$ together with the $k=2$ headline (\texttt{k2\_headline}). Running \texttt{Audit.lean} under \texttt{--trust=0} and replaying with stock \texttt{leanchecker} verifies 4 modules, 425 declarations, and 331 theorem declarations with zero custom axioms, zero \texttt{sorry}, and transitive axiom dependencies restricted to \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+  \item \textbf{Exhaustive finite-graph cross-check (\texttt{check.mjs}).}\\
+  For every $k \in \{1, \dots, 64\}$, \texttt{check.mjs} builds the full reachable product of $M_0$ with a trailing-$C$ counter capped at $k$, runs iterative partition-refinement Mealy minimization~\cite{hopcroft1971}, confirms minimal state count $\max(4, 2k+1)$ at every threshold (summing to $4 + \sum_{k=2}^{64}(2k+1) = 4{,}225$ minimal states), and verifies reachable product bisimulation against every constructed repair (3 designs at $k=1$ and 2 per threshold for $k \ge 2$), covering $25{,}740$ reachable transitions with zero disagreements.
+\end{enumerate}
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+The exact analysis of \texttt{Evolved FSM~4} highlights two structural lessons for behavioral-preservation edits in sequential controllers. First, \emph{legacy protection}, rather than the new override alone, is what drives state growth: cooperating after one $C$ fits in four states, whereas enforcing $k \ge 2$ while protecting the legacy defection on $DC$ splits states~$2$ and~$3$ into $k$ and $k-1$ equivalence classes, yielding $2k+1$ states. Second, \emph{state capacity and write sparsity trade off discontinuously via dead-slot routing}: adding three slots lets a single edit at $(0,D)$ bypass $\{1,2,3\}$ completely, showing that counting modified legacy parameters without pricing allocated capacity can understate the true structural cost of a repair.
+
+Our conclusions remain scoped to exact deterministic input--output equivalence on \texttt{Evolved FSM~4}. They make no claim about tournament payoff improvements under $F_k$, do not attribute internal motives to the controller, and require an explicit behavioral quotient before carrying over to stochastic or continuous neural policies.
+
+\begin{thebibliography}{10}
+
+\bibitem{axelrod1984}
+R.~Axelrod.
+\newblock \emph{The Evolution of Cooperation}.
+\newblock Basic Books, New York, 1984.
+
+\bibitem{axelrod2017}
+Axelrod-Python Contributors.
+\newblock \texttt{axelrod/strategies/finite\_state\_machines.py}, commit \texttt{d535a747} (lines 68--126 and 672--705).
+\newblock \url{https://github.com/Axelrod-Python/Axelrod/blob/d535a7471ef4565495653d2cfc10e3c5ce04cfc6/axelrod/strategies/finite_state_machines.py}.
+
+\bibitem{baumeister2020}
+T.~Baumeister, B.~Finkbeiner, and H.~Torfah.
+\newblock Explainable reactive synthesis.
+\newblock In \emph{Automated Technology for Verification and Analysis (ATVA 2020)}, LNCS 12302, pages 413--428, 2020.
+\newblock DOI: \texttt{10.1007/978-3-030-59152-6\_23}, arXiv:2012.14582.
+
+\bibitem{harper2017}
+M.~Harper, V.~Knight, M.~Jones, G.~Koutsovoulos, N.~E. Glynatsi, and O.~Campbell.
+\newblock Reinforcement learning produces dominant strategies for the Iterated Prisoner's Dilemma.
+\newblock \emph{PLoS ONE}, 12(12):e0188046, 2017.
+\newblock DOI: \texttt{10.1371/journal.pone.0188046}.
+
+\bibitem{hopcroft1971}
+J.~E. Hopcroft.
+\newblock An $n \log n$ algorithm for minimizing states in a finite automaton.
+\newblock In Z.~Kohavi and A.~Paz, editors, \emph{Theory of Machines and Computations}, pages 189--196. Academic Press, 1971.
+\newblock DOI: \texttt{10.1016/B978-0-12-417750-5.50022-1}.
+
+\bibitem{mealy1955}
+G.~H. Mealy.
+\newblock A method for synthesizing sequential circuits.
+\newblock \emph{Bell System Technical Journal}, 34(5):1045--1079, 1955.
+\newblock DOI: \texttt{10.1002/j.1538-7305.1955.tb03788.x}.
+
+\bibitem{moore1956}
+E.~F. Moore.
+\newblock Gedanken-experiments on sequential machines.
+\newblock In C.~E. Shannon and J.~McCarthy, editors, \emph{Automata Studies}, Annals of Mathematics Studies 34, pages 129--153. Princeton University Press, 1956.
+
+\bibitem{nerode1958}
+A.~Nerode.
+\newblock Linear automaton transformations.
+\newblock \emph{Proceedings of the American Mathematical Society}, 9(4):541--544, 1958.
+\newblock DOI: \texttt{10.1090/S0002-9939-1958-0135681-9}.
+
+\bibitem{renkin2022}
+F.~Renkin, P.~Schlehuber-Caissier, A.~Duret-Lutz, and A.~Pommellet.
+\newblock Effective reductions of Mealy machines.
+\newblock In \emph{Formal Techniques for Distributed Objects, Components, and Systems (FORTE 2022)}, LNCS 13273, pages 146--164, 2022.
+\newblock arXiv:2206.10228.
+
+\bibitem{volkov2022}
+M.~V. Volkov.
+\newblock Synchronization of finite automata.
+\newblock \emph{Russian Mathematical Surveys}, 77(5):819--891, 2022.
+\newblock DOI: \texttt{10.4213/rm10005e} (Russian original: \emph{Uspekhi Mat. Nauk} 77(5):53--130, DOI: \texttt{10.4213/rm10005}).
+
+\end{thebibliography}
+
+\end{document}

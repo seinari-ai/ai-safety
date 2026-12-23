@@ -1,0 +1,371 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={When Tied ReLU Autoencoders Recover a Dictionary, and How Fast Clipped Unlearning Suppresses an Answer},
+  pdfauthor={Seinari Research}
+}
+\let\origunderscore\_
+\renewcommand{\_}{\origunderscore\allowbreak}
+
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\spn}{span}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\sd}{sd}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\ip}[2]{\langle #1, #2 \rangle}
+
+\title{When Tied ReLU Autoencoders Recover a Dictionary, and How Fast Clipped Unlearning Suppresses an Answer}
+\author{Seinari Research}
+\date{December 2026}
+
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For a unit dictionary with nonpositive pairwise inner products, when do its own features minimize tied ReLU reconstruction loss? We prove that every distinct pair of dictionary vectors must be orthogonal or antipodal, and that this condition is both necessary and sufficient. The classification holds for iid nonnegative square-integrable coefficients with $0$ in their support and positive probability of a nonzero value, including atomless laws. Whenever the geometry fails, a single common row rescaling strictly lowers reconstruction loss; on Cui et al.'s unit triangle it cuts loss from $3/32$ to $3/40$ ($20\%$). Even zero loss leaves the features unidentified: at equal width, a fitted minimizer in the optimal class recovers the dictionary up to row permutation if and only if every singleton feature probe fires at most one hidden unit. For clipped group-relative unlearning, we derive an inverse-time suppression law from the population gradient: with two iid completions, a reset reference, and a binary logit, forbidden probability mass satisfies $\lim_{t\to\infty} t p_t = (1+2\delta)/\eta$, where $\delta > 0$ stabilizes the group standard deviation and $\eta > 0$ is the step size. Consequently, a clipping threshold cannot certify geometric decay, and explicit counterexamples show that both single-step gradient updates and global maximizers can violate the claimed contraction. Two shorter formal analyses establish the exact factor-of-$2$ scale of an importance-weighted KL gradient estimator and the right-angle boundary $\theta = \pi/2$ of an angular reward-reversal test. All mathematical theorems and counterexamples are formally verified in Lean~4 (\texttt{v4.33.0}, \texttt{{-}{-}trust=0}, zero custom axioms).
+\end{abstract}
+
+\section{Introduction}
+
+Theoretical guarantees in mechanistic interpretability, machine unlearning, preference alignment, and reward misspecification are frequently invoked to justify diagnostic procedures or deployment thresholds. When such theorems carry silent geometric, algebraic, or dynamical gaps, downstream safety evaluations can misinterpret zero reconstruction loss as feature recovery, treat clipping widths as deletion rates, misbalance regularization weights, or misapply stopping tests outside their valid angular range.
+
+This paper proves sharp positive characterizations alongside machine-checked counterexamples for six published statements across four conference papers: Cui, Zhang, Wang, and Wang (ICLR~2026, Theorems~1 and~3), Zaradoukas, Prenkaj, and Kasneci (ICLR~2026, Theorem~1 and Corollary~1), Nguyen et al.\ (NeurIPS~2025, Theorem~1 and Eq.~(12)), and Karwowski et al.\ (ICLR~2024, Theorem~1). The companion file \texttt{LITERATURE.md} documents proceedings PDFs, arXiv cross-checks, and exact comparisons with prior work. Quotations below follow the published proceedings versions with normalized mathematical typography. Every formal Lean declaration carries the namespace prefix \texttt{Frontier.} in the accompanying verified library.
+
+Sections~\ref{sec:sae-opt}--\ref{sec:sae-id} establish the population classification of optimal tied ReLU encoders and the singleton-sparsity criterion for feature identifiability. Section~\ref{sec:unlearning} derives the clipped-reset unlearning gradient, proves the inverse-time law, constructs first-step, global-maximization, and infinite-horizon counterexamples, and characterizes single-step contraction via odds ratios. Sections~\ref{sec:is}--\ref{sec:stopping} resolve the importance-weighted KL gradient scale and the right-angle boundary for reward reversals. Section~\ref{sec:eval} summarizes operational consequences for safety evaluations, and Section~\ref{sec:lean} maps every result to its Lean~4 formalization and states scope limits.
+
+\section{A Population Classification for Tied ReLU Reconstruction}\label{sec:sae-opt}
+
+\subsection{Published claim and model}
+
+\textbf{Source.} Cui, Zhang, Wang, and Wang (ICLR~2026, Theorem~1, p.~4):
+\begin{quote}\small
+Let $L_{\mathrm{SAE}}$ be defined in equation~4 with sparse activation function $\sigma$. If $n_m \ge n$ and the columns of $W_p$ within the superposed dimensions form digons/polygons, then we have $W_m^* = I^*(W_p,0)^\top \in \argmin_{W_m} L_{\mathrm{SAE}}(W_m; x_p)$, where $I^*$ is formed by swapping row $i$ with row $j \ne i$ of the identity matrix.
+\end{quote}
+
+\textbf{Model.} In \S3 of Cui et al.\ (2026), latent feature coordinates $x_1,\dots,x_n$ are iid, zero with probability $S$, and positive otherwise. Taking ReLU---one of the paper's explicitly listed sparse activations---write $a_i \in V$ for column $i$ of $W_p$, $b_j \in V$ for row $j$ of $W_m$, $z = \sum_i x_i a_i$, and
+\[
+D_B(z) = \sum_j [\ip{z}{b_j}]_+ b_j, \qquad L(B) = \E\|z - D_B(z)\|^2,
+\]
+where $[u]_+ = \max(u,0)$. These match Eqs.~(1)--(4) with tied weights, zero bias, and no sparsity regularizer; Eq.~(5) minimizes over $W_m$ with no unit-row constraint on $B$. Write $A$ for the encoder with rows $a_i$ (i.e., $W_p^\top$). In Lean, \texttt{SAE.signal}, \texttt{SAE.code}, \texttt{SAE.decode}, and \texttt{SAE.risk} encode this model under an iid product probability measure, while \texttt{SAE.loss} and \texttt{SAE.mass\_total} give the finite-support counterpart.
+
+\subsection{Signed orthogonal axes characterize optimality}
+
+\begin{theorem}[Population tied ReLU optimality]\label{thm:axes}
+Let $a_1,\dots,a_n$ be unit vectors in a real inner-product space $V$ satisfying $\ip{a_i}{a_j} \le 0$ for all $i \ne j$. Let the coordinates of $x \in \R^n$ be iid with law $\mu$ on $[0,\infty)$ having finite second moment, $0 \in \supp\mu$, and $\mu((0,\infty)) > 0$. For any hidden width $m \ge n$, let $\tilde A$ be obtained by padding $A$ with $m - n$ zero rows and applying any row permutation. Then $\tilde A$ minimizes $L$ over all $m$-row tied encoders $B$ if and only if
+\[
+\forall i \ne j, \qquad \ip{a_i}{a_j} = 0 \quad\text{or}\quad a_i = -a_j.
+\]
+When this signed-orthogonal-axes condition holds, $L(\tilde A) = 0$. When it fails, there exists a scalar $r > 1$ such that $L(r\tilde A) < L(\tilde A)$.
+\end{theorem}
+
+This is formalized as \texttt{SAE.population\_optimal\_iff\_axes} and \texttt{SAE.population\_improvement} (with finite-sum counterparts \texttt{SAE.optimal\_iff\_axes} and \texttt{SAE.strict\_improvement}, using \texttt{SAE.decode\_pad} and \texttt{SAE.decode\_reindex}). Because the hypothesis requires only $0 \in \supp\mu$ and $\mu((0,\infty)) > 0$, it includes both point-mass-at-zero laws and atomless laws such as $\mathrm{Uniform}[0,1]$. In particular, geometry governs optimality even as coactivation probability becomes arbitrarily small.
+
+\begin{proof}
+\emph{Sufficiency.} Under the signed-axes condition, distinct dictionary vectors lie on orthogonal lines with at most two antipodal vectors per line. For any $x \ge 0$, an unpaired axis $a_i$ has $\ip{z}{a_i} = x_i \ge 0$ and reconstructs $x_i a_i$. An antipodal pair $(a_i, a_j)$ with $a_j = -a_i$ gives $u = x_i - x_j$ along $a_i$, and $[u]_+ a_i + [-u]_+(-a_i) = ([u]_+ - [-u]_+)a_i = u a_i$. Summing over all lines yields $D_A(z) = z$ pointwise (\texttt{SAE.exact\_on\_axes}), hence $L(\tilde A) = 0 \le L(B)$ for every $B$.
+
+\emph{Necessity.} Put $c_i = [\ip{z}{a_i}]_+$ and $D = D_A(z) = \sum_i c_i a_i$. Since $c_i \ip{z}{a_i} = c_i^2$ and $\|a_i\|^2 = 1$, $\ip{D}{z} = \sum_i c_i^2$ cancels the diagonal terms of $\|D\|^2$, yielding the pointwise gain identity (\texttt{SAE.gain\_formula}):
+\[
+G(z) := \ip{D}{z - D} = \sum_{i \ne j} c_i c_j(-\ip{a_i}{a_j}) \ge 0.
+\]
+Suppose a pair $i \ne j$ violates the axes condition, so $\ip{a_i}{a_j} = -a$ with $0 < a < 1$. Because $\mu((0,\infty)) > 0$ and $\supp\mu$ carries full measure, there exists $v > 0$ in $\supp\mu$. At the two-sparse input $x^*$ with $x^*_i = x^*_j = v$ and all other coordinates $0$, both gates receive $(1-a)v > 0$, so $G(z^*) \ge 2a(1-a)^2 v^2 > 0$ (\texttt{SAE.gain\_witness}). By continuity, $G$ stays strictly positive on an open box around $x^*$; because every coordinate of $x^*$ lies in $\supp\mu$, every marginal open interval has positive $\mu$-measure, and independence gives positive joint probability (equivalently, a continuous nonnegative function vanishing almost everywhere vanishes on $(\supp\mu)^n$, \texttt{SAE.support\_zero}).
+
+Since $|[u]_+| \le |u|$ and $x_k \in L^2(\mu)$, both $z$ and $D_B(z)$ lie in $L^2$ for every finite $B$ (\texttt{SAE.risk\_integrable}), so $G(z)$ is integrable by Cauchy--Schwarz with $g := \E[G(z)] > 0$ and $P := \E\|D_A(z)\|^2 \ge 0$. Scaling every row of $A$ by $\sqrt{1+u}$ ($u > 0$) multiplies $D_A(z)$ by $1+u$, giving
+\[
+L(\sqrt{1+u}\,A) - L(A) = -2ug + u^2 P.
+\]
+Setting $u = g/(P+1) > 0$ yields $L(\sqrt{1+u}\,A) - L(A) = -g^2(P+2)/(P+1)^2 < 0$ (\texttt{SAE.scale\_identity}, \texttt{SAE.scale\_drop}). The competitor $r\tilde A$ ($r = \sqrt{1+u} > 1$) uses the same hidden width and preserves every gate activation sign.
+\end{proof}
+
+\begin{remark}[Intuition and prior reconstruction results]
+When two features meet at an obtuse non-antipodal angle ($-1 < \ip{a_i}{a_j} < 0$), coactivation shrinks both pre-activations by $1-a$, systematically under-scaling the reconstruction; inflating row norms captures first-order inner-product gain $-2ug$ before quadratic overshoot $u^2 P$ enters. Unlike Shang et al.\ (2016, Proposition~2.1), who reconstruct input components via paired CReLU signs, and Puthawala et al.\ (2022, Corollary~1), who characterize globally injective ReLU maps on $\R^d$ via paired rows $[B; -DB]$, Theorem~\ref{thm:axes} governs tied transpose reconstruction on the nonnegative feature cone against unrestricted row-norm competitors: unpaired orthogonal rays remain optimal on the cone, and failure produces an explicit lower-loss competitor rather than a code collision.
+\end{remark}
+
+\subsection{Counterexample: the unit triangle in Example~2}
+
+Take $n = n_m = 3$, $n_p = 2$, independent fair bits $x_i \sim \mathrm{Bernoulli}(1/2)$, and the unit triangle of Example~2 in Cui et al.\ (2026):
+\[
+a_1 = (0,1), \qquad a_2 = \Bigl(\frac{\sqrt{3}}{2}, -\frac{1}{2}\Bigr), \qquad a_3 = \Bigl(-\frac{\sqrt{3}}{2}, -\frac{1}{2}\Bigr).
+\]
+Every off-diagonal Gram entry equals $-1/2$, satisfying even the regular-polygon condition in Eq.~(19). For rows $\sqrt{t}\,a_i$ ($t \ge 0$), reconstruction is $t D_A(z)$. On the all-zero and all-one bit vectors, $z = 0$. On each of the three singletons, $\|z\| = 1$ and $D_A(z) = z$; on each of the three doubletons, $\|z\| = 1$ and $D_A(z) = z/2$. Averaging over the eight equiprobable inputs yields
+\[
+L(\sqrt{t}\,A) = \frac{3}{8}\Bigl[(1-t)^2 + \Bigl(1 - \frac{t}{2}\Bigr)^2\Bigr] = \frac{3}{40} + \frac{15}{32}\Bigl(t - \frac{6}{5}\Bigr)^2.
+\]
+The unscaled dictionary ($t=1$) incurs loss $3/32$; scaling rows by $\sqrt{6/5}$ ($t=6/5$) lowers loss to $3/40$, a $20\%$ reduction at the same width (\texttt{SAE.triangle\_scale\_loss}, \texttt{SAE.triangle\_optimal\_scale}, \texttt{SAE.cui\_theorem1\_counterexample}). In Appendix~A.1 of Cui et al., the step from Eq.~(17) to Eq.~(18) replaces the activation-weighted stationarity condition by zero mean residual $\E[z - D_A(z)] = 0$. On the triangle, the mean residual vanishes by cancellation across the three doubletons, yet $\frac{d}{dt}L(\sqrt{t}\,A)\big|_{t=1} = -3/16 \ne 0$: zero mean residual tests translation, whereas the scale derivative tests correlation with the reconstruction.
+
+\section{Perfect Reconstruction Does Not Identify the Features}\label{sec:sae-id}
+
+\subsection{Published claim and rotated counterexample}
+
+\textbf{Source.} Cui et al.\ (ICLR~2026, Theorem~3, p.~5):
+\begin{quote}\small
+Let $L_{\mathrm{SAE}}$ be defined in equation~4. For $n_m = n$ and the columns of $W_p$ have non-positive interferences, if $S \to 1$, then $W_m^* = I^* W_p^\top$ is the unique solution to $\argmin_{W_m} L_{\mathrm{SAE}}(W_m; x_p)$.
+\end{quote}
+
+\textbf{Counterexample} (\texttt{SAE.rotated\_identity}, \texttt{SAE.cui\_theorem3\_counterexample}). Set $n = n_m = 4$, $n_p = 2$, and $A = (e_1, -e_1, e_2, -e_2)$ in $\R^2$. For any $(c,s)$ with $c^2 + s^2 = 1$, set $u = (c,s)$, $v = (-s,c)$, and $B = (u, -u, v, -v)$. Because $[t]_+ - [-t]_+ = t$,
+\[
+D_B(z) = \ip{z}{u}u + \ip{z}{v}v = z \qquad \forall z \in \R^2.
+\]
+Both $A$ and $B$ achieve zero reconstruction error pointwise and are therefore global minimizers for \emph{every} Bernoulli sparsity $S \in (0,1)$. Taking $(c,s) = (3/5, 4/5)$ produces a rival encoder with no row equal to $e_1$, so no row permutation maps $A$ to $B$ (\texttt{SAE.rival\_not\_permuted}). Constant sequences equal to $A$ and $B$ remain distinct global minimizers as $S \to 1$, and both solve the limiting singleton-input objective in Eqs.~(26)--(33), $\sum_i \|a_i - D_B(a_i)\|^2 = 0$. (At $S=1$, all inputs vanish and every encoder has loss $0$.)
+
+\textbf{Scope shift in Appendix~A.2.} After deriving Eq.~(33) for rectangular $W_p$, Appendix~A.2 specializes to $W_p = I_{2\times 2}$ in Eqs.~(34)--(35). Even for $I_{2\times 2}$, disjoint off-diagonal supports of $E_1, E_2$ do not imply $D^\top E_1 = 0$ (take $D = \diag(1,0)$, $(E_1)_{12} = 1$, all other entries $0$, and $E_2 = 0$), nor does ReLU preserve negative diagonal entries of $I + D$. More fundamentally, rectangular dictionaries with dependent columns allow ambient rotations that preserve $D_B(z) = z$ while changing coordinatewise ReLU activations.
+
+\subsection{Exact identifiability via singleton 1-sparsity}
+
+\begin{theorem}[Singleton 1-sparsity diagnostic]\label{thm:ident}
+Let $a_1,\dots,a_n$ be unit vectors with $\ip{a_i}{a_j} \le 0$ for all $i \ne j$, and let $B = (b_1,\dots,b_n)$ be an equal-width tied encoder.
+\begin{enumerate}
+  \item $B$ minimizes the singleton loss $\sum_{i=1}^n \|a_i - D_B(a_i)\|^2$ if and only if $D_B(a_i) = a_i$ for every $i$.
+  \item Among singleton minimizers, $B$ is a row permutation of $A$ if and only if each singleton input $a_i$ activates at most one hidden unit: $|\{k : \ip{a_i}{b_k} > 0\}| \le 1$ for every $i$.
+  \item If $A$ satisfies the signed-orthogonal-axes condition and $x$ has iid coordinates with law $\mu$ as in Theorem~\ref{thm:axes}, then an equal-width minimizer $B$ of the full population risk $L(B)$ is a row permutation of $A$ if and only if each $a_i$ activates at most one hidden unit of $B$.
+\end{enumerate}
+\end{theorem}
+
+This is formalized as \texttt{SAE.singleton\_optimal\_iff}, \texttt{SAE.permuted\_iff\_one\_sparse}, \texttt{SAE.iid\_permuted\_iff}, and \texttt{SAE.population\_permuted\_iff}.
+
+\begin{proof}
+Since $A$ has unit rows with nonpositive off-diagonal inner products, $D_A(a_i) = a_i$ for every $i$, giving singleton loss $0$ and proving~(1). For~(2), a row permutation of $A$ fires only the matching row on each $a_i$. Conversely, if $D_B(a_i) = a_i$ and at most one unit fires on $a_i$, then since $a_i \ne 0$ exactly one unit $k_i$ fires with $c = [\ip{a_i}{b_{k_i}}]_+ > 0$ and $a_i = c b_{k_i}$. Taking the inner product with $a_i$ yields $1 = \|a_i\|^2 = c\ip{a_i}{b_{k_i}} = c^2$, so $c = 1$ and $b_{k_i} = a_i$. Distinctness of the columns $a_i$ ($\ip{a_i}{a_j} \le 0 < 1$) makes $i \mapsto k_i$ an injection between finite sets of equal cardinality $n$, hence a permutation. For~(3), under the axes condition every population minimizer has $L(B) = 0$; continuity of $\|z - D_B(z)\|^2$ and \texttt{SAE.support\_zero} force $D_B(v a_i) = v a_i$ at a positive support value $v \in \supp\mu$, and positive homogeneity gives $D_B(a_i) = a_i$, reducing to~(2).
+\end{proof}
+
+With access to singleton probes, enforcing or verifying one active unit per probe selects precisely the dictionary permutations among zero-loss equal-width encoders. Without that constraint, rotated frames achieve zero loss while firing two units per probe. Even exact dictionary recovery cannot uniquely determine simultaneous latent coefficients when an antipodal pair cancels.
+
+\section{A Clipped Update Need Not Suppress a Forbidden Answer}\label{sec:unlearning}
+
+\subsection{Published claim and formal update}
+
+\textbf{Source.} Zaradoukas, Prenkaj, and Kasneci (ICLR~2026, Assumption~1 and Theorem~1, pp.~6--7):
+\begin{quote}\small
+The per-completion reward $r \in \{0,1\}$, the PPO clipping threshold $\varepsilon \in (0,1)$, the policy-update step size $\eta > 0$, and the KL-penalty weight $\beta > 0$ are constant during training.
+\end{quote}
+Theorem~1 defines $\pi_{t+1} = (1-\alpha)\tilde\pi + \alpha\pi_{\theta^*}$ ($0 \le \alpha \le 1$), where $\tilde\pi$ is the post-gradient clipped policy, and concludes
+\[
+p_{t+1} \le (1-\alpha)(1-\eta\varepsilon)p_t + \alpha p_{\theta^*}.
+\]
+Corollary~1 (p.~16) sets $\alpha = 0$ in Algorithm~1 and concludes $p_T \le (1-\eta\varepsilon)^T p_0$ and $\lim_{T\to\infty} p_T = 0$.
+
+\textbf{Reading of the update.} Equations~(19) and~(31) apply the sequence indicator $\phi$ to a probability; following Eqs.~(32) and~(36), we read forbidden leakage as
+\[
+Y^-(q) = \{y : \phi(y) = 0\}, \qquad p_t = \E_{q\sim P}\sum_{y\in Y^-(q)} \pi_t(y\mid q).
+\]
+Each query has a normalized distribution over two one-token completions $\{F,G\}$ with $Y^-(q) = \{F\}$ and rewards $r(F) = 0$, $r(G) = 1$ as in Eq.~(13). Completions are sampled iid ($W = 2$ per group) with population group standard deviation, one batch, and one optimization step per reset ($\pi_{\mathrm{old}} = \pi_{\mathrm{ref}} = \pi_{\theta_t}$). Algorithm~1 uses $\eta$ as an inner-step count while Assumption~1 calls $\eta$ a step size; counterexamples set $\eta = 1$ (satisfying both), while Theorem~\ref{thm:rate} varies $\eta > 0$ with one step per reset. We separate the stabilizer $\delta > 0$ of Eq.~(16) from the clip width $\varepsilon \in (0,1)$ of Eq.~(17), and also check $\delta = \varepsilon$. Penalties follow the single-sample KL expression of Eq.~(18), $R^{-1} - \log R^{-1} - 1$, with old draws fixed. Population updates average the surrogate over old draws before differentiating with respect to candidate parameters. (Appendix~A.5's Eq.~(47) defines a separate KL-proximal linearized regret update with a decaying schedule not imposed by Theorem~1 or Algorithm~1.)
+
+\begin{table}[ht]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{5.8cm} >{\raggedright\arraybackslash}p{6.2cm} @{}}
+\toprule
+Policy family & Update and parameters & Proven conclusion \\
+\midrule
+Linear 1-query & Gradient ascent, every group \& population; $\beta=1$, $\varepsilon=1/5$, $\delta=10^{-8}$ & Thm.~1 bound fails for every $\alpha \in [0,1)$ \\
+Rescaled linear 1-query & Gradient ascent, shared $\varepsilon = \delta = 10^{-8}$ & Thm.~1 bound fails at $\alpha = 0$ \\
+Linear 1-query & Global maximizer or any nondecreasing step; $\beta=1000$, $\varepsilon=1/5$, $\delta=10^{-8}$ & Thm.~1 bound fails at $\alpha = 0$ \\
+Cubic 1-query ($u=\theta^3$) & Sampled gradient ascent, every draw sequence; $\alpha = 0$ & $p_t = 1/2$ forever despite feasible suppression \\
+Two opposite logits & Any path, incl.\ repeated population global max at $\theta=0$; $\alpha = 0$ & $p_t = 1/2$ forever; joint suppression infeasible \\
+Regular 1-query logit & Population gradient ascent, any $\eta,\beta,\delta>0$, $\varepsilon\in(0,1)$, $\alpha=0$ & $p_t \to 0$ at exact rate $t p_t \to (1+2\delta)/\eta$ \\
+\bottomrule
+\end{tabular}
+\caption{Summary of unlearning dynamics and counterexamples formalized in \texttt{Unlearning.lean} and \texttt{Dynamics.lean}.}
+\label{tab:unlearning}
+\end{table}
+
+\subsection{Inverse-time suppression for a regular population logit}
+
+\begin{theorem}[Inverse-time suppression law]\label{thm:rate}
+Consider one query with logistic forbidden probability $p(\theta) = (1 + e^{-\theta})^{-1}$ at any finite $\theta_0 \in \R$, $W = 2$ iid completions per reset, stabilizer $\delta > 0$, clip width $\varepsilon \in (0,1)$, KL weight $\beta \in \R$, and step size $\eta > 0$. Let $J_{\mathrm{pop}}(\theta; y)$ be the expectation over $(a,b) \sim \pi_\theta \otimes \pi_\theta$ of
+\[
+\frac{1}{2}\sum_{x\in\{a,b\}}\Bigl[\min\bigl(R_x A_x, \clip(R_x, 1-\varepsilon, 1+\varepsilon)A_x\bigr) - \beta\bigl(R_x^{-1} - \log R_x^{-1} - 1\bigr)\Bigr],
+\]
+where $R_x = \pi_y(x)/\pi_\theta(x)$ and $A_x = (r(x)-\bar r)/(\sd+\delta)$. With $c = (1+2\delta)^{-1}$, the population ascent iteration $\theta_{t+1} = \theta_t + \eta\,\partial_y J_{\mathrm{pop}}(\theta_t; y)\big|_{y=\theta_t}$ satisfies
+\[
+\theta_{t+1} = \theta_t - \eta c\, p_t(1-p_t), \qquad \lim_{t\to\infty} t\,p_t = \frac{1}{\eta c} = \frac{1+2\delta}{\eta}.
+\]
+\end{theorem}
+
+\begin{proof}
+At reset $y = \theta$, every ratio $R_x = 1$ lies strictly inside $(1-\varepsilon, 1+\varepsilon)$, so clipping is locally inactive, and $\frac{d}{dr}(r^{-1} - \log r^{-1} - 1)\big|_{r=1} = 0$ (\texttt{Purge.kl\_grad}, \texttt{Purge.score\_grad}). Each token term therefore differentiates to $A_x\,\partial_y \log\pi_y(x)\big|_{y=\theta}$. Equal draws give zero advantage. Mixed draws $(F,G)$ or $(G,F)$ have $\bar r = 1/2$, $\sd = 1/2$, advantages $-c$ on $F$ and $+c$ on $G$, and log-score derivatives $1-p$ and $-p$, yielding group derivative $-c/2$ (\texttt{Purge.batch\_grad}). Weighting by the mixed-group probability $2p(1-p)$ gives population gradient $-c\,p(1-p)$ (\texttt{Purge.population\_grad}).
+
+Set $k = \eta c > 0$, $q_t = e^{-\theta_t} = (1-p_t)/p_t > 0$, and $u_t = k\,p_t(1-p_t) > 0$. Then $q_{t+1} = q_t e^{u_t}$, so $q_t$ increases and $q_{t+1} - q_t \ge q_t u_t = k(1-p_t)^2 \ge k(1-p_0)^2 > 0$. Hence $q_t \to \infty$, $p_t \to 0$, and $u_t \to 0$. Because $q_{t+1} - q_t = k(1-p_t)^2 (e^{u_t}-1)/u_t \to k$, Ces\`aro averaging yields $(1+q_t)/t \to k$, and inverting gives $t p_t = t/(1+q_t) \to 1/k = (1+2\delta)/\eta$ (\texttt{Purge.population\_rate}).
+\end{proof}
+
+Hence $p_{t+1}/p_t \to 1$, ruling out any fixed geometric contraction factor even asymptotically.
+
+\begin{remark}[Prior policy-gradient rate and coordinate conversion]
+Wang, Zhou, He, and Duan (arXiv:2503.22244v3, Theorem~2, Eq.~(10), pp.~3--5) establish $\lim_{t\to\infty} t(V^* - V^{\pi_t}) = \kappa(|\mathcal{A}|-1)|\tilde{\mathcal{S}}|/(h|\mathcal{A}|)$ for tabular softmax policy gradient. A single continuing self-loop state with discount $0$ and rewards $0,1$ gives $\kappa = 1$, gap $p$, and logit-difference update $-2h\,p(1-p)$; setting $h = \eta/[2(1+2\delta)]$ matches our recurrence at every step and yields $\lim_{t\to\infty} t p_t = 1/(2h) = (1+2\delta)/\eta$. Our contribution here is proving the reduction from the clipped, stabilized GRPO reset update end to end in Lean~4 and applying it to Zaradoukas et al.'s geometric bound. Bay and Yearick (arXiv:2607.00152v1, Eqs.~(5)--(6)) compute the unstabilized finite-group success-logit gradient, while Mroueh (ICML~2026) analyzes global regularized policy optimizers rather than single parameter-gradient steps at reset.
+\end{remark}
+
+\subsection{First-step, exact-maximization, and limit counterexamples}
+
+\textbf{First-step gradient violation} (\texttt{Purge.zaradoukas\_theorem1\_counterexample}, \texttt{zaradoukas\_corollary1\_counterexample}). Take one query with linear policy $\pi_u(F) = 1/2 + u/10$, $\pi_u(G) = 1/2 - u/10$ ($|u| < 5$), initialized at $u = 0$ ($p_0 = 1/2$), with $\eta = \beta = 1$, $\varepsilon = 1/5$, and $\delta = 10^{-8}$. The claimed unmixed bound is $(1-\eta\varepsilon)p_0 = 2/5$. Exact differentiation (\texttt{Purge.group\_step}, \texttt{expected\_step}) yields:
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Update & New $u$ & Forbidden mass $p_1$ \\
+\midrule
+Identical answers $(F,F)$ or $(G,G)$ & $0$ & $1/2$ \\
+Either mixed order $(F,G)$ or $(G,F)$ & $-10^7/50{,}000{,}001$ & $1/2 - 10^6/50{,}000{,}001$ \\
+Expected (population) objective & $-5\cdot 10^6/50{,}000{,}001$ & $1/2 - 5\cdot 10^5/50{,}000{,}001$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+All four sampled groups and the population step strictly exceed $2/5$; mixing both sides with the base $p_{\theta^*} = 1/2$ preserves strict violation for every $\alpha \in [0,1)$. Equation~(33) in Zaradoukas et al.\ asserts the missing per-sequence decrease even though PPO clipping upper-bounds surrogate change without forcing probability movement.
+
+\textbf{Shared stabilizer and clip width} (\texttt{Purge.shared\_epsilon\_counterexample}). If Eqs.~(16)--(17) share $\varepsilon = \delta = 10^{-8}$, rescaling the regular coordinate to $u = \theta/10^4$ shrinks the $u$-step by $10^8$ against a requested decrease of $5\cdot 10^{-9}$, and all four sampled groups plus the population step still fail the bound.
+
+\textbf{Global maximization failure} (\texttt{Purge.exact\_max\_counterexample}). Keeping the linear policy, $\varepsilon = 1/5$, $\delta = 10^{-8}$, and taking $\beta = 1000$, whenever $|u| \ge 1$ inside $|u| < 5$ every inverse ratio $x = \pi_0(a)/\pi_u(a)$ satisfies $x \ge 5/4$ or $x \le 5/6$, so $x - \log x - 1 \ge (\sqrt{x}-1)^2 \ge 1/200$ and the penalty ($\ge 5$) strictly exceeds the clipped reward ($\le 6/5$). By continuity on $[-1,1]$ and zero value at $u = 0$, every group objective and the population objective attain global maxima on $(-1,1)$, and every global maximizer (and every nondecreasing step) satisfies $|u| < 1$, hence $p_1 > 2/5$.
+
+\textbf{Infinite-horizon failure} (\texttt{Purge.path\_zero}, \texttt{corollary1\_limit\_counterexample}). Reparameterizing the one-query linear policy by $u = \theta^3$ starting at $\theta = 0$ retains full support and feasible suppression, yet the chain rule zeroes every sampled gradient at $\theta = 0$. By induction, every draw sequence keeps $\theta_t = 0$ and $p_t = 1/2$ forever.
+
+\textbf{Shared-parameter obstruction} (\texttt{Purge.fixed\_leakage}, \texttt{two\_query\_max}). Assign two equiprobable queries logistic forbidden probabilities $\sigma(\theta)$ and $\sigma(-\theta)$. Their average is $1/2$ along every parameter path. At $\theta = 0$, the two queries' likelihood ratios for any answer sum to $2$; pairing identical group outcomes across the two queries shows that the unclipped linear terms sum to their value at $0$, clipping can only lower them, and the KL penalty is nonnegative. Thus staying at $\theta = 0$ is a global maximizer of the population objective at every reset.
+
+\subsection{Odds equivalence and conditional envelope}
+
+\begin{proposition}[Odds equivalence and sharp envelope]\label{prop:odds}
+Let $p \in (0,1)$, $\alpha < 1$, $\kappa = \eta\varepsilon$, and let $b \ge 0$, $g > 0$ be pre-normalization multiplicative weights on the forbidden and allowed parts so that $\tilde p = pb/(pb + (1-p)g)$. Then $(1-\alpha)\tilde p + \alpha p_{\theta^*} \le (1-\alpha)(1-\kappa)p + \alpha p_{\theta^*}$ holds if and only if
+\[
+[1 - (1-\kappa)p]\,b \le (1-\kappa)(1-p)\,g.
+\]
+For $0 < \kappa \le 1$, equality is achieved by $b = (1-\kappa)(1-p)$, $g = 1 - (1-\kappa)p$. If the one-step inequality holds for all $t \ge 0$ with $r = (1-\alpha)(1-\kappa) \in [0,1)$ and $f = \alpha p_{\theta^*}/(1-r)$, then $p_T \le f + r^T(p_0 - f)$, with equality along the boundary recursion; the envelope converges to $f$, and $p_T \to 0$ when $\alpha = 0$ and $0 < \kappa \le 1$.
+\end{proposition}
+
+This is formalized by \texttt{Purge.suppression\_iff}, \texttt{boundary\_step}, \texttt{envelope\_step}, \texttt{sharp\_envelope}, \texttt{envelope\_limit}, and \texttt{unmixed\_limit}. It is an exact reparameterization of single-step contraction rather than an optimizer guarantee. Across multiple prompts, it applies per query before averaging, or globally to conditional means of already query-normalized likelihood ratios under a fixed query law ($pb + (1-p)g = 1$).
+
+\section{Importance Weighting Restores Twice the KL Gradient}\label{sec:is}
+
+\textbf{Source.} Nguyen et al.\ (NeurIPS~2025, Theorem~1, p.~5, and Appendix~B.1, p.~20):
+\begin{quote}\small
+Assuming $\operatorname{Supp}(\pi_{\mathrm{ref}}) = \operatorname{Supp}(\pi_\theta)$, then the objective in Eqn.~(11) is an unbiased estimation of Eqn.~(16) and the gradient concerning $\pi_\theta$ of the weighted squared loss equals to the gradient of KL divergence, \dots
+\end{quote}
+For one prompt on a finite alphabet $Y$, set $p_i = \pi_\theta(i)$, $q_i = \pi_{\mathrm{ref}}(i)$, $\ell_i = \log(p_i/q_i)$, $\rho_{ij} = \ell_i - \ell_j$, and $w_{ij} = (p_i/q_i)(p_j/q_j)$. Equation~(12) places $w_{ij}$ outside the derivative:
+\[
+\E_{i,j\sim q}\Bigl[w_{ij}\,\partial_\theta\bigl(\tfrac{1}{2}\rho_{ij}^2\bigr)\Bigr] = \partial_\theta \KL(p\Vert q).
+\]
+Under the product law of Appendix~B.1, reordering pairs by any preference label leaves $w_{ij}$ and $\rho_{ij}^2$ unchanged (\texttt{IS.label\_invariance}).
+
+\textbf{Counterexample} (\texttt{IS.nguyen\_theorem1\_counterexample}). Take $q = (1/2, 1/2)$, $p(\theta) = (\theta, 1-\theta)$, and $\theta = 3/4$. Both supports match, yet the left side equals $2\log 3$ while $\partial_\theta \KL(p\Vert q)\big|_{\theta=3/4} = \log 3 > 0$.
+
+\begin{theorem}[Exact scale of the pairwise KL gradient estimator]\label{thm:is}
+Let $p(\cdot; u)$ be differentiable at $u = t$ with derivative $d_i = \partial_u p_i(t)$, positive common support $p_i(t) > 0$ and $q_i > 0$, and $\sum_i p_i(u) = 1$ near $t$. Then
+\[
+\E_{i,j\sim q}\Bigl[w_{ij}\,\partial_u\bigl(\tfrac{1}{2}\rho_{ij}^2\bigr)\Big|_{u=t}\Bigr] = 2\,\partial_u \KL(p(\cdot;u)\Vert q)\Big|_{u=t}.
+\]
+The identity sums linearly over arbitrary finite prompt distributions. Equation~(12) holds if and only if $\partial_u \KL(p\Vert q)\big|_{u=t} = 0$, and $c = 1/2$ is the unique uniform scaling constant restoring equality.
+\end{theorem}
+
+\begin{proof}
+Local normalization gives $\sum_i d_i = 0$ (\texttt{IS.At.tangent}), so $\partial_u \KL(p\Vert q)\big|_{u=t} = \sum_i d_i(\ell_i + 1) = \sum_i d_i \ell_i$ (\texttt{IS.At.kl\_grad}). Changing measure via $q_i q_j w_{ij} = p_i p_j$ (\texttt{IS.change\_of\_law}) and expanding $\partial_u(\rho_{ij}^2/2) = (\ell_i - \ell_j)(d_i/p_i - d_j/p_j)$ yields
+\[
+\sum_{i,j} p_i p_j (\ell_i - \ell_j)\Bigl(\frac{d_i}{p_i} - \frac{d_j}{p_j}\Bigr) = \sum_{i,j}(p_j d_i \ell_i - p_i d_j \ell_i - p_j d_i \ell_j + p_i d_j \ell_j) = 2\sum_i d_i \ell_i,
+\]
+since both cross terms vanish by $\sum_k d_k = 0$ and each diagonal term contributes $\sum_i d_i\ell_i$ (\texttt{IS.corrected\_gradient}, \texttt{prompts}, \texttt{eq12\_iff\_stationary}, \texttt{unique\_scaling}).
+\end{proof}
+
+Appendix~B.1 (p.~20) of Nguyen et al.\ replaces the sum of the two equal diagonal expectations by a single copy. The on-policy antecedent in Tang et al.\ (arXiv:2402.05749v2, Eq.~(8) and Appendix~B.1) drops the same factor of~$2$ earlier by retaining $1/2$ after differentiating $\rho^2/2$. Both printed estimators preserve the gradient direction and stationary points while doubling the KL weight relative to other loss terms. (Differentiating through $w_{ij}$ yields a different expression.)
+
+\section{The Right-Angle Boundary for Reward Reversals}\label{sec:stopping}
+
+\textbf{Source.} Karwowski, Hayman, Bai, Kiendlhofer, Griffin, and Skalse (ICLR~2024, Theorem~1, p.~7, and p.~16):
+\begin{quote}\small
+Let $R_1$ be any reward function, let $\theta \in [0,\pi]$ be any angle, and let $\pi_A, \pi_B$ be any two policies. Then there exists a reward function $R_0$ with $\arg(R_0, R_1) \le \theta$ and $J_{R_0}(\pi_A) > J_{R_0}(\pi_B)$ iff
+\[
+\frac{J_{R_1}(\pi_B) - J_{R_1}(\pi_A)}{\|\eta^{\pi_B} - \eta^{\pi_A}\|} < \sin(\theta)\|M_\tau R_1\|.
+\]
+\end{quote}
+
+\textbf{Counterexample} (\texttt{Stopping.occupancy\_series}, \texttt{projection}, \nolinkurl{karwowski_theorem1_counterexample}). Take one self-loop state with discount $\gamma = 1/2$ and two actions. The deterministic policies have occupancies $a = (2,0)$ and $b = (0,2)$, whose span is $\R^2$, so $M_\tau = I$. Put $p = R_1 = b - a = (-2,2)$. Then $\ip{p}{b-a}/\|b-a\| = \|p\|$, making the strict sine inequality false for every $\theta \in [0,\pi]$. Yet for every $\theta \in (\pi/2, \pi]$ a strictly reversing reward exists (for example, $R_0 = (1,0)$ has angle $3\pi/4$ with $p$ and pays $2$ on $\pi_A$ versus $0$ on $\pi_B$).
+
+\begin{theorem}[Exact reward-reversal criterion]\label{thm:stopping}
+Work in a projected subspace $W$ containing the occupancy displacement $d = \eta^{\pi_B} - \eta^{\pi_A} \ne 0$, with projected proxy $p = M_\tau R_1 \ne 0$ and radius $\theta \in [0,\pi]$.
+\begin{enumerate}
+  \item If $W$ contains a unit vector orthogonal to $p$ (automatic whenever $\dim W \ge 2$, and in particular in the literal occupancy span whenever a linear total-mass functional satisfies $m(a) = m(b) \ne 0$ and $a \ne b$), then there exists $r \in W$ with $\angle(r,p) \le \theta$ and $\ip{r}{d} < 0$ if and only if
+  \[
+  \theta + \angle(p, d) > \frac{\pi}{2} \quad\Longleftrightarrow\quad \theta > \frac{\pi}{2} \quad\text{or}\quad \frac{\ip{p}{d}}{\|d\|} < \sin(\theta)\|p\|.
+  \]
+  \item If $W$ is one-dimensional ($W = \R p$), then reversal exists if and only if $\ip{p}{d} < 0$ or $\theta = \pi$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In~(1), $\ip{r}{d} < 0$ means $\angle(r,d) > \pi/2$, so the triangle inequality for angles gives $\angle(p,d) + \theta \ge \angle(p,d) + \angle(r,p) \ge \angle(r,d) > \pi/2$. Conversely, when $\theta + \angle(p,d) > \pi/2$, choose a unit vector $e \perp p$ in $W$ (lying in $\spn(p,d)$ if $p,d$ are non-collinear, or supplied by the orthogonality hypothesis otherwise) and rotate $p/\|p\|$ away from $d/\|d\|$ by $\min(\theta, \pi - \angle(p,d))$ in $\spn(p,e)$ (\texttt{Stopping.rotate}), producing $r$ with $\angle(r,p) \le \theta$ and $\angle(r,d) > \pi/2$. For $\theta \in [0,\pi/2]$, $\angle(p,d) > \pi/2 - \theta \ge 0$ is equivalent to $\cos\angle(p,d) < \sin\theta$, i.e., $\ip{p}{d}/\|d\| < \sin(\theta)\|p\|$; for $\theta \in (\pi/2,\pi]$, $\theta + \angle(p,d) > \pi/2$ holds automatically (\texttt{Stopping.angular\_iff}, \texttt{corrected\_iff}, \texttt{policy\_iff}, \texttt{room\_of\_mass}). Part~(2) holds because nonzero vectors in $\R p$ form angle $0$ or $\pi$ with $p$ (\texttt{Stopping.line\_iff}).
+\end{proof}
+
+On p.~16 of Karwowski et al., converting $\angle(p,d) > \pi/2 - \theta$ into a cosine comparison requires $\pi/2 - \theta \ge 0$, so the published sine test is exact on $[0,\pi/2]$ and fails at every obtuse radius when $\dim W \ge 2$. At $\theta = \pi/2$ with $p = d$, an orthogonal reward produces a tie rather than strict reversal.
+
+\textbf{Flow-kernel projection convention.} Appendix~H.1 (p.~28) of Karwowski et al.\ writes $M_\tau = I - A^\top(AA^\top)^{-1}A$, projecting onto $\ker A$ when the flow matrix $A$ has full row rank. Every feasible difference $b - a$ lies in $\ker A$, but $\spn\{\eta^{\pi_1} - \eta^{\pi_2}\}$ can be strictly smaller when unreachable states exist (e.g., two absorbing states with initial mass wholly in the first state: $(0,0,1,-1) \in \ker A$ has zero inner product with all feasible differences). On a finite discounted occupancy polytope $\{x \ge 0 : Ax = \mu_0\}$, existence of a strictly positive feasible $x > 0$ suffices for equality ($x \pm \epsilon v$ stays feasible for small $\epsilon > 0$ and all $v \in \ker A$); restricting $A$ to coordinates positive in some feasible occupancy ensures this.
+
+The counterexample survives under the $\ker A$ convention (\texttt{Stopping.three\_actions}, \texttt{difference\_projection\_counterexample}): for one self-loop state with \emph{three} actions, $\gamma = 1/2$, $a = (2,0,0)$, $b = (0,2,0)$, and $p = b - a$, the flow row is $A = (1/2, 1/2, 1/2)$, and $\ker A$ is two-dimensional, containing both $p$ and the orthogonal vector $(1,1,-2)$, so the sine test again fails for every $\theta \in (\pi/2,\pi]$. By contrast, the two-action $\ker A$ is one-dimensional and obeys \texttt{Stopping.line\_iff}.
+
+\section{Operational Consequences for Safety Evaluations}\label{sec:eval}
+
+\begin{itemize}
+  \item \textbf{Mechanistic interpretability.} Check the signed-orthogonal-axes Gram geometry before treating generating directions as optimal tied ReLU weights. Even at zero reconstruction loss, verify singleton probe 1-sparsity before identifying learned units with features. These conclusions concern the unregularized zero-bias tied ReLU model in \S3 of Cui et al., not the empirical performance of their reweighted training remedy.
+  \item \textbf{Machine unlearning.} A PPO clipping width $\varepsilon$ cannot certify a deletion deadline. Under the regular population logit update, halving small forbidden mass takes roughly as many additional iterations as have already elapsed ($p_t \sim (1+2\delta)/(\eta t)$), and shared parameters across conflicting queries can pin mean leakage at $1/2$ permanently. Neither calculation estimates empirical extraction rates on trained language models.
+  \item \textbf{Alignment and stopping rules.} Halve Nguyen et al.'s displayed pairwise estimator to restore the KL gradient scale relative to other loss terms. For Karwowski et al.'s stopping rule, report the projection convention and its dimension before applying an angular bound; the acute-angle criterion remains exact on $[0,\pi/2]$ for $\dim W \ge 2$.
+\end{itemize}
+
+\section{Lean 4 Formalization, Scope, and Limitations}\label{sec:lean}
+
+All mathematical theorems and counterexamples are formalized in Lean~4 (\texttt{v4.33.0}) with \texttt{moreLeanArgs = ["{-}{-}trust=0"]} across seven proof modules under \texttt{Frontier/} (124 authored theorems: 88 public, 36 private). Running \texttt{./run.sh} compiles the libraries and executes \texttt{Audit.lean}, visiting 8 modules, 426 declarations, and 290 theorem declarations with zero custom axioms, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}, and transitive axiom closure \texttt{\{propext, Classical.choice, Quot.sound\}}.
+
+\begin{table}[ht]
+\centering\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{3.6cm} >{\raggedright\arraybackslash}p{8.3cm} @{}}
+\toprule
+Manuscript result & Lean module(s) & Exact Lean symbols (\texttt{Frontier.} prefix) \\
+\midrule
+Theorem~\ref{thm:axes} (axes optimality) & \texttt{Autoencoder.lean}, \texttt{Population.lean} & \texttt{SAE.population\_optimal\_iff\_axes}, \texttt{SAE.population\_improvement}, \texttt{SAE.optimal\_iff\_axes}, \texttt{SAE.strict\_improvement}, \texttt{SAE.gain\_formula}, \texttt{SAE.support\_zero} \\
+\S\ref{sec:sae-opt} triangle ($20\%$ drop) & \texttt{Autoencoder.lean} & \texttt{SAE.triangle\_scale\_loss}, \texttt{SAE.triangle\_optimal\_scale}, \texttt{SAE.cui\_theorem1\_counterexample} \\
+\S\ref{sec:sae-id} rotated frames & \texttt{Identifiability.lean} & \texttt{SAE.rotated\_identity}, \texttt{SAE.rival\_not\_permuted}, \texttt{SAE.cui\_theorem3\_counterexample} \\
+Theorem~\ref{thm:ident} (1-sparsity repair) & \texttt{Identifiability.lean}, \texttt{Population.lean} & \texttt{SAE.singleton\_optimal\_iff}, \texttt{SAE.permuted\_iff\_one\_sparse}, \texttt{SAE.iid\_permuted\_iff}, \texttt{SAE.population\_permuted\_iff} \\
+Theorem~\ref{thm:rate} (inverse-time law) & \texttt{Dynamics.lean}, \texttt{Unlearning.lean} & \texttt{Purge.kl\_grad}, \texttt{Purge.score\_grad}, \texttt{Purge.batch\_grad}, \texttt{Purge.population\_grad}, \texttt{Purge.population\_rate} \\
+\S\ref{sec:unlearning} counterexamples & \texttt{Unlearning.lean}, \texttt{Dynamics.lean} & \texttt{Purge.zaradoukas\_theorem1\_counterexample}, \texttt{zaradoukas\_corollary1\_counterexample}, \texttt{shared\_epsilon\_counterexample}, \texttt{exact\_max\_counterexample}, \texttt{corollary1\_limit\_counterexample}, \texttt{fixed\_leakage}, \texttt{two\_query\_max} \\
+Proposition~\ref{prop:odds} (odds \& envelope) & \texttt{Unlearning.lean} & \texttt{Purge.suppression\_iff}, \texttt{boundary\_step}, \texttt{envelope\_step}, \texttt{sharp\_envelope}, \texttt{envelope\_limit}, \texttt{unmixed\_limit} \\
+Theorem~\ref{thm:is} (KL factor of 2) & \texttt{Importance.lean} & \texttt{IS.change\_of\_law}, \texttt{label\_invariance}, \texttt{corrected\_gradient}, \texttt{prompts}, \texttt{eq12\_iff\_stationary}, \texttt{unique\_scaling}, \texttt{nguyen\_theorem1\_counterexample} \\
+Theorem~\ref{thm:stopping} (reversal boundary) & \texttt{Stopping.lean} & \texttt{Stopping.room\_of\_mass}, \texttt{angular\_iff}, \texttt{corrected\_iff}, \texttt{policy\_iff}, \texttt{line\_iff}, \texttt{karwowski\_theorem1\_counterexample}, \texttt{difference\_projection\_counterexample} \\
+\bottomrule
+\end{tabular}
+\caption{Traceability between manuscript results and Lean~4 declarations under \texttt{Frontier/}.}
+\label{tab:lean}
+\end{table}
+
+\textbf{Limitations.} Lean verifies the mathematical definitions, counterexample instances, and implications listed in Table~\ref{tab:lean}. Mapping published prose and equation numbering to the formalized objects, diagnosing appendix proof steps, and discussing unreachable states in flow matrices are mathematical arguments in this paper and \texttt{LITERATURE.md}. None of the four papers' empirical experiments were rerun.
+
+\FloatBarrier
+\section*{References}
+{\small\sloppy
+\begin{list}{}{\setlength{\leftmargin}{1.5em}\setlength{\itemindent}{-1.5em}\setlength{\itemsep}{2pt}}
+\item Y.~Y.~Bay and K.~A.~Yearick. GRPO, Dr.\ GRPO, and DAPO are three operations on one number: The group-standard-deviation identity. arXiv:2607.00152v1, 2026. \url{https://arxiv.org/pdf/2607.00152v1}
+\item J.~Cui, Q.~Zhang, Y.~Wang, and Y.~Wang. On the limits of sparse autoencoders: A theoretical framework and reweighted remedy. In \emph{ICLR}, 2026 (arXiv:2506.15963). \url{https://proceedings.iclr.cc/paper_files/paper/2026/file/fc6bd0eef19459655d5b097af783661d-Paper-Conference.pdf}
+\item J.~Karwowski, O.~Hayman, X.~Bai, K.~Kiendlhofer, C.~Griffin, and J.~Skalse. Goodhart's law in reinforcement learning. In \emph{ICLR}, 2024 (arXiv:2310.09144). \url{https://proceedings.iclr.cc/paper_files/paper/2024/file/6ad68a54eaa8f9bf6ac698b02ec05048-Paper-Conference.pdf}
+\item Y.~Mroueh. Reinforcement learning with verifiable rewards: GRPO's loss, dynamics, and success amplification. In \emph{ICML}, PMLR~306:90821--90847, 2026. \url{https://proceedings.mlr.press/v306/mroueh26a.html}
+\item P.~M.~Nguyen, N.-H.~Nguyen, D.~H.~M.~Nguyen, A.~Liu, A.~Mai, B.~T.~Nguyen, D.~Sonntag, and K.~D.~Doan. Mitigating reward over-optimization in direct alignment algorithms with importance sampling. In \emph{NeurIPS}, 2025 (arXiv:2506.08681). \url{https://proceedings.neurips.cc/paper_files/paper/2025/file/8f6c674a7edf57912f1a5830f4a66e3f-Paper-Conference.pdf}
+\item M.~Puthawala, K.~Kothari, M.~Lassas, I.~Dokmani\'c, and M.~de~Hoop. Globally injective ReLU networks. \emph{JMLR}, 2022 (arXiv:2006.08464v4). \url{https://arxiv.org/pdf/2006.08464v4}
+\item W.~Shang, K.~Sohn, D.~Almeida, and H.~Lee. Understanding and improving convolutional neural networks via concatenated rectified linear units. In \emph{ICML}, 2016 (arXiv:1603.05201v2). \url{https://arxiv.org/pdf/1603.05201v2}
+\item Y.~Tang, Z.~D.~Guo, Z.~Zheng, D.~Calandriello, R.~Munos, M.~Rowland, P.~H.~Richemond, M.~Valko, B.~\'A.~Pires, and B.~Piot. Generalized preference optimization: A unified approach to offline alignment. arXiv:2402.05749v2, 2024. \url{https://arxiv.org/pdf/2402.05749v2}
+\item W.~Wang, X.~Zhou, J.~He, and X.~Duan. Analysis of on-policy policy gradient methods under the distribution mismatch. arXiv:2503.22244v3, 2026. \url{https://arxiv.org/pdf/2503.22244v3}
+\item E.~Zaradoukas, B.~Prenkaj, and G.~Kasneci. Reinforcement unlearning via group relative policy optimization. In \emph{ICLR}, 2026 (arXiv:2601.20568). \url{https://proceedings.iclr.cc/paper_files/paper/2026/file/71dbba3a3731f8eb9dcfa682460627a3-Paper-Conference.pdf}
+\end{list}}
+
+\end{document}

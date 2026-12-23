@@ -1,0 +1,34 @@
+name = "elicitation_surrogates_papers"
+defaultTargets = ["Seinari", "ConvexReports", "TargetReports", "Approx", "Empirical"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+srcDir = "lean-audit"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "ConvexReports"
+srcDir = "06-convex-surrogate-complexity"
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "TargetReports"
+srcDir = "04-convex-surrogate-targets"
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "Approx"
+srcDir = "05-convex-surrogate-approx"
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "Empirical"
+srcDir = "03-convex-surrogate-empirical"
+roots = ["Margin", "Quantitative"]
+moreLeanArgs = ["--trust=0"]

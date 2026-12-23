@@ -1,0 +1,805 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={When Can a Weak-Label Majority Head Beat Its Teacher? Exact Transfer on a Frozen Partition},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\Bin}{Bin}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\Pr}{\mathbb{P}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\pos}[1]{(#1)_+}
+
+\title{When Can a Weak-Label Majority Head Beat Its Teacher?\\Exact Transfer on a Frozen Partition}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A student observes a frozen feature partition and a weak binary label on every member of a weighted pool. In each feature bin, the student fits a constant head by weak 0--1 empirical risk minimization (the bin's weak majority). At prediction time, the student deploys that fitted head with a learned bin-dependent probability and otherwise copies the weak label. Given an upper bound $U$ on the teacher's error and an approximation bound $\delta$ on the true error of the best (unknown) bin-constant head, we prove that this gated student matches \emph{every} randomized learner on the same observations in worst-case expected gain over the teacher. The proof compresses an arbitrary correction policy to a gate on the fitted head by transporting any adversarial world against the gate into a feasible world against the competitor. A 0--1 knapsack of weak vote margins gives the exact breakdown point of ordinary ungated weak ERM, while a continuous impurity budget yields sharp bounds $(v_0-2d)_+ \le v_d \le (v_0-d)_+$ on the gated optimum, tight at both endpoints on an explicit family where every deterministic learner collapses to zero gain. A blind one-bit structural audit certifies deployment at frequentist false-release level $\alpha$ using teacher checks and within-bin truth equality pairs under arbitrary stream dependence, without disclosing clean labels or the identity of a good head; we contrast this reusable structural audit with direct single-policy disagreement tests. For general finite decision cells, two-sided teacher calibration, and arbitrary anchor classes, we establish a sharp hard-score matrix reduction via simultaneous chain attainment on nested cuts, a compact two-price-per-anchor linear program, and an exact closure characterization: across all chain-attaining column families, a finite action class containing copying preserves the hard-score reduction universally if and only if it is closed under binary intersections and unions. Six-atom stress tests isolate how the minimax value responds to restricting the student hull, forbidding fractional cell truth, and refining cell observability. All core theorems are mechanized in Lean~4.33.0 under \texttt{--trust=0} using only standard axioms.
+\end{abstract}
+
+\section{Introduction}
+
+Weak-to-strong generalization asks when a student trained on labels from an imperfect teacher can reliably outperform that teacher~\cite{burns2024}. Existing theoretical analyses largely study squared loss, Bregman projections, parametric high-dimensional models, or sufficient expansion conditions~\cite{charikar2024,lang2024,wu2025,mulgund2025,xu2026,liu2026,zeinalpour2026,oliveira2026,he2026}. In binary 0--1 classification, however, disagreement between a student and a weak teacher does not by itself certify improvement: every flip relative to the teacher can either repair a weak error or introduce a new error.
+
+This paper studies the exact worst-case threshold for beating a weak binary teacher on a known weighted pool, starting from a concrete operational setting: triage of a batch of binary review requests. A cheap reviewer supplies a weak binary vote on every item, while a frozen encoder partitions items into feature bins intended to capture semantic equivalence (for example, paraphrases of the same policy question). A stronger checker can adjudicate randomly sampled teacher votes and answer whether two items drawn from the same bin share the same true label, releasing a single pass/fail bit through an independent auditor. Neither clean examples nor the identity of a good bin-constant readout is revealed to the learner. The objective is the expected accuracy gain over the weak teacher across the pool under equal error costs.
+
+\paragraph{Main results.}
+We establish four main theorems, three structural lemmas, and a suite of exact stress tests:
+\begin{enumerate}[leftmargin=1.8em,itemsep=3pt,topsep=4pt]
+  \item \textbf{Lossless gating and raw ERM breakdown (Theorem~\ref{thm:A}, Section~\ref{sec:gating}).} Under one-sided teacher calibration ($0 \le e \le U$) and a bin-constant approximation budget $\delta$, fitting the single weak-label majority head and solving a finite zero-sum game over bin deployment gates yields bin-level deployment rates $q_i \in [0,1]$ whose worst-case expected gain equals the minimax optimum over \emph{all} randomized policies on $(\text{bin}, \text{weak bit})$---including policies that reverse majority votes. The same compression maps deterministic policies to deterministic gates. Moreover, the ungated weak-majority head (which needs no weak label at inference) strictly improves uniformly if and only if a discrete 0--1 knapsack over observed vote margins stays strictly below half the total minority mass.
+  \item \textbf{Blind structural audit versus direct policy certification (Theorem~\ref{thm:B}, Section~\ref{sec:audit}).} A preregistered one-bit test checking $n$ teacher votes and $m$ conditionally independent within-bin truth equality pairs bounds the probability of releasing a policy whose true expected gain falls below its announced value $v$ by at most $\alpha$ in every target law, without requiring independence between the two audit streams. We explicitly separate frequentist false-release control from conditional risk and unconditional expected gain (which can be negative outside the promised bounds), and compare this reusable structural audit with direct flip-weighted and population tests for a single fixed gate~\cite{sawade2012}.
+  \item \textbf{Sharp impurity sensitivity and deterministic collapse (Theorem~\ref{thm:C}, Section~\ref{sec:erosion}).} Holding viable bin orientations fixed, continuous impurity $d$ reduces the pure gated value $v_0$ to $v_d \in [\pos{v_0 - 2d}, \pos{v_0 - d}]$. Both coefficients are sharp on an explicit $(k+1)$-bin family with closed-form value $Nv = \pos{(1 - (k+1)d + 2d^2)/(k - 1 - d)}$, where every deterministic learner guarantees at most zero gain for $k \ge 3$. A concrete finite audit study at $k=3, d=1/5$ illustrates how preregistering $U$ inside a gap between integer orientation costs raises structural audit power at the raw-ERM tie from $0.46\%$ to $83.95\%$ while preserving the exact minimax game, and shows when direct testing dominates for one fixed gate.
+  \item \textbf{Hard-score reduction, compact pricing, and universal action closure (Lemmas~\ref{lem:hard}--\ref{lem:compact} and Theorem~\ref{thm:D}, Sections~\ref{sec:hard-score}--\ref{sec:compact}).} For arbitrary finite decision cells $X$, two-sided teacher calibration $L \le e \le U$, and arbitrary anchor class $H$, the unrestricted randomized minimax value equals the value of a finite hard-score matrix game (proved by simultaneous chain attainment on nested level cuts) and admits an equivalent two-price-per-anchor linear program with $1 + |X| + 2|C| + |X||C|$ scalar variables. Across all finite families of chain-attaining columns, a finite action menu $A$ containing copying preserves the hard-score game universally if and only if $A$ is closed under binary intersections and unions.
+  \item \textbf{Six-atom stress tests (Propositions~\ref{prop:six-unrestricted}--\ref{prop:six-pure}, Section~\ref{sec:stress}).} Holding weak observations and exact teacher error $5/11$ fixed on six atoms compares four regimes: unrestricted fractional truth (where randomization is strictly necessary and positive clean gap persists past collapse), convex hull of the five readouts plus copy, indivisible pure truth per cell, and refined observability splitting atom~$0$ (which restores deterministic optimality, proving that randomization arises from decision indivisibility rather than truth indivisibility).
+\end{enumerate}
+
+\paragraph{Scope and mechanized verification.}
+This is a transductive expected-accuracy theory on a known finite weighted pool with equal error costs, a frozen partition, access to the weak bit when gating, and a trusted auditor. It gives neither a per-instance safety guarantee, nor protection against high-consequence single errors, nor a model of distribution shift. Every core theorem is formally verified in Lean~4.33.0 under \texttt{--trust=0} with zero proof holes and no axioms beyond \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}; Table~\ref{tab:roadmap} maps each result to its Lean module and clearly marks paper-level deductions and numerical checks.
+
+\begin{table}[t]
+\centering
+\caption{Proof map linking paper statements to Lean~4.33.0 modules and exact rational checks.}
+\label{tab:roadmap}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\toprule
+Result & Lean module & Key declarations & Scope \\
+\midrule
+Model, risk, gain, score bound & \texttt{Model.lean} & \texttt{World.bounds}, \texttt{World.score\_le} & Mechanized \\
+Finite simplex saddle & \texttt{Game.lean} & \texttt{finite\_saddle} & Mechanized \\
+Lemma~\ref{lem:hard} (hard score, ball) & \texttt{Greedy}, \texttt{Threshold} & \texttt{feasible\_iff}, \texttt{hard\_attainment}, \texttt{hard\_radius\_iff} & Mechanized \\
+Lemma~\ref{lem:game} (exact game, PGR) & \texttt{Threshold.lean} & \texttt{cut\_round}, \texttt{dual\_converse}, \texttt{minimax}, \texttt{pgr\_iff} & Mechanized \\
+Proposition~\ref{prop:singleton} (singleton) & \texttt{Training.lean} & \texttt{one\_anchor\_converse}, \texttt{singleton\_value} & Mechanized \\
+Theorem~\ref{thm:A} (gating, transport) & \texttt{Distill.lean} & \texttt{trained}, \texttt{gate\_score}, \texttt{raw\_iff}, \texttt{transport}, \texttt{learn} & Mechanized \\
+Theorem~\ref{thm:B} (structural audit) & \texttt{AuditBand.lean} & \texttt{tail\_anti}, \texttt{pair\_certificate}, \texttt{release}, \texttt{audited\_learn} & Marginal laws hyp.$^{\dagger}$ \\
+Theorem~\ref{thm:C} (erosion, family) & \texttt{Clip.lean} & \texttt{erosion}, \texttt{envelope\_law} & Chord/env.\ mech.$^{\dagger}$ \\
+Theorem~\ref{thm:D} (action closure) & \texttt{Restricted.lean} & \texttt{closed\_cuts}, \texttt{closed\_iff}, \texttt{restricted}, \texttt{spike\_gap} & General cols in text \\
+Lemma~\ref{lem:compact} (two-price LP) & \texttt{Compact.lean} & \texttt{World.quote\_le}, \texttt{compact\_attainment}, \texttt{compact\_iff} & LP slacks in text \\
+Props.~\ref{prop:six-unrestricted}--\ref{prop:six-pure} (6-atom) & \texttt{Witnesses}, \texttt{Readout}, \texttt{Atoms} & \texttt{phase\_law}, \texttt{no\_hard\_rule}, \texttt{readout\_law}, \texttt{pure\_law} & Split-atom in text \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\par\noindent\footnotesize $^{\dagger}$Sampling recurrence, direct single-policy tests, $(k+1)$-bin reduction/limit, and finite audit numerics are proved in the text and checked by exact rational arithmetic in \texttt{verify\_numbers.py}.
+\end{table}
+
+\section{Oversight, Information Structure, and Minimax Gain}
+\label{sec:model}
+
+Fix a finite set of observable \emph{decision cells} $X$, nonnegative cell weights $w_i \ge 0$ satisfying $\sum_{i \in X} w_i = 1$, and an observed weak binary label at every cell $i \in X$. Working in coordinates relative to the weak teacher, represent any deterministic binary classifier by the subset $s \subseteq X$ of cells on which it \emph{reverses} the weak label; thus $\emptyset$ represents copying the weak teacher everywhere. For any function $u : X \to \R$ and $s \subseteq X$, write $u(s) = \sum_{i \in s} u_i$, and write the weighted Hamming distance between two deterministic rules $s, h \subseteq X$ as
+\[
+d(s,h) = w(s \setminus h) + w(h \setminus s) = w(s) - w(h) + 2w(h \setminus s).
+\]
+A \emph{randomized student policy} is a vector $p \in [0,1]^X$, where $p_i$ is the probability of reversing the weak label on cell $i$, using private coins independent of the hidden truth conditional on $i$. Because expected 0--1 risk is linear in the marginals $p_i$, correlations among coins across cells do not alter expected accuracy; drawing a single hard classifier from a distribution with marginals $p_i$ yields the same ex ante expected gain as redrawing independently on each request, though a single realized draw can perform far worse than the expectation.
+
+\paragraph{Hidden truth and anchor compatibility.}
+The hidden state of nature is a vector $z \in \R^X$ where $z_i$ denotes the joint probability mass of cell $i$ on which the weak label is incorrect. We allow noisy conditional truth (or divisible populations inside aggregated cells), so $0 \le z_i \le w_i$ for all $i \in X$. The teacher's population 0--1 error is $e = z(X) = \sum_{i \in X} z_i$. The learner knows:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item a calibration interval $[L, U]$ for teacher error, with $0 \le L \le U \le 1$,
+  \item a finite anchor hypothesis class $H \subseteq 2^X$ of candidate strong readouts (observed through their disagreement sets relative to the weak teacher), and
+  \item an approximation budget $\delta \ge 0$.
+\end{itemize}
+
+\begin{definition}[Compatible worlds and same-world gain]
+\label{def:world}
+A vector $z : X \to \R$ is a \emph{world witnessed by anchor $h \in H$}, written $z \in \mathcal{W}(h)$, if:
+\[
+0 \le z_i \le w_i \quad (\forall i \in X), \qquad L \le z(X) \le U, \qquad R(h,z) \le \delta,
+\]
+where the expected 0--1 risk of a policy $p \in [0,1]^X$ in world $z$ is
+\[
+R(p,z) = \sum_{i \in X} \bigl[(1 - p_i) z_i + p_i (w_i - z_i)\bigr].
+\]
+In particular, $R(\emptyset, z) = z(X) = e$ and $R(h,z) = e + w(h) - 2z(h)$ for a hard rule $h \subseteq X$. A world $z$ is \emph{compatible} with $(H, L, U, \delta)$ if $z \in \bigcup_{h \in H} \mathcal{W}(h)$. The \emph{same-world expected gain} of $p$ over the teacher in world $z$ is
+\begin{equation}
+\label{eq:gain}
+G(p,z) = e - R(p,z) = \sum_{i \in X} p_i (2z_i - w_i).
+\end{equation}
+\end{definition}
+
+Because the anchor $h \in H$ is unknown, the compatible uncertainty set is a \emph{union} of polytopes $\bigcup_{h \in H} \mathcal{W}(h)$. The learner chooses $p \in [0,1]^X$ from the observed information; the adversary observes $p$ (not the learner's realized coins) and selects a compatible world $z$. The unrestricted minimax gain is
+\begin{equation}
+\label{eq:val}
+V = \max_{p \in [0,1]^X} \; \min_{z \text{ compatible}} G(p,z).
+\end{equation}
+Note that copying ($p \equiv 0$) achieves $G(0,z) = 0$ identically, so $V \ge 0$ whenever the compatible set is nonempty. In the frozen-partition training model of Sections~\ref{sec:gating}--\ref{sec:erosion}, the cell space is $X = I \times \{0,1\}$, where $i \in I$ indexes a feature bin and the second coordinate is the observed weak bit; a policy cannot condition on individual identities inside a cell. When a finite pool has indivisible item counts rather than fractional masses, the continuous relaxation $0 \le z_i \le w_i$ always provides a valid lower bound on worst-case gain; Section~\ref{sec:stress} directly examines the effect of truth indivisibility.
+
+\section{Lossless Gating of a Weak-Label Majority Head}
+\label{sec:gating}
+
+Suppose a frozen encoder partitions the pool into finite bins $I$, fixed prior to seeing any audit outcomes. On each bin $i \in I$, fit the weak-label majority classifier by empirical risk minimization on the weak votes, breaking ties by a fixed rule. Recode the weak bit inside bin $i$ relative to this fitted head as \emph{majority} (denoted $0$ or $+$) and \emph{minority} (denoted $1$ or $-$). Write $a_i \ge b_i \ge 0$ for the masses of the majority and minority cells in bin $i$, so $\sum_{i \in I}(a_i + b_i) = 1$. Define the bin vote margin $c_i = a_i - b_i \ge 0$ and the total minority mass $B = \sum_{i \in I} b_i$.
+
+The \emph{anchor class} $H$ consists of all $2^{|I|}$ bin-constant heads. Index each head by the subset $S \subseteq I$ of bins on which it \emph{opposes} the fitted weak-majority head. Its disagreement set with the weak teacher is
+\[
+h_S = \{(i, \text{minority}) : i \notin S\} \cup \{(i, \text{majority}) : i \in S\},
+\]
+which has weak disagreement mass $w(h_S) = B + c(S)$. Because $c(S) \ge 0$, the fitted head $h_\emptyset$ minimizes weak 0--1 empirical risk over all bin-constant heads.
+
+A \emph{deployment gate} $T \subseteq I$ applies the fitted head $h_\emptyset$ on bins $i \in T$ and copies the weak label elsewhere. Relative to the weak teacher, $T$ flips precisely the minority cells of bins in $T$:
+\[
+g_T = \{(i, \text{minority}) : i \in T\}, \qquad w(g_T) = b(T).
+\]
+A randomized gate mixes over $T \subseteq I$ with weights $r \in \Delta(2^I)$; its marginal flip probability is $q_i = \sum_{T \ni i} r_T$ on cell $(i, \text{minority})$ and $0$ on cell $(i, \text{majority})$. At inference time, the student only needs the fitted head, the bin deployment probabilities $(q_i)_{i \in I}$, and access to the weak bit (or cached weak vote on the pool) when copying.
+
+Consider \emph{one-sided teacher calibration}: $L = 0$, $e \le U$, and some bin-constant head has true error at most $\delta$. The training procedure is finite:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item Count bin votes, fit the weak-majority head $h_\emptyset$, and form the viable orientation set
+  \[
+  \cS = \{S \subseteq I : c(S) \le U + \delta - B\}.
+  \]
+  If $B > U + \delta$, then $\cS = \emptyset$: the calibration promises contradict the observed weak votes, and certification is declined.
+  \item Form the finite zero-sum game with rows $T \subseteq I$, columns $S \in \cS$, and payoffs
+  \begin{equation}
+  \label{eq:gate-score}
+  K_{T,S} = \max\bigl\{-b(T), \; b(T) - 2\bigl[b(T \cap S) + \delta\bigr]\bigr\}.
+  \end{equation}
+  Maximize $v$ over $r \in \Delta(2^I)$ subject to $\sum_{T \subseteq I} r_T K_{T,S} \ge v$ for every $S \in \cS$, and store the deployment rates $q_i = \sum_{T \ni i} r_T$. (Section~\ref{sec:compact} gives an equivalent linear program that avoids enumerating rows $T \subseteq I$.)
+  \item If $v > 0$ and the audit passes (Section~\ref{sec:audit}), deploy the fitted bit in bin $i$ with probability $q_i$ and copy the weak bit with probability $1 - q_i$. Copy everywhere if $v = 0$ or the audit fails.
+\end{enumerate}
+
+\begin{maintheorem}[Lossless gating and raw ERM breakdown]
+\label{thm:A}
+Assume one-sided calibration ($L = 0$, $e \le U$) on a frozen partition $I$ with $B \le U + \delta$. Let $(v, r)$ be an optimal row strategy of the gate game~\eqref{eq:gate-score}, with deployment rates $q_i = \sum_{T \ni i} r_T$. Then:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=2pt]
+  \item \emph{Guarantee:} The gated policy achieves expected gain at least $v$ in every compatible world $z$.
+  \item \emph{Unrestricted converse:} For \emph{every} randomized policy $p \in [0,1]^{I \times \{0,1\}}$ on $(\text{bin}, \text{weak bit})$, there exists a compatible world $z$ in which $G(p,z) \le v$. Consequently, $V = v$, and $v > 0$ holds if and only if some policy strictly improves on the teacher uniformly over all compatible worlds.
+  \item \emph{Deterministic optimality:} Among deterministic policies on $I \times \{0,1\}$, some deterministic gate $g_T$ achieves the maximum worst-case gain.
+  \item \emph{Ungated weak ERM criterion:} The raw fitted head $h_\emptyset = g_I$ (which requires no weak bit at inference) strictly improves on the teacher in every compatible world if and only if
+  \begin{equation}
+  \label{eq:raw-knapsack}
+  2\left[\delta + \max_{S \subseteq I :\, c(S) \le U + \delta - B} b(S)\right] < B.
+  \end{equation}
+\end{enumerate}
+\end{maintheorem}
+
+The criterion~\eqref{eq:raw-knapsack} is a discrete 0--1 knapsack over bin vote margins $c_i$ and minority masses $b_i$, not its fractional relaxation, and equality fails. Large vote margins make reversing a bin expensive against the budget $U + \delta - B$, while small minority masses limit the upside of correcting minority votes. Notice also the representation trade-off: with fixed budgets $(U,\delta)$ and decision space, splitting bins by the weak bit drives $B \to 0$ and enlarges the anchor class, making mere copying compatible with zero error. A productive partition pools conflicting weak votes that share a common true label.
+
+\begin{proof}
+We establish three components: the gate payoff formula~\eqref{eq:gate-score}, the raw ERM threshold~\eqref{eq:raw-knapsack}, and the world-transport converse.
+
+\emph{Step 1: Viability and exact gate scores.}
+By Lemma~\ref{lem:hard} (Section~\ref{sec:hard-score}), a head $h_S$ is feasible for $L=0$ if and only if $w(h_S) \le U + \delta$, which is $B + c(S) \le U + \delta$, i.e., $S \in \cS$. Its least compatible teacher error is $b_{h_S} = \max\{0, w(h_S) - \delta\}$. Next, $g_T \setminus h_S = g_{T \cap S}$, so
+\[
+d(g_T, h_S) = w(h_S) - b(T) + 2b(T \cap S).
+\]
+Furthermore, $w(h_S) + b(T) \le 1$, because in each bin $i \notin S$ the sum is at most $b_i + b_i \le a_i + b_i$ and in each bin $i \in S$ it is at most $a_i + b_i$. Substituting into the sharp hard score $M_{g_T, h_S}$ of Lemma~\ref{lem:hard}:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+  \item If $w(h_S) \ge \delta$, then $b_{h_S} = w(h_S) - \delta$, so the capacity term $2b_{h_S} + b(T) - 2 \le 2w(h_S) + b(T) - 2 \le -b(T)$ is dominated by $-b(T)$, while the Hamming term simplifies to $b_{h_S} - \delta - d(g_T, h_S) = b(T) - 2[b(T \cap S) + \delta]$.
+  \item If $w(h_S) < \delta$, then $b_{h_S} = 0$, so $2b_{h_S} + b(T) - 2 = b(T) - 2 \le -b(T)$ and $b(T) - 2[b(T \cap S) + \delta] \le b(T) - 2B \le -b(T)$ (since $b(T) \le B \le w(h_S) < \delta$).
+\end{itemize}
+In both regimes $M_{g_T, h_S} = K_{T,S}$. Taking $T = I$ (where $g_I = h_\emptyset$, $b(I) = B$, and $I \cap S = S$) and applying Lemma~\ref{lem:hard} yields~\eqref{eq:raw-knapsack}: $K_{I,S} > 0$ for all $S \in \cS$ if and only if $B - 2[b(S) + \delta] > 0$ for all $S \in \cS$.
+
+\emph{Step 2: Gate saddle value.}
+Since $B \le U + \delta$, $\emptyset \in \cS$ is nonempty. The gate family $\{g_T : T \subseteq I\}$ contains $\emptyset = g_\emptyset$ and is closed under binary intersections and unions ($g_{T_1} \cap g_{T_2} = g_{T_1 \cap T_2}$, $g_{T_1} \cup g_{T_2} = g_{T_1 \cup T_2}$). By the finite minimax theorem and restricted saddle result (Lemma~\ref{lem:game} and Theorem~\ref{thm:D}, \texttt{restricted\_saddle} in \texttt{Threshold.lean}), the gate matrix $K$ has a saddle $(v, r, a')$ such that:
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+  \item the mixed gate $q_i = \sum_{T \ni i} r_T$ guarantees $G(q, z) \ge v$ in every compatible world $z$, and
+  \item every randomized policy $q'$ supported only on minority cells (i.e., $q'(i, \text{majority}) = 0$) faces a compatible world $z$ with $G(q', z) \le v$.
+\end{enumerate}
+
+\emph{Step 3: Compression and world transport.}
+Let $p \in [0,1]^{I \times \{0,1\}}$ be an arbitrary competitor. Write $p_i^- = p(i,\text{minority})$ and $p_i^+ = p(i,\text{majority})$, and define the signed exposure in bin $i$ by $D_i = b_i p_i^- - a_i p_i^+$. Compress $p$ to a minority-only gate policy $\tilde{p}$ with
+\begin{equation}
+\label{eq:compress}
+\tilde{p}(i, \text{minority}) = q_i := \frac{\pos{D_i}}{b_i} \quad (\text{with } 0/0 := 0), \qquad \tilde{p}(i, \text{majority}) = 0.
+\end{equation}
+Since $D_i \le b_i p_i^-$, we have $0 \le q_i \le p_i^- \le 1$ and $b_i q_i = \pos{D_i}$. Moreover, if $p = \one_u$ is deterministic, then $a_i \ge b_i$ implies $D_i > 0$ if and only if $(i,\text{minority}) \in u$, $(i,\text{majority}) \notin u$, and $b_i > 0$, in which case $q_i = 1$; thus $\tilde{p}$ is a deterministic gate $g_T$.
+
+By Step~2(b), there exists a compatible world $z \in \mathcal{W}(h_S)$ for some $S \subseteq I$ satisfying $G(\tilde{p}, z) \le v$. Define a new orientation $S' = \{i \in S : D_i > 0\} \subseteq S$ and construct a transported world $y$ bin by bin. Suppressing the bin index $i$, let $(z^-, z^+)$ be the weak-error masses of $z$ in bin $i$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt,topsep=2pt]
+  \item \emph{Case 1: $i \notin S$ (hence $i \notin S'$).} Set $(y^-, y^+) = (z^-, 0)$. Total error does not increase ($z^- \le z^- + z^+$), and the risk of $h_{S'}$ in bin $i$ is $(b - z^-) + 0 \le (b - z^-) + z^+$, the risk of $h_S$ under $z$. For the gain,
+  \[
+  G_i(p, y) = 2p^- z^- - b p^- - a p^+ = 2p^- z^- - 2b p^- + D.
+  \]
+  Since $z^- \le b$, $q \le p^-$, and $D \le bq$, we have $2(p^- - q)(z^- - b) \le 0$ and hence
+  \[
+  G_i(p,y) = 2q z^- - 2bq + D + 2(p^- - q)(z^- - b) \le 2q z^- - bq = G_i(\tilde{p}, z).
+  \]
+  \item \emph{Case 2: $i \in S$ and $D > 0$ (so $i \in S'$ and $bq = D$).} Set $(y^-, y^+) = (0, z^+)$. Total error does not increase ($z^+ \le z^- + z^+$), and the risk of $h_{S'}$ in bin $i$ is $0 + (a - z^+) \le z^- + (a - z^+)$. Because $z^+ \le a$ and $z^- \ge 0$,
+  \[
+  G_i(p,y) = -b p^- + p^+(2z^+ - a) \le -b p^- + a p^+ = -D = -bq \le 2q z^- - bq = G_i(\tilde{p}, z).
+  \]
+  \item \emph{Case 3: $i \in S$ and $D \le 0$ (so $i \notin S'$ and $q = 0$).} Set $(y^-, y^+) = (\min(b, z^+), 0)$. Clearly $0 \le y^- \le b$ and $y^- + y^+ = \min(b, z^+) \le z^+ \le z^- + z^+$. The risk of $h_{S'}$ in bin $i$ is $b - \min(b, z^+) = \pos{b - z^+}$. If $b \le z^+$ this is $0 \le z^- + (a - z^+)$; if $z^+ < b$ it is $b - z^+ \le a - z^+ \le z^- + (a - z^+)$ because $b \le a$. Finally, $G_i(\tilde{p}, z) = 0$ while
+  \[
+  G_i(p,y) = p^-(2\min(b,z^+) - b) - a p^+ \le b p^- - a p^+ = D \le 0 = G_i(\tilde{p}, z).
+  \]
+\end{itemize}
+Summing over all $i \in I$, we obtain $0 \le y \le w$, $0 = L \le y(X) \le z(X) \le U$, $R(h_{S'}, y) \le R(h_S, z) \le \delta$, and $G(p,y) \le G(\tilde{p}, z) \le v$. Thus $y \in \mathcal{W}(h_{S'})$ is compatible and defeats $p$ at level $v$. For deterministic $p = \one_u$, $\tilde{p}$ is a deterministic gate $g_T$, so transporting a worst world against $g_T$ shows that deterministic gates attain the deterministic optimum.
+\end{proof}
+
+\begin{remark}
+The transport step critically relies on one-sided calibration $L = 0$, because replacing $(z^-, z^+)$ by $(z^-, 0)$, $(0, z^+)$, or $(\min(b, z^+), 0)$ can strictly decrease total teacher error $y(X) < z(X)$. When a positive lower bound $L > 0$ forces errors onto majority cells, reversing majority votes can strictly improve worst-case gain.
+\end{remark}
+
+\section{Structural Oversight Audit and Direct Policy Certification}
+\label{sec:audit}
+
+In deployment, the bounds $(U,\delta)$ must be certified rather than assumed. We analyze a blind one-bit structural audit that certifies $(U,\delta)$ without exposing clean labels or the true bin orientations to the learner, and compare it with direct single-policy testing.
+
+\paragraph{Blind structural audit protocol.}
+Before collecting any audit samples, an auditor fixes calibration targets $U \in [0,1]$ and $\delta \in [0,1]$, sample sizes $n, m \in \mathbb{N}$, integer count cutoffs $k, l \in \mathbb{N}$, and a false-release level $\alpha \in (0,1)$. The learner knows $(U, \delta)$ and trains the gate policy $r$ with announced minimax guarantee $v$ from the weak votes alone. The auditor then conducts two check streams:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=2pt]
+  \item \emph{Teacher-error checks:} Draw $n$ items independently with replacement according to the pool weights $w$, check whether the weak vote is wrong, and count total errors $N_{\mathrm{err}}$.
+  \item \emph{Within-bin truth comparisons:} On each of $m$ independent trials, draw a bin $i$ with probability $a_i + b_i$, then draw two independent items conditional on bin $i$, and check whether their \emph{true} binary labels disagree. Count total unequal pairs $M_{\mathrm{diff}}$. This requires only a pairwise truth-equality judgment, never a bin orientation label.
+\end{enumerate}
+The two streams may be arbitrarily dependent (for example, sharing samples or randomness). Let $x_i = (b_i - z_i^-) + z_i^+$ and $y_i = z_i^- + (a_i - z_i^+)$ be the masses of the two true binary labels inside bin $i$, so $x_i + y_i = a_i + b_i$. The best bin-constant head incurs error $\sum_{i \in I} \min(x_i, y_i)$, while the population probability that a within-bin pair has unequal true labels is
+\begin{equation}
+\label{eq:pair-J}
+J(z) = \sum_{i \in I} \frac{2 x_i y_i}{x_i + y_i} \quad (\text{with } 0/0 := 0).
+\end{equation}
+Since $x_i, y_i \ge 0$ imply $\min(x_i, y_i)(x_i + y_i) \le 2x_i y_i \le (x_i + y_i)^2$, summing over $i \in I$ gives
+\begin{equation}
+\label{eq:pair-sandwich}
+\min_{S \subseteq I} R(h_S, z) = \sum_{i \in I} \min(x_i, y_i) \le J(z) \le \min\Bigl\{1, \; 2 \sum_{i \in I} \min(x_i, y_i)\Bigr\}.
+\end{equation}
+Thus $J(z) \le \delta$ certifies the existence of an anchor $h_S$ with $R(h_S, z) \le \delta$ without identifying $S$ (at a factor-of-two conservatism at most).
+
+Write $F_p(n,k) = \Pr[\Bin(n,p) < k]$ for the strict lower binomial tail. The auditor chooses $(n,k,m,l)$ satisfying
+\begin{equation}
+\label{eq:audit-design}
+F_U(n,k) \le \alpha \qquad \text{and} \qquad F_\delta(m,l) \le \alpha,
+\end{equation}
+and releases the pass bit $\text{pass} = \one[N_{\mathrm{err}} < k \text{ and } M_{\mathrm{diff}} < l]$.
+
+\begin{maintheorem}[Frequentist false-release control]
+\label{thm:B}
+Fix a partition $I$, weak observations with $B \le U + \delta$, and preregistered audit parameters $(U, \delta, n, k, m, l, \alpha)$ satisfying~\eqref{eq:audit-design}. Let $(v, r)$ be the minimax gate produced by Theorem~\ref{thm:A}. In every fixed target world $z$ ($0 \le z \le w$), whenever the marginal count laws satisfy $\Pr[N_{\mathrm{err}} < k] = F_{z(X)}(n,k)$ and $\Pr[M_{\mathrm{diff}} < l] = F_{J(z)}(m,l)$ (with arbitrary joint dependence between streams):
+\[
+G(r, z) < v \implies \Pr[\mathrm{pass}] \le \alpha.
+\]
+In particular, if deployment requires $v > 0$, the probability of releasing a policy whose true expected gain is nonpositive is at most $\alpha$ in every world $z$.
+\end{maintheorem}
+
+\begin{proof}
+Suppose $G(r, z) < v$. By Theorem~\ref{thm:A}, $z$ cannot be compatible with $(H, 0, U, \delta)$. By~\eqref{eq:pair-sandwich}, if both $z(X) \le U$ and $J(z) \le \delta$ held, then some bin-constant head $h_S$ would satisfy $R(h_S, z) \le J(z) \le \delta$ and $z$ would be compatible, a contradiction. Hence either $z(X) > U$ or $J(z) > \delta$.
+
+Recall the Pascal recurrence for the lower binomial tail: $F_p(n,0) = 0$, $F_p(0, k+1) = 1$, and
+\[
+F_p(n+1, k+1) = (1 - p) F_p(n, k+1) + p F_p(n, k).
+\]
+Induction on $n$ first establishes $F_p(n,k) \le F_p(n, k+1)$ for all $p \in [0,1]$, and then establishes antitonicity in $p$: for $0 \le p \le q \le 1$, $F_q(n,k) \le F_p(n,k)$.
+
+If $z(X) > U$, then $\{\mathrm{pass}\} \subseteq \{N_{\mathrm{err}} < k\}$ gives $\Pr[\mathrm{pass}] \le F_{z(X)}(n,k) \le F_U(n,k) \le \alpha$. If $J(z) > \delta$, then $\{\mathrm{pass}\} \subseteq \{M_{\mathrm{diff}} < l\}$ gives $\Pr[\mathrm{pass}] \le F_{J(z)}(m,l) \le F_\delta(m,l) \le \alpha$ (using $J(z) \le 1$ from~\eqref{eq:pair-sandwich}).
+\end{proof}
+
+\paragraph{Interpretation, multiplicity, and caveats.}
+Because an intersection test fails whenever \emph{either} population bound fails, testing $e \le U$ and $J \le \delta$ at a single preregistered design incurs no union-bound penalty even under arbitrary dependence between the two check streams. However, searching over multiple candidate budgets $(U,\delta)$ or partitions using the same audit data would invalidate the level $\alpha$ without simultaneous control or fresh samples. Crucially, Theorem~\ref{thm:B} bounds the \emph{frequentist false-release rate} $\Pr[\mathrm{pass}]$ in any fixed bad world; it does \emph{not} control posterior risk conditional on passing, nor does it guarantee nonnegative unconditional expected gain $\Pr[\mathrm{pass}] \cdot G(r,z)$ outside the promised model (Section~\ref{sec:erosion} gives an exact counterexample where unconditional expected gain is strictly negative). Likewise, the minimax converse in Theorem~\ref{thm:A} concerns the announced population bounds $(U,\delta)$ rather than optimal Bayesian use of an audit transcript.
+
+For an arbitrary finite anchor class $H$ without partition structure, a trusted checker can alternatively test every fixed readout $h \in H$ at level $\alpha / |H|$ (Bonferroni) and release a single bit indicating whether any passes, without disclosing which readout passed. The pair-mismatch test avoids that search over $2^{|I|}$ orientations in the frozen-partition setting.
+
+\paragraph{Direct certification of a single fixed policy.}
+When the sole objective is to certify one fixed policy $p$ rather than reusable bounds $(U,\delta)$ for the teacher and partition, two direct one-bit tests avoid within-bin pair comparisons altogether. Let $W = \sum_{i \in X} w_i p_i > 0$ be the policy's total flip probability.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=2pt]
+  \item \emph{Flip-weighted disagreement checks:} Draw $n$ cells independently with replacement with probability $w_i p_i / W$, and check whether the teacher is wrong on a random item in each drawn cell. For deterministic rules on a uniform pool this reduces to uniform disagreement sampling~\cite{sawade2012}. Conditional on a flip, the teacher-error probability is
+  \[
+  \theta = \frac{\sum_{i \in X} p_i z_i}{W} = \frac{1 + G(p,z)/W}{2}.
+  \]
+  For any target $0 < v \le W$, the null hypothesis $G(p,z) < v$ corresponds to $\theta < \theta_0 := (1 + v/W)/2$. Requiring at least $k$ teacher errors in $n$ checks has false-release probability at most $1 - F_{\theta_0}(n,k)$ whenever $G(p,z) < v$.
+  \item \emph{Population harmful-flip checks:} If sampling must follow population weights $w$, simulate a fresh flip coin $p_i$ on each of $n$ independent draws and check whether a flip occurred on a \emph{correct} teacher vote. The harmful-flip probability is $\sum_{i \in X} p_i(w_i - z_i) = (W - G(p,z))/2$. Requiring zero harmful flips in $n$ independent checks has false-release probability at most $[1 - (W - v)/2]^n$ whenever $G(p,z) < v$.
+\end{enumerate}
+As illustrated numerically in Section~\ref{sec:erosion}, direct testing can achieve substantially higher power for a single fixed gate at the same teacher-check budget, whereas the structural audit certifies reusable properties of the teacher and representation that apply simultaneously to every policy derived from $(U,\delta)$ on that pool.
+
+\section{Impurity Sensitivity, Randomization Obstruction, and a Finite Audit Study}
+\label{sec:erosion}
+
+How rapidly does anchor impurity $\delta$ erode the minimax value of a gated head? Hold the viable orientation set $\cS$ fixed, let $v_0$ be the minimax value of the gate game~\eqref{eq:gate-score} at zero corruption ($\delta = 0$), and let $v_d$ be the value of the same matrix with corruption $d \ge 0$, where each entry $M_{T,S} \in [-b(T), b(T)]$ is replaced by $\max\{-b(T), M_{T,S} - 2d\}$. (When $U$ itself is held fixed, changing $d$ can also enlarge $\cS$ through $c(S) \le U + d - B$; Theorem~\ref{thm:C} isolates the continuous erosion on a fixed column set.)
+
+\begin{maintheorem}[Sharp impurity erosion]
+\label{thm:C}
+For any finite gate game with fixed viable column set $\cS$, row masses $m_T = b(T) \ge 0$ (including copying $m_\emptyset = 0$), pure scores $M_{T,S} \in [-m_T, m_T]$, and pure value $v_0 \ge 0$, the eroded value $v_d$ at continuous corruption $d \ge 0$ satisfies
+\begin{equation}
+\label{eq:erosion}
+\pos{v_0 - 2d} \le v_d \le \pos{v_0 - d}.
+\end{equation}
+Both coefficients ($2$ and $1$) are sharp.
+\end{maintheorem}
+
+\begin{proof}
+Because $m_\emptyset = 0$ and $M_{\emptyset, S} = 0$, copying guarantees $v_0 \ge 0$ and $v_d \ge 0$. For the lower bound, let $r_0$ be an optimal mixed row strategy of the pure game $M$, and let $a_d$ be an optimal column strategy of the eroded game. Since $\max\{-m_T, M_{T,S} - 2d\} \ge M_{T,S} - 2d$, playing $r_0$ in the eroded game guarantees at least $v_0 - 2d$ against every column, so $v_d \ge \max\{0, v_0 - 2d\}$.
+
+For the upper bound, let $a_0$ be an optimal column prior for the pure game $M$, so $\sum_{S \in \cS} (a_0)_S M_{T,S} \le v_0$ for every row $T$. Fix any row $T$ with mass $m = m_T$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+  \item If $m \le d$, then every entry satisfies $M_{T,S} - 2d \le m - 2d \le -m \le 0$, so every eroded entry is at most $0$, giving expected eroded score $\le 0 \le \pos{v_0 - d}$.
+  \item If $m > d$, set $\kappa = 1 - d/m \in (0,1]$. The linear chord $x \mapsto \kappa x - d$ passes through $(-m, -m)$ and $(m, m - 2d)$, and hence upper-bounds the convex function $x \mapsto \max\{-m, x - 2d\}$ on the entire interval $[-m, m]$. Taking expectations under $a_0$ yields
+  \[
+  \sum_{S \in \cS} (a_0)_S \max\{-m, M_{T,S} - 2d\} \le \kappa \sum_{S \in \cS} (a_0)_S M_{T,S} - d \le \kappa v_0 - d \le v_0 - d \le \pos{v_0 - d},
+  \]
+  using $\kappa \in (0,1]$ and $v_0 \ge 0$.
+\end{itemize}
+Since the fixed prior $a_0$ caps every eroded row at $\pos{v_0 - d}$, minimax duality gives $v_d \le \pos{v_0 - d}$.
+
+\emph{Sharpness family and deterministic obstruction.}
+Fix an integer $k \ge 2$ and put $N = 4k + 1$. Construct $k$ ordinary bins each with majority/minority masses $(2/N, 1/N)$ and one special bin with masses $(k/N, 1/N)$. Total mass is $(3k + k + 1)/N = 1$, total minority mass is $B = (k+1)/N$, and vote margins are $1/N$ on ordinary bins and $(k-1)/N$ on the special bin. Set $U = 2k/N$ and $\delta = d/N$ with $0 \le d \le 1/2$. The reversal margin budget is $N(U + \delta - B) = k - 1 + d \in [k-1, k - 1/2]$, so the viable orientations $\cS$ are independent of $d \in [0, 1/2]$ and consist of:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+  \item every subset of at most $k - 1$ ordinary bins (never including the special bin), and
+  \item the singleton containing the special bin alone.
+\end{enumerate}
+Let $q \in [0,1]$ be the deployment rate on the special bin and $x \in [0,1]$ the mean deployment rate across the $k$ ordinary bins. Two adversarial moves bound the scaled guarantee $N G$ from above:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+  \item Reverse the special bin alone and remove $d/N$ of error from a highest-rate ordinary minority cell (which is feasible since $d \le 1/2 < 1$); this caps $N G$ at $(k - 2d)x - q$.
+  \item Reverse all $k - 1$ ordinary bins except one of least deployment rate and remove $d/N$ of error from the special minority cell; this caps $N G$ at $(1 - 2d)q - (k - 2)x$.
+\end{itemize}
+Thus any policy guarantees at most the two-line envelope
+\[
+\Phi_{k,d}(q, x) = \min\bigl\{(k - 2d)x - q, \; (1 - 2d)q - (k - 2)x\bigr\}.
+\]
+The two lines meet at $x = q(1-d)/(k - 1 - d)$, where $\Phi_{k,d}(q, x) = q \cdot \frac{1 - (k+1)d + 2d^2}{k - 1 - d}$. Since $q \in [0,1]$, maximizing over $(q,x)$ yields
+\begin{equation}
+\label{eq:family-phase}
+N v = \pos{\frac{1 - (k+1)d + 2d^2}{k - 1 - d}},
+\end{equation}
+attained by setting $q = 1$ and uniform ordinary rate $x = (1-d)/(k - 1 - d) \in [0,1]$ whenever the fraction is positive (and copying otherwise). To verify attainment against every $S \in \cS$: against the special reversal, the special minority already agrees with the teacher, so corruption of size $d$ on ordinary minorities costs at most $2dx$, leaving at least $kx - q - 2dx = (k - 2d)x - q$; against any reversal of at most $k - 1$ ordinary bins, the uncorrupted gain is at least $1 + (k - 2(k-1))x = 1 - (k-2)x$ and corruption costs at most $2d$, leaving at least $(1 - 2d) - (k - 2)x$.
+
+For $k = 2$,~\eqref{eq:family-phase} simplifies to $Nv = \pos{1 - 2d}$, matching the lower bound $\pos{v_0 - 2d}$ with equality. For general $k \ge 2$, the pure value is $Nv_0 = 1/(k-1)$, and the first zero of $1 - (k+1)d + 2d^2 = 0$ is
+\[
+d_*(k) = \frac{2}{k + 1 + \sqrt{(k+1)^2 - 8}} \sim \frac{1}{k+1},
+\]
+so $d_*(k) / (Nv_0) = \frac{2(k-1)}{k + 1 + \sqrt{(k+1)^2 - 8}} \to 1$ as $k \to \infty$, proving sharpness of the upper coefficient $1$ in $\pos{v_0 - d}$.
+
+Finally, for $k \ge 3$, every deterministic gate guarantees at most zero: a gate deploying on $0 < m < k$ ordinary bins loses all $m$ ordinary corrections when those $m$ bins reverse (leaving at most $1 - m \le 0$ even if the special bin is deployed); deploying on all $k$ ordinary bins earns at most $1 + 2 - k \le 0$ against a reversal of $k - 1$ ordinary bins; and deploying on the special bin alone earns $-1$ against the special reversal. By Theorem~\ref{thm:A}(3), hard compression extends this collapse to \emph{every} deterministic learner on $I \times \{0,1\}$.
+\end{proof}
+
+\subsection{A finite audit study where ungated ERM ties or loses}
+\label{sec:audit-study}
+
+Instantiate the family of Theorem~\ref{thm:C} at $k = 3$ and $d = 1/5$, so $N = 13$ and $\delta = 1/65$. The three ordinary bins have masses $(2/13, 1/13)$ and the special bin has $(3/13, 1/13)$. The minimax gate mixes the all-bin gate with probability $4/9$ and the special-only gate with probability $5/9$, giving deployment rates $q = (4/9, 4/9, 4/9, 1)$, total flip probability $W = (1 + 3\cdot 4/9)/13 = 7/39$, and exact minimax guarantee
+\[
+v = \frac{7}{585} \approx 0.011966.
+\]
+Every deterministic policy guarantees at most $0$. Consider the pure world where truth equals the head reversing \emph{two ordinary bins}: here $e = 6/13$, $J = 0$, the raw weak-majority head \emph{ties} the teacher ($G_{\mathrm{raw}} = 0$), and the gated student achieves gain $(1 - 4/9)/13 = 5/117 \approx 0.042735$.
+
+\paragraph{Why the teacher cutoff matters and how margin gaps help.}
+At the nominal teacher bound $U = 6/13$, allowing at most $44$ errors in $128$ teacher checks and $0$ unequal pairs in $194$ comparisons achieves level $\le 0.05$ ($F_{6/13}(128,45) \approx 0.004557$, $(64/65)^{194} \approx 0.049400$). At truth equal to the fitted head ($e = 4/13, J = 0$), power is $F_{4/13}(128,45) \approx 0.83654$, but there the raw head already achieves perfection. At the double ordinary reversal, however, $e = 6/13$ sits directly on the boundary $U$, collapsing power to $0.4557\%$. Indeed, in thirteenths the pure raw gain is $4 - 2|S|$ and impurity reduces it by at most $2/5$, so every compatible world with nonpositive raw gain requires two ordinary reversals and hence $e \ge (6 - 1/5)/13 = 29/65$; power throughout that entire regime is capped at $F_{29/65}(128,45) \approx 0.011875$ regardless of stream dependence.
+
+Because reversal costs $13c(S)$ are integers ($0, 1, 2, 3, \ldots$), preregistering a larger teacher bound inside the integer cost gap leaves the entire game invariant. Setting $U = 13/25$ moves the reversal budget $13(U + \delta) - 4$ from $2.2$ to $2.96$, below the next attainable cost $3$. The viable set $\cS$ (all $8$ orientations), the $16 \times 8$ gate score matrix $K$, the deployment rates $(4/9, 4/9, 4/9, 1)$, and the exact minimax value $v = 7/585$ remain completely unchanged.
+
+Releasing upon observing \emph{at most $247$ teacher errors in $512$ checks} and \emph{zero unequal pairs in $194$ comparisons} yields boundary false-release rates
+\[
+F_{13/25}(512, 248) \approx 0.048743 \le 0.05, \qquad (64/65)^{194} \approx 0.049400 \le 0.05.
+\]
+At the double ordinary reversal ($e = 6/13, J = 0$), audit power jumps by a factor of $184.2$ to $F_{6/13}(512, 248) \approx 0.83946$---which is also the minimum power over all eight pure viable orientations.
+
+To test a \emph{strict raw ERM loss}, perturb the double-reversal world by shifting mass $1/1300$ on the special minority cell toward agreement with the teacher. Both raw and gated gains drop by $1/650$, giving $G_{\mathrm{raw}} = -1/650 < 0$ and $G_{\mathrm{gate}} = 5/117 - 1/650 = 241/5850 \approx 0.04120$. Now $e = 599/1300$ and $J = 399/260000$. Even under arbitrary dependence between the two audit streams, Fr\'echet's union bound gives pass probability at least
+\[
+F_{599/1300}(512, 248) + \Bigl(1 - \frac{399}{260000}\Bigr)^{194} - 1 \approx 0.84784 + 0.74234 - 1 = 0.59018
+\]
+(and $0.62938$ under independent streams). Note that this power applies to this low-impurity perturbation; spending the full $\delta = 1/65$ corruption on the special minority raises $J$ to $19/650$, where the zero-mismatch cutoff caps pass probability at $(631/650)^{194} \approx 0.003166$.
+
+\paragraph{Outside-promise sign counterexample and direct comparison.}
+Outside the promises, suppose the teacher is perfect ($z \equiv 0$). Then $e = 0$ and $J = 11/26$; the structural audit still passes with strictly positive probability $(15/26)^{194} \approx 4.54 \times 10^{-47}$, and every release loses the entire flip mass $W = 7/39$ in expectation. Thus, even counting refusals as copying, unconditional expected gain is strictly negative ($\approx -8.15 \times 10^{-48}$).
+
+Finally, compare direct certification of this fixed gate ($W = 7/39$, $\theta_0 = (1 + v/W)/2 = 8/15$, and $\theta = 13/21$ at the double reversal) at the same $5\%$ level. Table~\ref{tab:audit-study} collects all exact binomial calculations (independently verified in \texttt{verify\_numbers.py}). At $512$ teacher checks, direct flip-weighted testing achieves $98.65\%$ power at the raw-ERM tie while eliminating all $194$ pair comparisons. Direct testing therefore dominates when certifying one fixed gate; the structural audit instead purchases a reusable certificate for $(U,\delta)$ valid across every policy supported by those bounds on the pool.
+
+\begin{table}[t]
+\centering
+\caption{Exact finite-sample size and power at level $\alpha = 0.05$ for the $k=3$, $d=1/5$ game ($v = 7/585$, $W = 7/39$).}
+\label{tab:audit-study}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Audit rule & Size bound & Power at fit & Power at tie & Power at raw loss \\
+ & (worst bad law) & ($e=4/13, J=0$) & ($e=6/13, J=0$) & ($G_{\mathrm{raw}}=-1/650$) \\
+\midrule
+Structural ($U=6/13$, $\le 44/128$, $0/194$ pairs) & $0.04940$ & $0.83654$ & $0.00456$ & $\le 0.01188$ \\
+Structural ($U=13/25$, $\le 247/512$, $0/194$ pairs) & $0.04940$ & $>0.99999$ & $0.83946$ & $\ge 0.59018^{\dagger}$ \\
+Direct: $5/5$ flip-weighted teacher errors & $0.04315$ & $1.00000$ & $0.09091$ & $0.08781$ \\
+Direct: $0/35$ population harmful flips & $0.04681$ & $1.00000$ & $0.08383$ & $0.08145$ \\
+Direct: $\ge 293/512$ flip-weighted errors & $0.04235$ & $1.00000$ & $0.98654$ & $0.97788$ \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\par\noindent\footnotesize $^{\dagger}$Worst-case lower bound under arbitrary stream dependence; independent streams give $0.62938$. Direct-test figures at the raw-loss world use $\theta = (1 + (241/5850)/(7/39))/2 = 1291/2100$.
+\end{table}
+
+\section{Hard-Score Reduction and Universal Action Closure}
+\label{sec:hard-score}
+
+We now return to the general setting of Section~\ref{sec:model}: arbitrary finite decision cells $X$, two-sided teacher calibration $0 \le L \le U \le 1$, and an arbitrary finite anchor class $H \subseteq 2^X$. This supplies the engine underlying Theorem~\ref{thm:A} and characterizes exactly which restricted student classes preserve the hard-score game.
+
+\begin{lemma}[Sharp hard score and open-ball threshold]
+\label{lem:hard}
+Retain the observable viable anchor set
+\[
+C = \{h \in H : L \le w(h) + \delta \text{ and } w(h) \le U + \delta\}, \qquad b_h = \max\{L, \, w(h) - \delta\}.
+\]
+Then $\mathcal{W}(h) \neq \emptyset$ if and only if $h \in C$, in which case $b_h = \min_{z \in \mathcal{W}(h)} z(X)$. Assume $C \neq \emptyset$. For every deterministic decision $s \subseteq X$ and every $h \in C$,
+\begin{equation}
+\label{eq:hard-score}
+\min_{z \in \mathcal{W}(h)} G(\one_s, z) = M_{s,h} := \max\bigl\{-w(s), \; 2b_h + w(s) - 2, \; b_h - \delta - d(s,h)\bigr\}.
+\end{equation}
+In particular, for any allowed deterministic output class $A \subseteq 2^X$, if $U \le 1/2$, then some rule $s \in A$ strictly improves on the teacher in every compatible world if and only if
+\[
+\exists s \in A \quad \forall h \in C : \qquad d(s,h) + \delta < b_h.
+\]
+When teacher error is known exactly ($L = U = \epsilon \le 1/2$), this holds if and only if $C$ lies inside an open weighted Hamming ball of radius $\epsilon - \delta$ centered at some $s \in A$.
+\end{lemma}
+
+\begin{proof}
+For any $z \in \mathcal{W}(h)$, $R(h,z) = z(X) + w(h) - 2z(h) \le \delta$ and $0 \le z(h) \le \min(w(h), z(X))$ immediately imply $h \in C$ and $z(X) \ge b_h$. Using $G(\one_s, z) = 2z(s) - w(s)$:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+  \item $z(s) \ge 0$ gives $G(\one_s, z) \ge -w(s)$;
+  \item $z(s^c) \le w(s^c) = 1 - w(s)$ gives $z(s) = z(X) - z(s^c) \ge b_h - 1 + w(s)$, hence $G(\one_s, z) \ge 2b_h + w(s) - 2$;
+  \item $z(h \cap s) \le z(s)$ and $z(h \setminus s) \le w(h \setminus s)$ give $2z(s) \ge 2z(h) - 2w(h \setminus s) \ge z(X) + w(h) - \delta - 2w(h \setminus s)$, hence $G(\one_s, z) \ge b_h - \delta - d(s,h)$.
+\end{enumerate}
+Thus $G(\one_s, z) \ge M_{s,h}$. Attainment of $M_{s,h}$ (and hence nonemptiness of $\mathcal{W}(h)$ for $h \in C$) follows as the special case $p = \one_s$ of the simultaneous chain-attainment construction in Lemma~\ref{lem:game} below. When $U \le 1/2$, every $h \in C$ satisfies $b_h \le U \le 1/2$, so $-w(s) \le 0$ and $2b_h + w(s) - 2 \le w(s) - 1 \le 0$; hence $M_{s,h} > 0$ holds if and only if $b_h - \delta - d(s,h) > 0$. If $L = U = \epsilon$, then $w(h) - \delta \le U = \epsilon$ forces $b_h = \epsilon$.
+\end{proof}
+
+Before proving the randomized minimax theorem, note that a single viable anchor already bounds every randomized learner, and when $C = \{h\}$ is a singleton that bound is exact.
+
+\begin{proposition}[Single-anchor cap and exact singleton value]
+\label{prop:singleton}
+For any $h \in C$, define $\operatorname{cap}(h) = \max\{0, 2b_h - 1, b_h - \delta\}$. Every randomized policy $p \in [0,1]^X$ faces a compatible world $z \in \mathcal{W}(h)$ with $G(p,z) \le \operatorname{cap}(h)$. If $C = \{h\}$ (with any number of infeasible decoys in $H \setminus \{h\}$), then $V = \operatorname{cap}(h)$, attained by copying ($\emptyset$), full reversal ($X$), or following $h$. In particular, for exact error $L = U = \epsilon \le 1/2$ and $C = \{h\}$, $V = \pos{\epsilon - \delta}$.
+\end{proposition}
+
+\begin{proof}
+Because $M_{s,h} \le \operatorname{cap}(h)$ for every $s \subseteq X$, the chain-attainment world for $(p,h)$ and cut-rounding (proved in Lemma~\ref{lem:game} below) yield $z \in \mathcal{W}(h)$ with $G(p,z) \le \max_s M_{s,h} \le \operatorname{cap}(h)$. When $C = \{h\}$, every compatible world lies in $\mathcal{W}(h)$ and has $z(X) \ge b_h$, so $\emptyset$, $X$, and $h$ guarantee $0$, $2b_h - 1$, and $b_h - \delta$, respectively.
+\end{proof}
+
+\begin{lemma}[Exact hard-score game, collapse certificate, and PGR equivalence]
+\label{lem:game}
+Assume $C \neq \emptyset$. Form the finite matrix $M_{s,h}$ with rows $s \in 2^X$ and columns $h \in C$. Then the unrestricted randomized minimax value~\eqref{eq:val} satisfies
+\begin{equation}
+\label{eq:minimax}
+V = \max_{r \in \Delta(2^X)} \min_{h \in C} \sum_{s \subseteq X} r_s M_{s,h} = \min_{a \in \Delta(C)} \max_{s \subseteq X} \sum_{h \in C} a_h M_{s,h},
+\end{equation}
+and both extrema are attained. Moreover:
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+  \item \emph{Collapse certificate:} $V = 0$ if and only if there exists $a \in \Delta(C)$ such that $\sum_{h \in C} a_h M_{s,h} \le 0$ for every $s \subseteq X$.
+  \item \emph{PGR sign equivalence:} Define performance gap recovered relative to a reference risk $r_* < z(X)$ by $\mathrm{PGR}(p, z; r_*) = G(p,z)/(z(X) - r_*)$. Whenever $\delta < L$, every compatible anchor $h$ satisfies $R(h,z) < z(X)$, and there exists a randomized policy achieving strictly positive PGR against the witnessing anchor in every compatible world if and only if $V > 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+A mixture $r \in \Delta(2^X)$ has expected gain $\sum_s r_s G(\one_s, z) \ge \sum_s r_s M_{s,h}$ in any world $z \in \mathcal{W}(h)$, giving the lower bound $V \ge \max_r \min_h \sum_s r_s M_{s,h}$. The reverse inequality is nontrivial because different hard rows $s$ could in principle require conflicting worst worlds. The resolution is \emph{simultaneous attainment on nested upper cuts}.
+
+\emph{Step 1: Chain attainment.}
+Fix any policy $p \in [0,1]^X$ and any viable anchor $h \in C$. A subset $s \subseteq X$ is an \emph{upper cut} of $p$ if $p_j < p_i$ for all $i \in s$ and $j \notin s$. At teacher error $b = b_h$, the anchor constraint $R(h,z) \le \delta$ is equivalent to the off-anchor quota
+\[
+z(h^c) \le q_h := \frac{b_h + \delta - w(h)}{2}.
+\]
+Note that $h \in C$ implies $L \le b_h \le U$, $q_h \ge 0$, and $b_h \le w(h) + q_h$. Construct a single world $z \in \mathcal{W}(h)$ by two threshold fills in increasing order of $p_i$ (splitting ties fractionally):
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+  \item Retain full capacity $w_i$ on $i \in h$, and fill mass $\min(q_h, w(h^c))$ outside $h$ in increasing order of $p_i$ to form reduced capacities $a_i \in [0, w_i]$ with $a(h^c) \le q_h$. For every upper cut $s$ of $p$, $a(s^c) = \min\{w(s^c), w(h \setminus s) + q_h\}$.
+  \item Fill total mass $b_h$ inside the capacities $a_i$ in increasing order of $p_i$ to obtain $z_i \in [0, a_i]$ with $z(X) = b_h$.
+\end{enumerate}
+Then $z \in \mathcal{W}(h)$ because $z(X) = b_h \in [L, U]$ and $z(h^c) \le a(h^c) \le q_h$. For \emph{every} upper cut $s$ of $p$ simultaneously,
+\[
+z(s^c) = \min\bigl\{b_h, \, a(s^c)\bigr\} = \min\bigl\{b_h, \, w(s^c), \, w(h \setminus s) + q_h\bigr\}.
+\]
+Substituting $z(s) = b_h - z(s^c)$ into $G(\one_s, z) = 2z(s) - w(s)$ gives $G(\one_s, z) = M_{s,h}$ for every upper cut $s$ of $p$ at once.
+
+\emph{Step 2: Cut rounding and finite minimax.}
+By Sion's minimax theorem on finite simplices (\texttt{finite\_saddle} in \texttt{Game.lean}), the matrix $M$ admits a saddle $(v, r, a)$ with $r \in \Delta(2^X)$ and $a \in \Delta(C)$. Given any policy $p \in [0,1]^X$, apply Step~1 to obtain for each $h \in C$ a single world $z^{(h)} \in \mathcal{W}(h)$ satisfying $G(\one_s, z^{(h)}) = M_{s,h}$ on all upper cuts $s$ of $p$. Let $c_i = \sum_{h \in C} a_h (2 z^{(h)}_i - w_i)$. Writing $p$ as a convex combination of its positive nested upper cuts (induction on $|\operatorname{supp}(p)|$, \texttt{cut\_round} in \texttt{Threshold.lean}) yields a positive upper cut $s^*$ of $p$ satisfying
+\[
+\sum_{h \in C} a_h G(p, z^{(h)}) = \sum_{i \in X} p_i c_i \le \sum_{i \in X} \one_{s^*}(i) c_i = \sum_{h \in C} a_h G(\one_{s^*}, z^{(h)}) = \sum_{h \in C} a_h M_{s^*, h} \le v.
+\]
+Hence some single column $h^* \in C$ satisfies $G(p, z^{(h^*)}) \le v$, establishing $V = v$. Both claims (1) and (2) follow immediately from~\eqref{eq:minimax} and $G(p,z) > 0 \iff \mathrm{PGR}(p,z; R(h,z)) > 0$ when $R(h,z) \le \delta < L \le z(X)$.
+\end{proof}
+
+\subsection{Which restricted student classes preserve the hard-score game?}
+\label{sec:closure}
+
+Consider now an arbitrary finite family of adversarial columns $\mathcal{K}$, where each column $k \in \mathcal{K}$ is a nonempty compact set of payoff vectors $g \in \R^X$ paying $p \cdot g = \sum_{i \in X} p_i g_i$ against policy $p \in [0,1]^X$. Its hard score on $s \subseteq X$ is $M_{s,k} = \min_{g \in k} \one_s \cdot g$. Say column $k$ satisfies \emph{chain attainment} if for every $p \in [0,1]^X$ there exists a single vector $g \in k$ such that $\one_s \cdot g = M_{s,k}$ for every positive upper cut $s$ of $p$ (i.e., upper cut with $p_i > 0$ for all $i \in s$, including $\emptyset$). As shown in Lemma~\ref{lem:game}, every calibrated anchor column $\mathcal{W}(h)$ has chain attainment; so does linear minimization over any submodular base polytope~\cite{bach2013}.
+
+\begin{maintheorem}[Universal action-closure criterion]
+\label{thm:D}
+Let $A \subseteq 2^X$ be a finite class of hard actions containing copying ($\emptyset \in A$). The minimax value over mixtures $\conv\{\one_s : s \in A\}$ equals the hard-score matrix game value on rows $A$,
+\[
+\max_{p \in \conv\{\one_s : s \in A\}} \min_{k \in \mathcal{K}} \min_{g \in k} (p \cdot g)
+=
+\max_{r \in \Delta(A)} \min_{k \in \mathcal{K}} \sum_{s \in A} r_s M_{s,k},
+\]
+for \emph{every} finite family $\mathcal{K}$ of chain-attaining columns if and only if $A$ is closed under binary intersections and unions ($s, t \in A \implies s \cap t \in A \text{ and } s \cup t \in A$). When closure fails, a single chain-attaining column already witnesses a strict gap.
+\end{maintheorem}
+
+\begin{proof}
+\emph{Sufficiency.}
+Suppose $A$ is closed under binary intersections and unions, and let $p = \sum_{s \in A} r_s \one_s$ with $r \in \Delta(A)$. Then $p$ respects every forced zero ($\forall s \in A, i \notin s \implies p_i = 0$) and every implication common to $A$ ($\forall s \in A, (i \in s \Rightarrow j \in s) \implies p_i \le p_j$). Let $u$ be any positive upper cut of $p$. Every $i \in u$ has $p_i > 0$ and thus lies in at least one $t \in A$; intersecting all $w \in A$ containing $i$ yields a unique least support $v_i \in A$ containing $i$. For every $j \in v_i$, every $w \in A$ containing $i$ also contains $j$, so $p_j \ge p_i$; because $u$ is an upper cut of $p$ and $i \in u$, we must have $j \in u$, i.e., $v_i \subseteq u$. Taking the union of $v_i$ over all $i \in u$ (starting from $\emptyset \in A$) produces $u \in A$ (\texttt{closed\_cuts} in \texttt{Restricted.lean}). Geometrically, after discarding forced zeros and merging mutually implied coordinates, the elements of $A$ are the order filters of the induced partial order, matching the vertices of its order polytope~\cite{stanley1986}. Because every positive upper cut of $p$ belongs to $A$, the chain-attainment and cut-rounding argument of Lemma~\ref{lem:game} applies verbatim to rows $A$.
+
+\emph{Necessity.}
+Suppose $A$ fails closure, so there exist $s, t \in A$ with $s \cap t \notin A$ or $s \cup t \notin A$. Consider their midpoint $p = (\one_s + \one_t)/2 \in \conv\{\one_u : u \in A\}$. Notice $s \cap t = \{i : p_i > 1/2\}$ and $s \cup t = \{i : p_i > 0\}$; thus whichever set $R \in \{s \cap t, s \cup t\}$ is missing from $A$ is a nonempty positive upper cut of $p$ satisfying $p_i \ge 1/2$ for all $i \in R$ and $p_i - p_j \ge 1/2$ for all $i \in R, j \notin R$ (\texttt{spike\_gap} in \texttt{Restricted.lean}).
+
+Define a single compact column $k$ consisting of all linear payoff vectors $g^{(i)} = e_i$ ($i \in R$) and $g^{(i,j)} = e_i - e_j$ ($i \in R, j \notin R$), where $e_i$ is the $i$-th standard basis vector. For any policy $q \in [0,1]^X$,
+\[
+\min_{g \in k} (q \cdot g) = \min_{i \in R} \min\Bigl\{q_i, \; \min_{j \notin R} (q_i - q_j)\Bigr\}.
+\]
+This column satisfies chain attainment: for any $q$, choosing $i^* \in \arg\min_{i \in R} q_i$ and either the dummy zero option (if $\max_{j \notin R} q_j = 0$) or $j^* \in \arg\max_{j \notin R} q_j$ simultaneously minimizes $\one_u \cdot g$ over every upper cut $u$ of $q$, because an upper cut $u$ has $\one_u(i^*) = \min_{i \in R} \one_u(i)$ and $\one_u(j^*) = \max_{j \notin R} \one_u(j)$. On hard actions $u \in A$, the hard score $\min_{g \in k} (\one_u \cdot g)$ is positive only if $\one_u(i) = 1$ for all $i \in R$ and $\one_u(j) = 0$ for all $j \notin R$, which forces $u = R \notin A$. Hence every $u \in A$ has hard score at most $0$, so copying wins the hard-score game with value $0$. Meanwhile, the midpoint $p = (\one_s + \one_t)/2$ achieves $\min_{g \in k} (p \cdot g) \ge 1/2 > 0$.
+
+Furthermore, this witness embeds into binary prediction on uniform cell weights $w_i = 1/|X|$: scaling every vector $g \in k$ by $1/|X|$ yields vectors $g' \in [-1/|X|, 1/|X|]^X$ that are realized as $2z - w$ via $z_i = (w_i + g'_i)/2 \in [0, w_i]$, preserving chain attainment and the strict positive gap $1/(2|X|) > 0$.
+\end{proof}
+
+\begin{remark}
+Universality in Theorem~\ref{thm:D} ranges over all chain-attaining column families; failure of intersection/union closure need not create a gap on a specific calibrated anchor instance, and the compact LP of Section~\ref{sec:compact} remains exact for any finite action menu $A$ regardless of closure.
+\end{remark}
+
+\section{Compact Two-Price Computation and Direct Reductions}
+\label{sec:compact}
+
+The matrix game~\eqref{eq:minimax} has $2^{|X|}$ rows. We eliminate the row enumeration by pricing each viable anchor with just two scalar Lagrange multipliers.
+
+\begin{lemma}[Two-price anchor characterization]
+\label{lem:compact}
+Fix any policy $p \in [0,1]^X$ and threshold $v \in \R$. Then $G(p,z) \ge v$ for every compatible world $z$ if and only if, for every viable anchor $h \in C$, there exist scalar prices $0 \le u_h \le t_h \le 1$ satisfying
+\begin{equation}
+\label{eq:quote}
+v \le Q_h(p; t_h, u_h) := 2\left[t_h b_h - (t_h - u_h) q_h - \sum_{i \in h} w_i \pos{t_h - p_i} - \sum_{i \notin h} w_i \pos{u_h - p_i}\right] - \sum_{i \in X} w_i p_i,
+\end{equation}
+where $b_h = \max\{L, w(h) - \delta\}$ and $q_h = (b_h + \delta - w(h))/2$.
+\end{lemma}
+
+\begin{proof}
+Write $G(p,z) = 2\bigl(\sum_{i \in h} p_i z_i + \sum_{i \notin h} p_i z_i\bigr) - \sum_{i \in X} w_i p_i$. On any block $B \subseteq X$ and at any price $r \in \R$, since $0 \le z_i \le w_i$ we have $p_i z_i \ge r z_i - w_i \pos{r - p_i}$ coordinatewise (checking $p_i \le r$ and $p_i > r$ separately). Summing over $h$ at price $t$ and over $h^c$ at price $u$ with $0 \le u \le t$ gives
+\[
+\sum_{i \in h} p_i z_i + \sum_{i \notin h} p_i z_i
+\ge t z(X) - (t - u) z(h^c) - \sum_{i \in h} w_i \pos{t - p_i} - \sum_{i \notin h} w_i \pos{u - p_i}.
+\]
+For any $z \in \mathcal{W}(h)$, the risk bound $R(h,z) \le \delta$ rearranges to $2(z(h^c) - q_h) \le z(X) - b_h$. Using $t - u \ge 0$, $t + u \ge 0$, and $z(X) \ge b_h$,
+\[
+2\bigl[t z(X) - (t - u) z(h^c)\bigr]
+\ge 2\bigl[t b_h - (t - u) q_h\bigr] + (t + u)\bigl(z(X) - b_h\bigr)
+\ge 2\bigl[t b_h - (t - u) q_h\bigr],
+\]
+which proves $Q_h(p; t, u) \le G(p,z)$ for all $z \in \mathcal{W}(h)$ (\texttt{World.quote\_le} in \texttt{Compact.lean}).
+
+For necessity (attainment), fix $h \in C$ and fill total mass $b_h$ across all of $X$ in increasing order of $p_i$ at marginal threshold $r \in [0,1]$, producing $v_i \in [0, w_i]$ with $v(X) = b_h$. If $v(h^c) \le q_h$, then $v \in \mathcal{W}(h)$ and setting $t_h = u_h = r$ makes every coordinate inequality tight, so $G(p,v) = Q_h(p; r, r)$. Otherwise $v(h^c) > q_h$, so $v(h) < b_h - q_h \le w(h)$. Fill mass $b_h - q_h$ inside $h$ in increasing order of $p_i$ at threshold $t_h \in [0,1]$, and fill mass $q_h$ inside $h^c$ in increasing order of $p_i$ at threshold $u_h \in [0,1]$. Because moving mass out of $h^c$ lowers its marginal threshold ($u_h \le r$) and moving mass into $h$ raises its marginal threshold ($r \le t_h$), we obtain $0 \le u_h \le t_h \le 1$; the resulting combined world $z \in \mathcal{W}(h)$ satisfies $z(X) = b_h$, $z(h^c) = q_h$, and exact block complementarity, yielding $G(p,z) = Q_h(p; t_h, u_h)$ (\texttt{compact\_attainment} in \texttt{Compact.lean}).
+\end{proof}
+
+\paragraph{Linear program formulation.}
+Maximizing $v$ jointly over $p \in [0,1]^X$ and $(t_h, u_h)_{h \in C}$ linearizes immediately by introducing nonnegative slack variables $\xi_{h,i} \ge 0$ constrained by $\xi_{h,i} \ge t_h - p_i$ (for $i \in h$) and $\xi_{h,i} \ge u_h - p_i$ (for $i \notin h$). Because each $\xi_{h,i}$ enters~\eqref{eq:quote} with nonpositive coefficient $-2w_i$, optimal slacks equal the positive parts. With $n = |X|$ cells and $m = |C|$ viable anchors, this LP has $1 + n + 2m + nm$ scalar variables. For bin gates, simply constrain $p(i, \text{majority}) = 0$; for an arbitrary finite action menu $A$ (even when $A$ fails closure in Theorem~\ref{thm:D}), substitute $p = \sum_{s \in A} r_s \one_s$ with $r \in \Delta(A)$. Note that $m = |C|$ is measured relative to the \emph{explicit} viable anchor set, which can still grow exponentially in $|I|$; we make no polynomial-time claim for implicit anchor classes.
+
+\paragraph{Direct reductions and connections to prior work.}
+Three classical reductions clarify which ingredients are standard and where the new content lies:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=2pt]
+  \item \emph{Weighted Closest String at zero corruption.} When teacher error is known ($L = U = e$) and $\delta = 0$, compatible worlds are precisely the viable anchors $h \in C$, so $V = e - \min_p \max_{h \in C} \sum_i w_i |p_i - \one_h(i)|$: weighted binary Closest String for deterministic $p$ and its exact LP relaxation~\cite{li2002} for randomized $p$. Positive corruption $\delta > 0$ replaces Hamming distances with clipped scores, coupling a discrete margin knapsack with continuous minority erosion.
+  \item \emph{Convexified-union compact dual.} Scaling every box, total-error, and anchor-risk inequality of $\mathcal{W}(h)$ by a simplex weight $\lambda_h \in \Delta(C)$ with variables $y_h \in \lambda_h \mathcal{W}(h)$ (so $\lambda_h = 0 \Rightarrow y_h = 0$) projects by summation onto $\conv \bigcup_{h \in C} \mathcal{W}(h)$. Bilinear minimax on $[0,1]^X$ yields
+  \[
+  V = \min_{\lambda, y} \sum_{i \in X} \pos{2\sum_{h \in C} y_{h,i} - w_i}.
+  \]
+  In particular, an average compatible error vector satisfying $\sum_h y_{h,i} \le w_i/2$ coordinatewise immediately certifies collapse ($V = 0$). Unlike transductive aggregation with simultaneous per-source correlation constraints~\cite{balsubramani2015,mazzetto2021,mazuelas2020,mazuelas2023}, the weak-to-strong anchor assumption forms a \emph{union} across unknown readouts, and optimizing same-world gain across an interval $[L,U]$ differs from minimizing worst student risk against an external baseline~\cite{krijthe2018}.
+  \item \emph{Submodular base polytope.} At fixed total error $b_h$, the feasible error vectors in $\mathcal{W}(h)$ form the base polytope of the truncated rank function $F(B) = \min\{b_h, \, w(B \cap h) + \min(q_h, w(B \setminus h))\}$, so chain attainment also follows from greedy optimization over base polyhedra~\cite{bach2013}. Reducing higher-total worlds $z(X) > b_h$ to $b_h$ (removing excess error outside $h$ first, then inside) only hurts nonnegative flip policies.
+\end{enumerate}
+The learning contribution of Theorem~\ref{thm:A}---compressing arbitrary observation-based competitors to gates on a single weakly fitted majority head via world transport---is not provided by the compact dual or by greedy chain attainment alone. Similarly, Theorem~\ref{thm:D} isolates the exact action-side closure boundary across general chain-attaining uncertainty families.
+
+\section{Stress Tests: Action Hull, Truth Indivisibility, and Observability}
+\label{sec:stress}
+
+To separate the roles of student expressivity, conditional truth indivisibility, and cell granularity, we hold the weak observations and \emph{exact} teacher error fixed on a six-atom space $X = \{0, 1, 2, 3, 4, 5\}$ with cell weights
+\[
+w = \Bigl(\frac{4}{11}, \frac{1}{11}, \frac{1}{11}, \frac{1}{11}, \frac{2}{11}, \frac{2}{11}\Bigr), \qquad L = U = \frac{5}{11},
+\]
+and five candidate anchors, each of weak disagreement mass $5/11$:
+\[
+H = \bigl\{a = \{0,1\}, \; b = \{0,2\}, \; c = \{0,3\}, \; f = \{1,2,3,4\}, \; g = \{1,2,3,5\}\bigr\}.
+\]
+Every anchor is feasible ($C = H$) for every $\delta \ge 0$. Table~\ref{tab:six-atoms} summarizes the exact minimax values across all four structural regimes proved below.
+
+\begin{table}[t]
+\centering
+\caption{Exact minimax value on the six-atom exact-error family ($L = U = 5/11$) across four regimes.}
+\label{tab:six-atoms}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Regime & Student class & Truth model & Exact minimax value \\
+\midrule
+Unrestricted fractional (Prop.~\ref{prop:six-unrestricted}) & All $p \in [0,1]^6$ & Fractional $0 \le z_i \le w_i$ & $\pos{1/11 - \delta}$; hard value $= 0$ \\
+Readout convex hull (Prop.~\ref{prop:six-readout}) & $\conv(\{\emptyset\} \cup H)$ & Fractional $0 \le z_i \le w_i$ & $\pos{3/209 - 8\delta/19}$ \\
+Indivisible cell truth (Prop.~\ref{prop:six-pure}) & All $p \in [0,1]^6$ & Pure $z_i \in \{0, w_i\}$ & $1/11$ if $\delta < 4/11$, else $0$ \\
+Split atom $0$ (Prop.~\ref{prop:six-pure}) & Refined hard rules & Fractional $0 \le z_i \le w_i$ & $\pos{1/11 - \delta}$ (hard attains) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Unrestricted phase law and deterministic obstruction]
+\label{prop:six-unrestricted}
+For every $\delta \ge 0$, the unrestricted minimax value of the six-atom design is
+\[
+V = \pos{\frac{1}{11} - \delta},
+\]
+attained (for $\delta \le 1/11$) by mixing $S = \{1,2,3\}$ and $T = \{0,1,2,3\}$ equally, i.e., $p^* = (1/2, 1, 1, 1, 0, 0)$. For every $0 \le \delta < 5/11$, the clean anchor gap $5/11 - \delta$ is strictly positive, yet uniform positive PGR is achievable if and only if $\delta < 1/11$. Moreover, \emph{every} policy deterministic on atom~$0$ ($p_0 \in \{0,1\}$, even if randomized on atoms $1,\ldots,5$) faces a compatible world with nonpositive gain; in particular, none of the $64$ deterministic rules beats the teacher uniformly.
+\end{proposition}
+
+\begin{proof}
+Direct calculation gives $d(S,h) + d(T,h) = 8/11$ for every $h \in H$. By Lemma~\ref{lem:hard}, each $z \in \mathcal{W}(h)$ satisfies $G(\one_S, z) + G(\one_T, z) \ge 2(5/11 - \delta) - 8/11 = 2/11 - 2\delta$, so $p^* = (\one_S + \one_T)/2$ guarantees $1/11 - \delta$ (and copying guarantees $0$).
+
+For the matching upper bound, set $x = \min(\delta, 1/11)$ and define five worlds preserving $z(X) = 5/11$ with anchor error $x$:
+\begin{align*}
+z_a(x) &= \bigl(\tfrac{4}{11}, \tfrac{1}{11}-\tfrac{x}{2}, 0, 0, \tfrac{x}{4}, \tfrac{x}{4}\bigr), &
+z_b(x) &= \bigl(\tfrac{4}{11}, 0, \tfrac{1}{11}-\tfrac{x}{2}, 0, \tfrac{x}{4}, \tfrac{x}{4}\bigr), \\
+z_c(x) &= \bigl(\tfrac{4}{11}, 0, 0, \tfrac{1}{11}-\tfrac{x}{2}, \tfrac{x}{4}, \tfrac{x}{4}\bigr), &
+z_f(x) &= \bigl(0, \tfrac{1}{11}-\tfrac{x}{6}, \tfrac{1}{11}-\tfrac{x}{6}, \tfrac{1}{11}-\tfrac{x}{6}, \tfrac{2}{11}, \tfrac{x}{2}\bigr),
+\end{align*}
+and $z_g(x)$ obtained from $z_f(x)$ by swapping coordinates $4$ and $5$. Weighting $z_a, z_b, z_c$ by $1/6$ each and $z_f, z_g$ by $1/4$ each cancels the coefficient of $p_0$ and yields average gain
+\[
+\Bigl(\frac{1}{11} - x\Bigr)\frac{p_1 + p_2 + p_3}{3} + \Bigl(\frac{x}{2} - \frac{1}{11}\Bigr)(p_4 + p_5) \le \frac{1}{11} - x = \pos{\frac{1}{11} - \delta}.
+\]
+Thus some world among the five caps $G(p,z)$ at $\pos{1/11 - \delta}$. The PGR sign transition follows from Lemma~\ref{lem:game}(2). Finally, for any policy with $p_0 = 0$, averaging the unperturbed worlds $z_a(0), z_b(0), z_c(0)$ gives gain $-\frac{1}{33}(p_1+p_2+p_3) - \frac{2}{11}(p_4+p_5) \le 0$; if $p_0 = 1$, averaging $z_f(0)$ and $z_g(0)$ gives $-\frac{4}{11} + \frac{1}{11}(p_1+p_2+p_3) \le -\frac{1}{11} < 0$.
+\end{proof}
+
+Note that at $\delta = 1/11$, the oracle anchor gap is at least $4/11$ while the learner's minimax value is $0$. Here the oracle is a comparator chosen with knowledge of truth; an experimental clean-trained strong ceiling would be a separate empirical object.
+
+\begin{proposition}[Restricting to the readout convex hull]
+\label{prop:six-readout}
+If the student is restricted to mixtures of the five candidate readouts $H$ and copying ($\conv(\{\emptyset\} \cup H)$), the exact minimax value drops to
+\[
+V_{\mathrm{readout}} = \max\Bigl\{0, \; \frac{3}{209} - \frac{8\delta}{19}\Bigr\}.
+\]
+In particular, at $\delta = 3/88$, $V_{\mathrm{readout}} = 0$ while the unrestricted student $p^*$ still guarantees $5/88$.
+\end{proposition}
+
+\begin{proof}
+Putting weights $3/19$ on each of $a, b, c$ and $5/19$ on each of $f, g$ produces the marginal vector $p_{\mathrm{blend}} = (5 + 8p^*)/19$. Because flipping everywhere ($X$) earns $2(5/11) - 1 = -1/11$ in every compatible world, $G(p_{\mathrm{blend}}, z) = (5(-1/11) + 8G(p^*, z))/19 \ge 3/209 - 8\delta/19$.
+
+Conversely, let any readout mixture have weights $(u_a, u_b, u_c, u_f, u_g) \ge 0$ with $A = u_a + u_b + u_c$ and total noncopy weight $m = A + u_f + u_g \le 1$. Evaluating the same five worlds $z_a(t), \ldots, z_g(t)$ at $t = \min(\delta, 3/88)$ and averaging within the first three and last two groups yields
+\[
+\frac{20A/3 - 3m}{11} - t\Bigl(\frac{m}{2} - \frac{A}{6}\Bigr) \qquad \text{and} \qquad \frac{3m - 6A}{11} - t\Bigl(\frac{m}{2} - \frac{A}{6}\Bigr),
+\]
+respectively. Comparing $19A \le 9m$ against $19A \ge 9m$ bounds the minimum of the two group averages by $m(3/209 - 8t/19) \le 3/209 - 8t/19 = \max\{0, 3/209 - 8\delta/19\}$. Geometrically, $p^* = (1/2, 1, 1, 1, 0, 0)$ lies outside the readout hull: achieving $p_1 = p_2 = p_3 = 1$ forces all weight onto $\{f, g\}$, which never flip atom~$0$.
+\end{proof}
+
+\begin{proposition}[Indivisible cell truth and observability refinement]
+\label{prop:six-pure}
+In the six-atom design with unrestricted actions $p \in [0,1]^6$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=2pt]
+  \item \emph{Pure cell truth:} If each cell must have a single true bit ($z_i \in \{0, w_i\}$ for every $i$), the exact minimax value becomes a step function:
+  \[
+  V_{\mathrm{pure}} = \begin{cases} 1/11 & \text{if } \delta < 4/11, \\ 0 & \text{if } \delta \ge 4/11. \end{cases}
+  \]
+  \item \emph{Refined observability:} Restoring fractional truth ($0 \le z_i \le w_i$) and splitting atom~$0$ into two observable halves of mass $2/11$ each (duplicating the weak and anchor votes) preserves the minimax value $\pos{1/11 - \delta}$, but now a \emph{deterministic} rule attains it.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (1), any pure wrong set of total mass $5/11$ has weight pattern $4+1$ (anchors $a,b,c$), $2+1+1+1$ (anchors $f,g$), or $2+2+1$ (the three sets $\{1,4,5\}, \{2,4,5\}, \{3,4,5\}$). Every $2+2+1$ world has Hamming distance at least $4/11$ to every anchor in $H$. Hence for $\delta < 4/11$, only the five unperturbed anchor worlds are compatible and $p^*$ guarantees $1/11$ (matched by the unperturbed five-world prior). At $\delta \ge 4/11$, all three $2+2+1$ worlds become compatible (witnessed by $f$ or $g$); assigning weight $1/6$ to each of the three $4+1$ worlds and three $2+2+1$ worlds makes atoms $0, 4, 5$ wrong with probability $1/2$ and atoms $1, 2, 3$ wrong with probability $1/3$, so every coordinate coefficient $2\E[z_i] - w_i \le 0$ and $V_{\mathrm{pure}} = 0$.
+
+For (2), on the seven-atom refinement, the deterministic rule flipping one half of atom~$0$ together with $\{1,2,3\}$ has weighted Hamming distance $4/11$ to every lifted anchor and therefore guarantees $1/11 - \delta$ by Lemma~\ref{lem:hard}. Conversely, splitting the atom-$0$ error of each world $z_a(x), \ldots, z_g(x)$ equally across the two halves preserves every risk and makes any refined policy earn the same payoff as its coarse average on atom~$0$, capping its gain at $\pos{1/11 - \delta}$. Thus the coarse randomization advantage arises from an indivisible \emph{decision cell}, not from indivisible truth.
+\end{proof}
+
+\section{Scope, Limitations, and Mechanized Verification}
+\label{sec:limits}
+
+Several boundaries of the model are essential to state explicitly:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \emph{Transductive pool and frozen representation:} Cell masses $w_i$ and weak labels on the target pool are observed, and the bin partition $I$ is fixed before audit sampling. Future distribution shift and adaptive representation learning are outside the present theorem.
+  \item \emph{Expected 0--1 gain:} The criterion is expected accuracy gain over the weak teacher under equal error costs across items, integrated over private randomization coins. It does not guarantee per-case safety, control worst-case tail errors on a single realized classifier draw, or weight catastrophic errors more heavily than routine ones.
+  \item \emph{One-sided calibration and access to weak labels:} Theorem~\ref{thm:A}'s lossless compression requires $L = 0$ (reducing teacher error remains compatible) and inference-time access to the weak bit when copying. Removing weak-label access restricts the student to the raw fitted head, governed by the stricter knapsack threshold~\eqref{eq:raw-knapsack}.
+  \item \emph{Trusted audit and frequentist scope:} Theorem~\ref{thm:B} requires correct audit adjudications and preregistered parameters. It controls frequentist false-release probability in each fixed law; outside the promised bounds, unconditional expected gain can be strictly negative (Section~\ref{sec:audit-study}).
+  \item \emph{Explicit anchor enumeration:} Lemma~\ref{lem:compact} eliminates the $2^{|X|}$ row enumeration, but the LP still scales linearly with $|C|$, the number of explicit viable anchors.
+\end{itemize}
+
+\paragraph{Mechanized verification.}
+The accompanying Lean~4.33.0 development (\texttt{WeakToStrong}) compiles all $14$ project modules with \texttt{moreLeanArgs = ["--trust=0"]} against Mathlib~v4.33.0. The standalone module-of-origin audit (\texttt{Audit.lean}) checks all $375$ declarations ($254$ theorem constants, including generated constants), confirms zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and zero custom axioms, and prints the axiom dependencies of all $17$ principal theorems---every one depending strictly on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. All exact rational and finite binomial calculations in Sections~\ref{sec:audit-study} and~\ref{sec:stress} are independently reproduced without floating-point approximation by \texttt{verify\_numbers.py}, and the entire pipeline runs via \texttt{./run.sh}.
+
+\begin{thebibliography}{99}
+\small
+\setlength{\itemsep}{2pt}
+
+\bibitem{bach2013}
+F.~Bach.
+\newblock Learning with submodular functions: A convex optimization perspective.
+\newblock arXiv:1111.6453, 2013.
+
+\bibitem{balsubramani2015}
+A.~Balsubramani and Y.~Freund.
+\newblock Scalable semi-supervised aggregation of classifiers.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2015.
+
+\bibitem{burns2024}
+C.~Burns, P.~Izmailov, J.~H.~Kirchner, B.~Baker, L.~Gao, L.~Aschenbrenner, Y.~Chen, A.~Ecoffet, M.~Joglekar, J.~Leike, I.~Sutskever, and J.~Wu.
+\newblock Weak-to-strong generalization: Eliciting strong capabilities with weak supervision.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, PMLR 235:4971--5012, 2024.
+
+\bibitem{charikar2024}
+M.~Charikar, C.~Pabbaraju, and K.~Shiragur.
+\newblock Quantifying the gain in weak-to-strong generalization.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2024. arXiv:2405.15116.
+
+\bibitem{he2026}
+Q.~He and H.~Huang.
+\newblock Label-free consistency correction for weak-to-strong generalization.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2026. arXiv:2612.14482.
+
+\bibitem{krijthe2018}
+J.~H.~Krijthe and M.~Loog.
+\newblock The pessimistic limits and possibilities of margin-based losses in semi-supervised learning.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2018.
+
+\bibitem{lang2024}
+H.~Lang, D.~Sontag, and A.~Vijayaraghavan.
+\newblock Theoretical analysis of weak-to-strong generalization.
+\newblock arXiv:2405.16043, 2024.
+
+\bibitem{li2002}
+M.~Li, B.~Ma, and L.~Wang.
+\newblock On the closest string and substring problems.
+\newblock \emph{Journal of the ACM}, 49(2):157--171, 2002. arXiv:cs/0002012.
+
+\bibitem{liu2026}
+C.~Liu, Y.~Dong, and Q.~Lei.
+\newblock Does weak-to-strong generalization happen under spurious correlations?
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2026. arXiv:2509.24005.
+
+\bibitem{mazuelas2020}
+S.~Mazuelas, A.~Zanoni, and A.~P\'erez.
+\newblock Minimax classification with 0--1 loss and performance guarantees.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2020.
+
+\bibitem{mazuelas2023}
+S.~Mazuelas, M.~Romero, and P.~Gr\"unwald.
+\newblock Minimax risk classifiers with 0--1 loss.
+\newblock \emph{Journal of Machine Learning Research}, 24:1--48, 2023.
+
+\bibitem{mazzetto2021}
+A.~Mazzetto, C.~Cousins, D.~Sam, S.~H.~Bach, and E.~Upfal.
+\newblock Adversarial multiclass learning under weak supervision with performance guarantees.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, PMLR 139, 2021.
+
+\bibitem{mulgund2025}
+A.~Mulgund and C.~Pabbaraju.
+\newblock Relating misfit to gain in weak-to-strong generalization beyond the squared loss.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, PMLR 267:45129--45150, 2025.
+
+\bibitem{oliveira2026}
+D.~Oliveira and E.~Paquette.
+\newblock Quadratic weak-to-strong generalization in random feature networks via random matrix theory.
+\newblock arXiv:2610.09044, 2026.
+
+\bibitem{sawade2012}
+C.~Sawade, N.~Landwehr, and T.~Scheffer.
+\newblock Active comparison of prediction models.
+\newblock In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2012.
+
+\bibitem{shin2025}
+C.~Shin, J.~Cooper, and F.~Sala.
+\newblock Weak-to-strong generalization through the data-centric lens.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2025.
+
+\bibitem{stanley1986}
+R.~P.~Stanley.
+\newblock Two poset polytopes.
+\newblock \emph{Discrete \& Computational Geometry}, 1:9--23, 1986.
+
+\bibitem{wu2025}
+D.~X.~Wu and A.~Sahai.
+\newblock Provable weak-to-strong generalization via benign overfitting.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2025. arXiv:2410.04638.
+
+\bibitem{xu2026}
+G.~Xu, W.~Yao, Z.~Wang, and Y.~Liu.
+\newblock Weak-to-strong generalization via Bregman bias--variance decomposition.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, PMLR 306:142497--142525, 2026.
+
+\bibitem{zeinalpour2026}
+M.~Zeinalpour and A.~Najafi.
+\newblock An active-bottleneck mechanism for weak-to-strong generalization.
+\newblock arXiv:2609.33835, 2026.
+
+\end{thebibliography}
+
+\end{document}

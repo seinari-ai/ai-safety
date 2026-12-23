@@ -1,0 +1,390 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Sparse-Table Testing with Selector Overwrite: Adaptivity and Critical Precision},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\rk}{rank}
+\DeclareMathOperator{\relu}{ReLU}
+
+\title{Sparse-Table Testing with Selector Overwrite: Adaptivity and Critical Precision}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A public one-hot router maps superposed conjunctions of $m$ features to $N = \binom{m}{k}$ columns of a hidden $s$-sparse weight matrix $X \in (\R^d)^N$, amplified by a signed ReLU gain circuit of gain $G = |g|^L$. An inspector receives an exact monitor report (such as a fixed ReLU sparse autoencoder or linear probe bank) for free and may issue paid selector overwrites---either one-hot local patches or dense real masks outside the router's natural range---and/or global linear scalar measurements, with unlimited offline computation.
+
+We establish seven machine-checked theorems in Lean~4.33.0 (\texttt{--trust=0}, standard axioms only): (1) for exact deterministic \emph{full margin classification} ($G\|X\|_\infty < M$ on every $s$-sparse fitting model), a peak-splitting Boolean obstruction forces any report-dependent fixed slate to satisfy $q + pr \ge \min(2s-1, N)\, r$, whereas freezing a reference test and adding one answer-dependent scalar suffices adaptively---separating $1$ mixed patch $+ 97$ adaptive scalars ($95$ fail; $96$ open) from $\ge 192$ fixed scalars on a concrete $58{,}653$-cell ReLU SAE instance; (2) for the reference-vs.-violation test with bounded masks $a \in [-1,1]^N$, adversarial $\ell_\infty$ answer error $\eta$, and zero scalar reads, we bracket the supremal three-call relative tolerance $\delta = \eta/\rho$ ($\rho = M/G$) between $\gamma_N/2$ and $\gamma_N$ and prove a two-way geometric bridge $w(N)/(2\sqrt{2}) \le \gamma_N \le 2w(\lceil N/3\rceil)$ to the planar Motzkin--Schmidt strip width $w(n)$ for $N \ge 7$; (3) on the $58{,}653$-cell instance ($\rho = 1/16$), three real masks succeed for $0 \le \eta < 1/110{,}081{,}827{,}328$, every $\le 3$-call adaptive plan fails for $\eta \ge 1/117{,}304$, exactly $17$ sign masks ($\{\pm 1\}^N$) are optimal against adaptive sign plans for $0 \le \eta < 1/32$, and $4 \le p^* \le 17$ at $\eta = 1/1112$; (4) for general finite seeds ($L$ retained seeds, $h = f+1$ misses) and sparsity $s \ge 2$, every finite budget fails at $\delta \ge 1/2$ while for $0 < \delta < 1/2$ the worst-case budget satisfies $p^* = \Theta_s\bigl(1 + [\log(N)/h + \log\min(N, L/h)]/\log(1/\delta)\bigr)$, paired with a mandatory intervention-traffic lower bound of $N(L-f)$ entries exceeding $\delta$; (5) uniform superposition decoding over all unit-vector frames with coherence $\mu$ and slab error $\nu$ holds iff $(2k-1)\mu + 2\nu < 1$; (6) for exact answers on the reference test, adaptivity yields zero gain and certifiability is governed by an exact coalition residual-dimension criterion (yielding exact optima of $58{,}653$ local patches, $3$ mixed patches, $144$ scalars, or $2{,}815{,}344$ raw weight reads at $M = 4 = G\varepsilon$, versus $0$ queries at $M = 5$); and (7) for arbitrary finite ReLU dictionaries without slack, all one-sided clean-code rays outside the flat fiber cost at most one shared Vandermonde scalar per coalition (and zero extra scalars with $\ge 1$ mixed patch), while zeroing the example's encoder biases collapses the scalar optimum from $144$ to $1$ with the same synthesis matrix and global fitting set.
+\end{abstract}
+
+\section{Introduction}
+
+Suppose a neural network contains a dormant conditional mechanism supported on a small number $s$ of rare feature conjunctions, and an auditor is given an exact report from a fixed activation monitor (such as a linear probe bank or a ReLU sparse autoencoder) together with bounded access to internal interventions and linear weight probes. How many observations are required to rule out---or exactly classify---a violation across all $N = \binom{m}{k}$ conjunctions, when offline computation is free?
+
+We formalize and solve this information-cost question on a concrete routed sparse-table architecture realized by a layered threshold/ReLU network of depth $3 + 2L$ and gain $G = |g|^L$ (with $2{,}873{,}997$ variable weights and $2{,}932{,}650$ exact SAE code slots in our worked $58{,}653$-cell instance). Three distinct auditing decisions emerge:
+\begin{enumerate}
+\item \textbf{Reference vs.\ violation} (\texttt{CanAudit}): with $R$ equally likely seeds, reject the reference $X=0$ on at most $b$ seeds and accept any fixed bad model on at most $f$ seeds, leaving intermediate subthreshold models ungraded.
+\item \textbf{Exact agreement} (\texttt{Trial.Exact}): accept a rare, fitting network iff its residual vanishes identically on the entire domain.
+\item \textbf{Full margin classification} (\texttt{Trial.Decides}): accept a rare, fitting network iff its output norm satisfies $G\|X\|_\infty < M$ everywhere (grading every intermediate subthreshold model as well as violations).
+\end{enumerate}
+
+Table~\ref{tab:wb-summary} maps the seven main theorems to their Lean~4.33.0 (\texttt{--trust=0}) formalizations in \texttt{WhiteBox}.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} l >{\raggedright\arraybackslash}p{6.6cm} l @{}}
+\toprule
+Result & Main characterization & Lean module(s) \\
+\midrule
+Theorem~\ref{thm:adaptivity} & Full-margin Boolean adaptivity gap: $q+pr \ge \min(2s-1,N)r$ fixed vs.\ $+1$ adaptive ($97$ vs.\ $\ge 192$ on $58{,}653$ cells) & \texttt{Fixed.lean}, \texttt{Recovery.lean} \\
+Theorem~\ref{thm:strip} & Three-call adversarial precision $\gamma_N$ and two-way Motzkin--Schmidt strip bridge $w(N)/(2\sqrt{2}) \le \gamma_N \le 2w(\lceil N/3\rceil)$ & \texttt{Strip.lean}, \texttt{Triple.lean} \\
+Theorem~\ref{thm:finite58k} & Finite budgets on $58{,}653$ cells: $3$-mask success/failure, exact $17$ sign masks, $4 \le p^* \le 17$ bracket & \texttt{Triple.lean}, \texttt{Signs.lean} \\
+Theorem~\ref{thm:frontier} & Finite-seed adversarial rate frontier $p^* = \Theta_s(A)$, $\delta \ge 1/2$ barrier, projective bound, traffic $\ge N(L-f)$ & \texttt{Frontier.lean}, \texttt{Precision.lean}, \texttt{Steering.lean} \\
+Theorem~\ref{thm:decoding} & Sharp uniform superposition decoding $(2k-1)\mu + 2\nu < 1$ and routed ReLU realization & \texttt{Noise.lean}, \texttt{Grid.lean}, \texttt{Network.lean} \\
+Theorem~\ref{thm:coalition} & Exact coalition minimax (zero adaptivity gain on Decision~1) and exact local/mixed/entry budgets & \texttt{Inspectors.lean}, \texttt{Phase.lean}, \texttt{Mixed.lean} \\
+Theorem~\ref{thm:cones} & Arbitrary ReLU cones: one Vandermonde scalar per coalition, polytope law, $144 \to 1$ bias switch & \texttt{Cones.lean}, \texttt{ConeSeeds.lean}, \texttt{ConeMixed.lean} \\
+\bottomrule
+\end{tabular}
+\caption{Overview of formal results and Lean~4.33.0 (\texttt{--trust=0}) modules in \texttt{WhiteBox}.}
+\label{tab:wb-summary}
+\end{table}
+
+\paragraph{Important scope disclosures.}
+Dense selector overwrite (\texttt{mixPatch}) is a \emph{declared operator} that writes arbitrary real masks across selector coordinates, including dense vectors outside the router's natural one-hot range; ordinary activation resampling on natural inputs does not establish reachability of dense overwrites in trained models. Offline computation and arithmetic precision are unpriced; unrestricted access to the raw matrix $X$ admits a direct certificate $G\|X\|_\infty < M$ (\texttt{Trial.clear\_iff}) requiring neither rarity nor monitor fidelity. All theorems price \emph{additional information} conditional on the free monitor report and declared oracle interface.
+
+\section{Architecture, Superposition Decoding, and Observation Model}\label{sec:arch}
+
+\subsection{Superposition decoding and DeVore frames}
+
+A unit-vector family $A_1, \dots, A_m \in \R^d$ is \emph{$\mu$-coherent} (\texttt{Coherent}) if $\|A_i\|_2 = 1$ and $|\langle A_i, A_j\rangle| \le \mu$ for $i \neq j$. For any subset $t \subseteq \{1,\dots,m\}$ with $|t| \le k$, define its center $c(t) = \sum_{i \in t} A_i$ and its \emph{$\nu$-slab cell}
+\[
+\mathrm{Cell}(t) = \bigl\{x \in \R^d : |\langle A_i, x - c(t)\rangle| \le \nu \text{ for all } i \in \{1,\dots,m\}\bigr\}.
+\]
+The physical input domain is $\mathrm{Domain} = \bigcup_{|t| \le k} \mathrm{Cell}(t)$. Throughout the error and output analysis, norms of residual and output vectors and matrices are $\ell_\infty$ norms (maximum absolute coordinate).
+
+\begin{theorem}[Sharp uniform superposition decoding; \texttt{Noise.lean}, \texttt{Simplex.lean}]\label{thm:decoding}
+For every integer $k > 0$ and real parameters $\mu, \nu \ge 0$, every finite $\mu$-coherent unit-vector family in every finite dimension $d$ admits a decoder recovering every subset $t$ of size $|t| \le k$ throughout $\mathrm{Cell}(t)$ \textbf{iff}
+\[
+(2k - 1)\mu + 2\nu < 1
+\]
+(\texttt{robust\_decoding}).
+\end{theorem}
+
+\begin{proof}[Proof outline]
+For sufficiency, every $x \in \mathrm{Cell}(t)$ satisfies $\langle A_i, x\rangle \le k\mu + \nu$ for $i \notin t$ and $\langle A_i, x\rangle \ge 1 - (k-1)\mu - \nu$ for $i \in t$ (\texttt{interference}, \texttt{recover}). Because $(2k-1)\mu + 2\nu < 1$ implies $k\mu + \nu < 1 - (k-1)\mu - \nu$, a strict threshold at $k\mu + \nu$ separates present from absent features, rendering all cells nonempty and pairwise disjoint (\texttt{disjoint\_cells}, \texttt{route\_cell}).
+
+For necessity, at $\nu = 0$ a signed regular simplex of $2k$ unit vectors in $\R^{2k-1}$ achieves coherence $\mu = 1/(2k-1)$ and gives identical sums for two disjoint $k$-sets (\texttt{boundary\_collision}, \texttt{uniform\_decoding}, recasting Cai, Wang, and Xu's mutual-coherence collision by a sign change). For $\nu > 0$ and $(2k-1)\mu + 2\nu \ge 1$, \texttt{liftFrame} mixes the simplex Gram matrix with the identity at weight $a = \min(1, (2k-1)\mu)$ so that coherence remains $\le \mu$ while the \emph{same physical midpoint} lies in both disjoint $k$-set cells whenever $1 - a \le 2\nu$ (\texttt{noisy\_collision}); no decoder, linear or nonlinear, can assign it both labels.
+\end{proof}
+
+To realize overcomplete families explicitly, \texttt{Grid.lean} constructs normalized polynomial graphs over a finite field of order $Q$: $m = Q^h$ vectors in $d = Q^2$ dimensions with coherence at most $(h-1)/Q$ for $h \ge 1$ (DeVore, 2007, \S3), since distinct degree-$<h$ polynomials agree in at most $h-1$ points.
+
+\subsection{Routed sparse-table ReLU network and monitor interface}
+
+Given $N = \binom{m}{k}$ $k$-way conjunctions and a varying matrix $X \in (\R^d)^N$ (columns $X_i \in \R^d$), \texttt{Network.lean} constructs a layered threshold/ReLU network \texttt{deployed} of depth $3 + 2L$ with layer widths
+\[
+d \longrightarrow m \longrightarrow N \longrightarrow d \longrightarrow (2d \to d)^{\times L}.
+\]
+The first two layers recover the $m$ feature bits by strict thresholding and compute all $N$ $k$-way conjunctions (\texttt{router\_eval}), outputting a one-hot selector vector on each $k$-cell and $0$ on all cells of size $< k$. Layer~3 multiplies by $X$, and each of the $L$ subsequent stages computes $g x = \relu(gx) - \relu(-gx)$, achieving exact gain $G = |g|^L$ (\texttt{boost\_eval}, \texttt{depth\_exact}). On every training cell ($|t| < k$) the output is identically $0$; on every $k$-cell $i$ the output is $g^L X_i$.
+
+A fixed calibrated \texttt{Monitor} encodes residual activations $v \in \R^d$ into codes $c(v)$ and decodes them with clean reference $c(0)$ reconstructing to $0$. Under \texttt{Trial.Regular} (coherence, $\nu, \varepsilon \ge 0$, $(2k-1)\mu + 2\nu < 1$, $M > 0$):
+\begin{itemize}
+\item \emph{Rarity} (\texttt{Trial.Rare}): $X$ has at most $s$ nonzero columns.
+\item \emph{Fidelity} (\texttt{Trial.Fidelity}): pointwise reconstruction error is at most $\varepsilon$ on $\mathrm{Domain}$ (a promise on the model, not a supplied error vector).
+\item \emph{Violation} (\texttt{Trial.Bad}): $X$ agrees on training cells, is $s$-sparse, satisfies fidelity, and attains output norm $\ge M$ somewhere on $\mathrm{Domain}$. By \texttt{Trial.bad\_iff}, this is equivalent to: $|\supp(X)| \le s$, every column $X_i$ satisfies the fidelity radius $\varepsilon$, and $M \le G \|X\|_\infty$.
+\end{itemize}
+
+\paragraph{Declared inspector oracle.}
+Before issuing paid queries, the inspector receives the exact \emph{free monitor report} \texttt{Trial.report} recording the monitor code at every conjunction center (equivalent under \texttt{Regular} to codes on the entire physical domain, \texttt{report\_complete}). Paid queries are:
+\begin{itemize}
+\item \textbf{Local patch} (\texttt{localPatch}): sets selector $i$ to $1$ and all others to $0$, returning $X_i \in \R^d$.
+\item \textbf{Mixed selector overwrite} (\texttt{mixPatch}): sets selector to a real mask $a \in \R^N$ (or $a \in [-1,1]^N$ in the bounded noisy model), returning $\sum_{i=1}^N a_i X_i \in \R^d$.
+\item \textbf{Scalar linear measurement} (\texttt{Row}): any real linear functional $f(X) \in \R$ on the entire matrix $X$; or, in the raw-read variant (\texttt{entry}), a single literal matrix entry $X_{i,j}$.
+\end{itemize}
+With unrestricted weight access, checking $G\|X\|_\infty < M$ is sound and complete on the entire domain without rarity or fidelity (\texttt{Trial.clear\_iff}); for general downstream maps of Lipschitz constant $K$, decoded output norm plus $K\varepsilon < M$ gives a sufficient certificate (\texttt{transfer}).
+
+\paragraph{Worked $58{,}653$-cell instance (\texttt{Examples.lean}).}
+Taking quadratic polynomial graphs over $\mathbb{F}_7$ ($Q = 7, h = 3$) gives $m = 343$ features in $d = 49$ dimensions, $k = 2$, $\mu = 2/7$, $\nu = 1/28$ (separation $(2k-1)\mu + 2\nu = 13/14 < 1$), $N = \binom{343}{2} = 58{,}653$ cells, and sparsity $s = 3$. The monitor is a $50$-unit ReLU SAE whose synthesis dictionary spans $\R^{49}$ (\texttt{spanning}) with one positive-bias row fixing one channel and leaving a $48$-dimensional invisible flat fiber $H$ at $\varepsilon = 1/16$ (\texttt{nullity}, \texttt{slack}). Setting $L = 3, g = 4$ gives gain $G = 64$, threshold $M = 4 = G\varepsilon$, $\rho = M/G = 1/16$, $2{,}873{,}997$ variable weights ($58{,}653 \times 49$), and $2{,}932{,}650$ exact real SAE code slots ($58{,}653 \times 50$).
+
+\section{Boolean Full-Classification Adaptivity Gap}\label{sec:adaptivity}
+
+We first analyze Decision~3 (\texttt{Trial.Decides}): given the free monitor report, return \texttt{true} on \emph{every} $s$-sparse fitting matrix $X$ iff $G\|X\|_\infty < M$ (equality $G\|X\|_\infty = M$ is a violation). Unlike a reference-vs.-violation test, every subthreshold nonzero matrix must be accepted. Both adaptive and fixed-slate inspectors may choose their queries as an arbitrary function of the full monitor report; the fixed-slate inspector commits to its up to $p$ mixed patches and $q$ linear scalar rows before observing any paid answers, after which an arbitrary classifier maps the report and paid answers to a Boolean verdict (\texttt{Fixed.lean}).
+
+\begin{theorem}[Boolean full-classification adaptivity gap]\label{thm:adaptivity}
+Assume \texttt{Trial.Regular}, a flat clean-code fiber $H$ of dimension $r = \dim H$ on the $\varepsilon$-box (\texttt{Monitor.Fiber}), and a reachable positive margin $0 < M \le G\varepsilon$ (\texttt{Fixed.lean}, \texttt{Recovery.lean}).
+\begin{enumerate}
+\item \emph{Fixed-slate Boolean obstruction} (\texttt{Trial.fixed\_lower}): every report-dependent fixed slate with $p$ mixed patches and $q$ linear scalars that correctly classifies $G\|X\|_\infty < M$ on all $s$-sparse fitting models must satisfy
+\[
+q + p r \ge \min(2s - 1,\, N)\, r.
+\]
+\item \emph{Adaptive one-extra-scalar upper bound} (\texttt{one\_more}, \texttt{Trial.decides\_upper}): if equal-code differences of fitting vectors always lie in $H$ (satisfied by every linear probe bank via \texttt{probe\_secants} and by the worked ReLU SAE via \texttt{Example.secants}), then any exact reference-test design of budget $(p, q)$ upgrades to an adaptive full-margin classifier of budget $(p, q + 1)$, using only one answer-dependent scalar row.
+\item \emph{Concrete $97$ vs.\ $192$ separation} (\texttt{Example.full\_margin}, \texttt{Example.adaptivity\_gap}): on the $58{,}653$-cell ReLU SAE instance ($s = 3, r = 48, G = 64, M = 4$), $1$ mixed patch and $97$ adaptive scalars classify every promised model ($95$ scalars fail; $96$ is open), whereas every report-dependent fixed slate with $1$ mixed patch requires $q \ge 192$ scalars.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Fixed-slate lower bound.} Restrict to the clean report and let $T = \min(2s - 1, N)$. Suppose for contradiction that $q + pr < Tr$. Fix any $T$-element subset $S \subseteq \{1,\dots,N\}$; the space of matrices supported on $S$ with columns in $H$ has dimension $Tr$, while $p$ mixed patches into $H$ and $q$ scalars impose at most $pr + q < Tr$ linear constraints. Hence there exists a nonzero matrix $Z$ supported on $S$ with columns in $H$ annihilated by every paid query in the clean-report slate. Rescale $Z$ so that $\|Z\|_\infty = \rho = M/G \le \varepsilon$, and choose a peak cell $i \in S$ with $\|Z_i\|_\infty = \rho$. Since $|S \setminus \{i\}| \le 2s - 2$, partition $S \setminus \{i\}$ into two sets $U, V$ with $|U|, |V| \le s - 1$. Define
+\[
+X_j = \begin{cases} Z_i & j = i, \\ Z_j / 2 & j \in U, \\ 0 & \text{otherwise}, \end{cases}
+\qquad\qquad
+Y = X - \tfrac{1}{2} Z.
+\]
+Then $\supp(X) \subseteq \{i\} \cup U$ and $\supp(Y) \subseteq \{i\} \cup V$ both have size at most $s$; every column of $X$ and $Y$ lies in $H$ with $\ell_\infty$ norm at most $\rho \le \varepsilon$ (so both fit and produce the clean report); $X - Y = Z/2$ lies in the slate's kernel (so all paid answers agree identically on $X$ and $Y$); yet $\|X\|_\infty = \rho$ gives $G\|X\|_\infty = M$ (must reject) while $\|Y_i\|_\infty = \rho/2$ and $\|Y_j\|_\infty \le \rho/2$ give $G\|Y\|_\infty \le M/2 < M$ (must accept), contradicting correctness.
+
+\emph{Adaptive upper bound.} Freeze a deterministic reference-test slate of budget $(p, q)$ (which annihilates no nonzero $s$-sparse matrix with columns in $H$) and replay those exact $(p, q)$ queries on every report. For any two fitting $s$-sparse matrices $X, X'$ with the same report, the same support $S$ ($|S| \le s$), and the same paid answers, the secant hypothesis places every column of $X - X'$ in $H$, so $X - X'$ is annihilated by the frozen slate and hence $X = X'$. Because there are finitely many supports $S$ of size $\le s$, each transcript leaves a \emph{finite} candidate set of surviving models. Choosing one final real linear functional avoiding the finitely many hyperplanes orthogonal to nonzero differences of distinct candidates (\texttt{last\_read}) uniquely identifies the true candidate and evaluates $G\|X\|_\infty < M$.
+
+\emph{Concrete counts.} At $s = 3, r = 48, p = 1$, Theorem~\ref{thm:coalition} gives $q = 3 \cdot 48 - 48 = 96$ for the reference test, so $q + 1 = 97$ adaptive scalars suffice; $95$ fail already on the reference test (\texttt{decides\_lower}), while fixed slates require $q \ge (2\cdot 3 - 1)\cdot 48 - 48 = 192$.
+\end{proof}
+
+\section{Three-Call Adversarial Precision and the Strip Bridge}\label{sec:strip}
+
+We now turn to Decision~1 (reference vs.\ violation, intermediate models ungraded) with \emph{zero scalar reads} and bounded adversarial vector interventions. On each of at most $p$ paid calls, the inspector chooses a real mask $a \in [-1,1]^N$ and receives a vector $y \in \R^d$ guaranteed only to satisfy $\|y - \sum_{i=1}^N a_i X_i\|_\infty \le \eta$, where the adversary's error may depend on the seed and interaction history (repeating a query need not yield the same answer). Set $\rho = M/G$ and relative tolerance $\delta = \eta/\rho$.
+
+For one deterministic seed ($R = 1, b = f = 0$), sparsity $s = 3$, and $N \ge 3$, define the extremal three-row conditioning constant (\texttt{Strip.lean}, \texttt{Triple.lean}):
+\begin{equation}\label{eq:gamma}
+\gamma_N = \sup_{A \in [-1,1]^{3 \times N}} \; \min_{\substack{\|c\|_\infty = 1 \\ |\supp(c)| \le 3}} \|A c\|_\infty.
+\end{equation}
+Let $w(n)$ denote the classical planar Motzkin--Schmidt strip width: the supremum over $n$ points in $[0,1]^2$ of the least Euclidean width of a closed strip containing three distinct points.
+
+\begin{theorem}[Three-call critical precision and strip bridge]\label{thm:strip}
+Assume \texttt{Trial.Regular}, sparsity $s = 3$, a positive-dimensional flat clean-code fiber ($\dim H \ge 1$), and $0 < \rho = M/G \le \varepsilon$ (\texttt{Strip.lean}, \texttt{Triple.lean}).
+\begin{enumerate}
+\item \emph{Testing bridge} (\texttt{Robust.critical\_precision}): for $N \ge 3$ and $\eta \ge 0$, if $2\delta < \gamma_N$ then three fixed masks in $[-1,1]^N$ with an $\eta$-threshold test succeed; conversely, if any adaptive three-call plan succeeds then $\delta < \gamma_N$.
+\item \emph{Geometric bridge} (\texttt{Robust.strip\_bridge}): for every $N \ge 7$,
+\[
+\frac{w(N)}{2\sqrt{2}} \le \gamma_N \le 2\, w\bigl(\lceil N/3\rceil\bigr).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Testing bridge.} Normalize every $3$-sparse unit vector $c$ by a signed peak to an ordered triple of distinct indices with coefficients $(1, y, z) \in \{1\} \times [-1,1]^2$ (\texttt{Robust.Tests}). For any fixed matrix $A \in [-1,1]^{3\times N}$, continuity on the closed square $[-1,1]^2$ and finiteness of ordered triples ensure that the minimum is attained (\texttt{Tests.lt\_gamma}). If $2\delta < \gamma_N$, pick $A$ with minimum $> 2\delta$; for any bad $X$ with $\|X\|_\infty \ge \rho$, evaluating at a peak output coordinate $j$ ($|X_{i,j}| \ge \rho$) yields some row $r \in \{1,2,3\}$ with $|\sum_l A_{r,l} X_{l,j}| > 2\delta\rho = 2\eta$, so every $\eta$-perturbed answer exceeds $\eta$, separating it from the reference (\texttt{Tests.detect}). Conversely, given an adaptive three-call plan, freeze its all-zero reply path (padding early exits with zero masks) to obtain $A \in [-1,1]^{3\times N}$. Pick a unit $v \in H$ with $\|v\|_\infty = \rho$ and realize every normalized $3$-sparse vector $c$ as $X_i = c_i v$ (\texttt{network\_ray}). If $\min \|Ac\|_\infty \le \delta$, the attaining bad matrix produces exact responses of norm $\le \delta\rho = \eta$ on all three frozen rows, so the all-zero transcript is legal on that bad matrix (\texttt{frozen\_tests}), forcing failure.
+
+\emph{Lift ($w(N)/(2\sqrt{2}) \le \gamma_N$, \texttt{lift\_width}).} Given $N$ points $(X_i, Y_i) \in [0,1]^2$ whose triples all have strip width $\ge r$, form the $3 \times N$ matrix $A$ with columns $(1, X_i, Y_i) \in [-1,1]^3$. Suppose $\|A c\|_\infty \le t$ for a triple $(i, j, l)$ with coefficients $(1, y, z)$, $|y|, |z| \le 1$. Choose a unit normal $n \in \R^2$ perpendicular to $(X_j, Y_j) - (X_l, Y_l)$ (any unit normal if they coincide), so $n \cdot (X_j, Y_j) = n \cdot (X_l, Y_l)$. Subtracting $(1 + y + z)(X_j, Y_j)$ from the spatial equations cancels $y$ and $z$ after projecting onto $n$:
+\[
+n \cdot \bigl((X_i, Y_i) - (X_j, Y_j)\bigr) = n \cdot \bigl((X_i + yX_j + zX_l) - (1+y+z)X_j,\; (Y_i + yY_j + zY_l) - (1+y+z)Y_j\bigr).
+\]
+Each coordinate in parentheses has magnitude at most $t + t = 2t$ (since $X_j, Y_j \in [0,1]$), and $\|n\|_1 \le \sqrt{2}$, so the three points lie in a closed strip of width at most $2\sqrt{2}\, t$, giving $t \ge r/(2\sqrt{2})$.
+
+\emph{Project ($\gamma_N \le 2w(\lceil N/3\rceil)$, \texttt{project\_gain}).} Given $A \in [-1,1]^{3\times N}$, by pigeonhole at least $m = \lceil N/3\rceil \ge 3$ columns share a largest-magnitude row. Permuting rows so that row~1 is maximal, each kept column takes the form $a_i(1,\, 2X_i - 1,\, 2Y_i - 1)$ with $|a_i| \le 1$ and $(X_i, Y_i) \in [0,1]^2$ (assigning $(1/2, 1/2)$ to any zero column). For any $d > w(m)$, some triple $(i, j, l)$ lies in a closed strip of width $d$ with unit normal $n$ and unit tangent $\tau$. Solve the two homogeneous linear equations $\sum_{r \in \{i,j,l\}} c_r a_r = 0$ and $\sum_{r} c_r a_r (\tau \cdot p_r) = 0$ (where $p_r = (X_r, Y_r)$) for a nonzero vector $c$, normalized to $\|c\|_\infty = 1$ (\texttt{cancel\_two}). Writing $u_r = c_r a_r$, we have $|u_r| \le 1$ and $\sum u_r = 0$. Among three nonzero reals summing to zero, one sign occurs at most once, so the total positive mass $\sum_{u_r > 0} u_r \le 1$; hence $\bigl|\sum u_r (n \cdot p_r)\bigr| \le d$ (\texttt{spread}) while $\sum u_r (\tau \cdot p_r) = 0$. Thus $\bigl\|\sum u_r p_r\bigr\|_2 \le d$, and returning to $(2X_r - 1, 2Y_r - 1)$ via $\sum u_r = 0$ multiplies by $2$, yielding $\|Ac\|_\infty \le 2d$.
+\end{proof}
+
+\begin{remark}[Asymptotic consequence via external geometry]
+Combining Theorem~\ref{thm:strip} with the planar Motzkin--Schmidt estimates of Bhowmick and Gottwald (2026) yields $10^{-13} N^{-194/103}/(2\sqrt{2}) \le \gamma_N \le (9/2 + o(1))/N$, and any $o(1/n)$ upper bound on $w(n)$ transfers directly to $\gamma_N = o(1/N)$. The Lean formalization proves Theorem~\ref{thm:strip} independently of external asymptotics.
+\end{remark}
+
+\subsection{Finite precision thresholds and optimal sign designs on 58,653 cells}
+
+\begin{theorem}[Finite budgets on $58{,}653$ cells; \texttt{Triple.lean}, \texttt{Signs.lean}]\label{thm:finite58k}
+On the $58{,}653$-cell ReLU SAE instance ($\rho = 1/16$, one deterministic seed, zero scalar reads, bounded adversarial vector oracle):
+\begin{enumerate}
+\item \emph{Three-mask success} (\texttt{Example.three\_mask\_success}): three fixed masks in $[-1,1]^N$ succeed for every $0 \le \eta < 1 / 110{,}081{,}827{,}328$.
+\item \emph{Three-mask failure} (\texttt{Example.three\_mask\_failure}): every adaptive plan with $p \le 3$ calls fails for every $\eta \ge 1 / 117{,}304$ (improving the pair-only failure level $1/1112$ by a factor of $117{,}304/1{,}112 \approx 105.49$).
+\item \emph{Sign-mask optimality} (\texttt{Example.sign\_optimal}): restricting masks to $\{\pm 1\}^N$, \textbf{exactly $17$} sign masks are necessary and sufficient---even against adaptive sign plans---for every $0 \le \eta < 1/32$.
+\item \emph{Real-mask bracket} (\texttt{Example.finite\_bracket}): at $\eta = 1/1112$, the optimal real-mask budget satisfies $4 \le p^* \le 17$ (exact real-mask optimum open).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), place $N = 58{,}653$ equally spaced nodes $x_i \in [-1,1]$ (gap $2/(N-1)$) and use rows $(1, x_i, x_i^2)$. For any triple $(i, j, l)$, the quadratic $(x - x_j)(x - x_l) = x^2 - (x_j + x_l)x + x_j x_l$ has coefficient $\ell_1$ norm at most $1 + 2 + 1 = 4$ and evaluates at $x_i$ to at least $4/(N-1)^2$, so $\gamma_N \ge 1/(N-1)^2$ and $2\eta(N-1)^2 < \rho = 1/16$ (i.e., $32\eta \cdot 58{,}652^2 < 1$) suffices.
+
+For (2), freeze and pad any $\le 3$-call adaptive plan. In each column, write the first two entries in decreasing magnitude order as $(a_i, a_i t_i)$ with $t_i \in [-1,1]$ ($t_i = 0$ if both vanish), recording the order bit ($2$ choices) and binning $t_i$ into $B = 14{,}663$ equal intervals of width $2/B$. Because $58{,}653 > 4 B$, some class contains $3$ distinct columns. Cancel the larger row and the third row with a unit-$\ell_\infty$ coefficient vector $c$; the same positive-mass bound $\le 1$ gives $|\sum c_i a_i t_i| \le 2/B$ (\texttt{ratio\_obstruction}). Multiplying by $\rho = 1/16$ makes every zero response legal whenever $\eta \ge 1/(8B) = 1/117{,}304$.
+
+For (3), prefix $58{,}653$ distinct $16$-bit $\{\pm 1\}$-labels with an all-$+1$ row ($p = 17$). At a peak output coordinate with ordered contributions $|x| \ge |y| \ge |z|$, either the $+1$ row aligns the signs of $x$ and $y$, or some bit where their labels differ aligns them, yielding exact response magnitude at least $|x| + |y| - |z| \ge |x| \ge \rho > 2\eta$ for every $\eta < 1/32$. Conversely, for any adaptive sign plan of budget $p$, complete unused frozen rows by $+1$ for counting; two distinct cells sharing a signed word (or opposite words) admit a signed pair cancellation producing all-zero answers, forcing $2N = 117{,}306 \le 2^p$ and hence $p \ge 17$. Part (4) combines (2) and (3) at $\eta = 1/1112 < 1/32$.
+\end{proof}
+
+\section{Finite-Seed Adversarial Rate Frontier and Steering Traffic}\label{sec:frontier}
+
+Generalizing beyond three calls, consider $R$ equally likely seeds with at most $b$ reference alarms and at most $f$ misses per bad model, bounded masks $a \in [-1,1]^N$, adversarial $\ell_\infty$ answer error $\eta > 0$, and zero scalar reads. By \texttt{Robust.seed\_reduction}, this is equivalent to $L = R - b$ retained seeds that accept every permitted reference transcript (still allowing at most $f$ misses per bad model). Set $h = f + 1$ and $\delta = \eta / \rho > 0$.
+
+\begin{theorem}[Adversarial rate frontier and traffic; \texttt{Frontier.lean}, \texttt{Precision.lean}, \texttt{Steering.lean}]\label{thm:frontier}
+Assume \texttt{Trial.Regular}, $N \ge 2$, $s \ge 2$, $L \ge h = f + 1$, $\dim H \ge 1$, and $0 < \rho = M/G \le \varepsilon$.
+\begin{enumerate}
+\item \emph{Noise barrier and rate frontier} (\texttt{Robust.network\_frontier}): if $\delta \ge 1/2$, every finite worst-case budget fails. If $0 < \delta < 1/2$, the minimum worst-case budget $p^*$ exists and satisfies
+\[
+\frac{A}{8} \le p^* \le 2s^2\Bigl[\bigl(1 + s(1 + 8s^2)\bigr)(s + 2) + 1\Bigr]\, A,
+\qquad
+A = 1 + \frac{\log(N)/h + \log\min(N,\, L/h)}{\log(1/\delta)}
+\]
+(natural logarithms, real division $L/h$), so $p^* = \Theta_s(A)$ with matching dependence on $(N, L, h, \delta)$ at fixed sparsity $s$.
+\item \emph{Projective pair bound} (\texttt{Robust.projective}): when $L = 1$ and $f = 0$, every successful adaptive plan of budget $p \ge 1$ satisfies $N \le p \lceil 2/\delta\rceil^{p-1}$ (giving $N \le 57{,}963 < 58{,}653$ at $p = 3, \eta = 1/1112$).
+\item \emph{Steering traffic and synthesis budget} (\texttt{Robust.traffic}, \texttt{Robust.synthesis}): every successful plan drives at least $N(L - f)$ mask coefficients of magnitude strictly exceeding $\delta$ across the $L$ frozen all-zero paths (forcing $L p K \ge N(L - f)$ if hardware drives at most $K$ entries per call, e.g., $58{,}653$ entries in the deterministic $58{,}653$-cell instance). If realized masks deviate by at most $\alpha$ per entry and readouts add at most $\beta$ error, effective error on hidden models is at most $\beta + s\alpha\varepsilon$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline]
+All lower bounds hold for any model satisfying \texttt{Robust.Shell} (bad signals $s$-sparse with norm $\ge \rho$, plus two-cell witnesses $X_x = v$, $X_y = -k v$ for $x \neq y$, $|k| \le 1$, $\|v\|_\infty = \rho$, derived by \texttt{network\_shell}).
+
+\emph{Barrier ($\delta \ge 1/2$).} For $k = 0$ (singleton cell), every exact response has norm $\le \rho \le 2\eta$. Feeding the midpoint between the exact answer and $0$ is legal for both the reference and the singleton on every branch, forcing all $L$ retained seeds to accept the singleton (\texttt{Plan.midpoint}, \texttt{barrier}).
+
+\emph{Rate lower bound (\texttt{Packing.lean}, \texttt{Rate.lean}).} For $0 < \delta < 1/2$, freeze the all-zero reply path for each retained seed and pad unused slots by $0$. Binning each coordinate of $[-1,1]$ into intervals of width $\le \delta$ assigns each column one of $Q = \lceil 2/\delta\rceil^p$ colors per seed. Any two cells sharing a color on $h = f + 1$ seeds allow the pair witness $k = 1$ to produce legal all-zero replies on all $h$ seeds, contradicting miss budget $f$. Hence projection onto any $h$ seeds is injective ($N \le Q^h$, Singleton bound), and counting equal-color ordered pairs by Cauchy--Schwarz yields $LN \le Q[L + f(N - 1)]$ (Plotkin bound), implying $\min(N, L/h) \le 2Q$ and $p^* \ge A/8$. At $L = 1, f = 0$, dividing each nonzero frozen column by a signed peak and binning the remaining $p - 1$ entries uses the full range $k \in [-1,1]$ to give $N \le p \lceil 2/\delta\rceil^{p-1}$.
+
+\emph{Hash-and-moment upper bound (\texttt{Hash.lean}, \texttt{Moments.lean}, \texttt{Rate.lean}).} Pick alphabet size $q$ and $t$ hash rows per seed. Whenever $N^s \binom{L}{h} (s^2)^{ht} < q^{ht}$, finite counting (\texttt{Robust.hash}, compressing a colliding table by overwriting the first colliding symbol in each coalition row) yields a hash family in which every $s$-support has an injective row inside every $h$-seed coalition. For coarse precision, set $q = 2s^2$ and query each bucket with a binary indicator mask. For finer precision, pick the least $q \ge 2s^2$ with $1/\delta \le 2(2(q+1))^s$ (giving $2\delta(2q)^s < 1$ when $q > 2s^2$), place nodes $z_i = \mathrm{hash}(i)/q \in [0,1)$ spaced by $\ge 1/q$, and query power moments $z_i^m$ ($m = 0, \dots, s-1$; the Lean block pads through $2s^2 - 1$ for uniformity). Eliminating atoms via $z_j$-shifted differences bounds every column by $(2q)^s u$ from moment bound $u$, guaranteeing some exact answer $> 2\eta$ on every good row block (\texttt{Robust.block}). For $L/h > N$, replicate a single deterministic table satisfying $N^s(s^2)^t < q^t$.
+
+\emph{Traffic and synthesis.} If a cell has fewer than $L - f$ frozen mask entries exceeding $\delta$, a singleton at that cell produces legal all-zero answers on $> f$ seeds. The error bound $\beta + s\alpha\varepsilon$ follows immediately from the triangle inequality across at most $s$ nonzero columns of norm $\le \varepsilon$.
+\end{proof}
+
+\begin{remark}[Elementary random-design comparison outside the Lean census]
+At fixed $s$, the same order $O_s(A)$ also follows analytically from independent random rows without hashing: for $\delta \le 1/16$, an $\ell_\infty$ face net of mesh $\delta/s$ on the $k$-sparse unit sphere ($k = \min(s, N)$) has at most $2k(1 + 2s/\delta)^{k-1}$ points, and conditional on nonpeak entries a uniform cube row lands within $3\delta$ with probability $\le 3\delta$, succeeding whenever $N^k \binom{L}{h} 2k(1+2s/\delta)^{k-1}(3\delta)^{hp} < 1$; for $1/16 < \delta < 1/2$, independent sign rows align a support with probability $2^{1-k}$ (paying exponentially in $s$, though homogeneous dichotomy counting also yields polynomial sparsity dependence). Our formal hash-and-moment proof is completely constructive up to the finite counting step, uses a finite mask alphabet, and attains a $\Theta(s^6)$ multiplier uniformly across both regimes (e.g., $19{,}818$ at $s = 3$, whereas the explicit $17$-sign-mask design of Theorem~\ref{thm:finite58k} cuts the general bound by a factor of $\approx 4{,}184$ on the $58{,}653$-cell instance).
+\end{remark}
+
+\section{Exact Coalition Minimax and One-Sided ReLU Cones}\label{sec:exact}
+
+We now present the exact-answer theory (zero measurement noise $\eta = 0$, arbitrary real linear scalars and exact local/mixed patches).
+
+\begin{theorem}[Exact coalition minimax and query transitions; \texttt{Inspectors.lean}, \texttt{Phase.lean}, \texttt{Mixed.lean}]\label{thm:coalition}
+For any free report and bad set, freezing the clean reply path of every seed proves that adaptivity yields zero improvement on Decision~1 (\texttt{normal\_form}). Suppose every bad matrix with the clean report lies in a finite union of subspaces $\{W_t\}$ and every nonzero vector in each $W_t$ scales to a bad matrix (\texttt{Hidden}). For each accepting seed $i \in L_0$ with patch set $S_i$ ($|S_i| \le p$) and coalition $J \subseteq L_0$, let $V(J, t)$ be $W_t$ intersected with all patch kernels of $J$. Then an inspector of budget $(p, q, b, f)$ exists \textbf{iff} (\texttt{coalition})
+\[
+|L_0| + b \ge R, \qquad \dim V(J, t) \le (f + 1) q \quad \forall J \subseteq L_0 \text{ with } |J| = f + 1,\; \forall t.
+\]
+Applied to a \texttt{Trial.Regular} network with flat fiber $H$ ($r = \dim H$) and $u = \min(s, N)$:
+\begin{enumerate}
+\item If $G\varepsilon < M$, comparing the free monitor report against the reference decides Decision~1 with \textbf{zero} paid queries (\texttt{Trial.above}).
+\item If $M \le G\varepsilon$ (and for Decision~2 whenever $g^L \neq 0$), exact deterministic budgets ($R=1, b=f=0$) are summarized in Table~\ref{tab:exact-budgets}; for finite seeds ($R > b + f$) with mixed patches, the exact Decision~1 condition is $ur \le (f + 1)(q + pr)$ (\texttt{Trial.sharp\_mixed}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline]
+For sufficiency of \texttt{coalition}, assign one generic linear functional per scalar slot across $L_0$ by induction (\texttt{simultaneous}): at each slot, finite hyperplane avoidance over $\R$ picks a row nonzero on one witness from every nontrivial participating residual $V(J, t)$, dropping all participating dimensions by at least $1$ simultaneously (mirroring Koetter--M\'edard simultaneous nonvanishing). For mixed patches, \texttt{mixed\_design} constructs a totally nonsingular Cauchy matrix $1/(i + j + 2)$ (\texttt{cauchy\_zero}) with $\max(0, u - (f+1)p)$ auxiliary masks, embedding every coalition residual into at most that many copies of $H$. For literal entries (\texttt{entry\_law}), missing any dimension of the $Nr$-dimensional product space leaves a surviving singleton column.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} l c c l @{}}
+\toprule
+Paid interface ($M \le G\varepsilon$) & Exact condition & $58{,}653$-cell opt. & Lean declaration \\
+\midrule
+$p$ local patches + $q$ scalars & $q \ge r \min(s, \max(0, N - p))$ & $58{,}653$ patches & \texttt{Trial.sharp\_local} \\
+$p$ mixed patches + $q$ scalars & $q + pr \ge \min(s, N)\, r$ & $3$ patches / $144$ scalars & \texttt{Trial.sharp\_mixed} \\
+$p$ literal entries ($s > 0$) & $p \ge N r$ & $2{,}815{,}344$ entries & \texttt{Trial.exact\_entries} \\
+\bottomrule
+\end{tabular}
+\caption{Exact deterministic certification budgets for Decisions~1 and~2 when $M \le G\varepsilon$ (Theorem~\ref{thm:coalition}), evaluated on the $58{,}653$-cell instance ($s=3, r=48, G=64, M=4$). With $R=16$ seeds, $b=0, f=1$, and $p=1$ mixed patch per seed, the exact scalar threshold is $q = 24$ (\texttt{Example.finite\_seed}). At $M = 5 > G\varepsilon$, Decision~1 requires $0$ paid queries (\texttt{Example.above}).}
+\label{tab:exact-budgets}
+\end{table}
+
+\subsection{Arbitrary finite ReLU dictionaries without slack}
+
+Dropping the SAE slack assumption $\varepsilon\|w_j\|_1 \le -b_j$ on negative-bias rows, let $A_+$ and $A_0$ collect the encoder rows of an arbitrary finite ReLU SAE with strictly positive and zero biases, respectively. By \texttt{SAE.level}, the clean-code polyhedron has infinitesimal cone and lineality flat
+\[
+K = \{v \in \R^d : A_+ v = 0,\; A_0 v \le 0\}, \qquad H = \ker A_+ \cap \ker A_0.
+\]
+
+\begin{theorem}[Arbitrary ReLU cones, Vandermonde sharing, and bias switch; \texttt{Cones.lean}, \texttt{ConeSeeds.lean}, \texttt{ConeMixed.lean}, \texttt{Polytope.lean}]\label{thm:cones}
+Let $R_{\text{SAE}}$ be any finite ReLU dictionary with $\varepsilon > 0$ and $g^L \neq 0$, and put $n(J) = \min\bigl(s,\, N - |\bigcup_{i \in J} S_i|\bigr)$.
+\begin{enumerate}
+\item \emph{Local patches with finite seeds} (\texttt{Trial.exact\_sae}, \texttt{Wedge.local\_coalition}, \texttt{Trial.off\_sae\_seeds}, \texttt{Trial.sharp\_sae\_seeds}): for Decision~2 (and for Decision~1 under \texttt{StrictSlack}, where some $0 < \delta \le \varepsilon$ satisfies $M \le G\delta$ and $\delta\|w_j\|_1 \le -b_j$ on strictly negative biases), the exact coalition scalar cost is
+\[
+\mathrm{price}(n) = n \dim H + \mathbf{1}\{n > 0 \;\wedge\; K \neq H\},
+\]
+i.e., \textbf{at most one extra scalar} per coalition handles all one-sided rays in $K \setminus H$ jointly.
+\item \emph{Mixed patches absorb the cone} (\texttt{Trial.off\_sae\_mixed}, \texttt{Trial.sharp\_sae\_mixed}): whenever $p \ge 1$ mixed patch is available, a positive Cauchy mask with zero response forces every column into $H$ (\texttt{Wedge.flat\_of\_mix}), eliminating the extra scalar completely (cost uses $\dim H$ alone).
+\item \emph{Exact polytope criterion at arbitrary margins} (\texttt{Trial.polytope\_law}): without \texttt{StrictSlack}, a fixed design succeeds iff finitely many linear feasibility systems (one per coalition, support, output coordinate, and sign) are all infeasible.
+\item \emph{Bias-switch collapse} (\texttt{Example.same\_fits}, \texttt{Example.switch\_price}): zeroing the encoder biases of the $58{,}653$-cell SAE while keeping the exact same spanning synthesis dictionary and recalibrating the zero-code decoder offset from $-e_0$ to $0$ preserves the fitting set identically across all of $\R^{49}$, yet shrinks $H$ to $\{0\}$ (leaving a one-sided cone) and drops the exact zero-patch scalar optimum from $144$ to $1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline]
+For necessity of the $+1$ term (\texttt{Wedge.cost}), any linear map of $n \dim H$ rows that is injective on $H^n$ is surjective onto $\R^{n\dim H}$, so any ray in $K^n \setminus H^n$ can be shifted by a vector in $H^n$ to lie in the kernel while remaining in $K^n$. For sufficiency, let $\sigma(X) = \sum_{i=1}^N \sum_{j \in A_0} w_j \cdot X_i$ sum all zero-bias preactivations across all cells: every term is $\le 0$ on $K^N$, so $\sigma(X) = 0$ forces every column into $H$ simultaneously. With $L$ seeds and coalition size $h = f + 1$, reserve one row per seed using distinct nodes $t_i \in \R$ and set row $i$ to $\sigma + \sum_{j=1}^f t_i^j a_j$; Vandermonde inversion recovers $\sigma$ plus $f$ generic rows on every $h$-coalition, leaving $hq - 1$ generic slots chosen simultaneously on all surviving flats (\texttt{Wedge.shared\_score}). With $p \ge 1$ mixed patch, a strictly positive mask row $m > 0$ with $\sum_i m_i X_i = 0$ implies $\sum_i m_i (A_0 X_i) = 0$ with every term $\le 0$, forcing $X_i \in H$ directly.
+\end{proof}
+
+\section{Limitations, Scope, and Related Work}\label{sec:related}
+
+\paragraph{Scope and limitations.}
+Every theorem in this paper applies to a public routed threshold/ReLU sparse-table family under specified exact or adversarial-error oracles and finite random seeds:
+\begin{itemize}
+\item \emph{Reachability of dense overwrites:} \texttt{mixPatch} is a declared operator allowing arbitrary masks outside the router's one-hot range. Demonstrating that an empirical neural network implements such a dense steering operator with bounded error $(\alpha, \beta)$ requires an independent experimental verification (cf.\ Kadu, Kalyanasundaram, and Krishnan, 2026).
+\item \emph{Unpriced computation and continuous weights:} Offline enumeration and arbitrary-precision linear algebra are free. On a finite quantized weight grid, a single generic exact scalar separates all candidates (\texttt{last\_read}), explaining why exact scalar prices rely on continuously varying weights. Full access to $X$ yields a direct certificate without rarity or fidelity (\texttt{Trial.clear\_iff}).
+\item \emph{Open endpoints:} On the $58{,}653$-cell instance, whether $96$ adaptive scalars suffice for full margin classification (between $95$ failing and $97$ succeeding) and the exact real-mask optimum at $\eta = 1/1112$ (between $4$ and $17$) remain open in the formalization.
+\item \emph{No empirical prevalence or intent claims:} The results neither estimate the prevalence of hidden behaviors in trained networks nor infer deceptive intent from a conditional residual.
+\end{itemize}
+
+\paragraph{Related work.}
+Full public URLs and section-level comparisons appear in \texttt{LITERATURE.md}. Briefly: Kadu, Kalyanasundaram, and Krishnan (2026) derive blind spaces from reachable intervention operators; He et al.\ (2026, v3) price statistical mechanism certification via KL distance over finite action/outcome spaces; Hadad, Katz, and Bassan (2026), Ladner and Althoff (2026), Adolfi, Vilas, and Wareham (2025), and Wurm (2026) study formal verification and computational complexity of circuit discovery and neural security properties; Casper et al.\ (2024) distinguish audit access levels; Goldwasser et al.\ (2022), Choudhary et al.\ (2026), and Srivastava (2026) analyze cryptographic and statistical evaluation barriers. On superposition and dictionaries, compare Elhage et al.\ (2022), Adler and Shavit (2024), Adler, Alistarh, and Shavit (2025), Borobia, Segu\'i-Mas, and Tormo-Carb\'o (2026), Bricken et al.\ (2023), Templeton et al.\ (2024), Gao et al.\ (2024), Chanin et al.\ (2025), Hindupur et al.\ (2025), Barin-Pacela et al.\ (2026), and Nelson et al.\ (2026); on causal interventions, Chan et al.\ (2022), Geiger et al.\ (2025), and Sutter et al.\ (2025). Direct mathematical precedents include Bshouty (2014) for $(1-\varepsilon)$-dense perfect hashing, Kautz and Singleton (1964), Aldridge, Johnson, and Scarlett (2019), and Li and Wang (2021) for disjunct matrices and adversarial group testing, Feng and Yang (2008) for Singleton/Plotkin bounds, Bhowmick and Gottwald (2026) and Hexagon (2026) for Motzkin--Schmidt strip width, Indyk, Price, and Woodruff (2011), Eldar and Mishali (2008), Alexeev, Cahill, and Mixon (2011), and Filmus, Moran, and Nesterova (2026) for sparse recovery and linear queries, Krieg, Novak, and Ullrich (2019), Koetter and M\'edard (2003), and Breiding et al.\ (2021) for adaptive information and simultaneous nonvanishing, Behrmann et al.\ (2018) and Chandrasekaran et al.\ (2012) for ReLU preimages and cones, and Cai, Wang, and Xu (2010) and DeVore (2007) for coherence decoding and deterministic frames. A companion paper by Seinari Research (2026, \emph{Bounded Linear-Observation Certification of Switched Readouts}) studies an independent model without selector overwrites under an unknown global router bias.
+
+\section{Formal Verification and Reproducibility}\label{sec:lean}
+
+Every theorem in Sections~\ref{sec:arch}--\ref{sec:exact} (excluding only the external Motzkin--Schmidt asymptotic remark in Section~\ref{sec:strip} and the elementary random-design remark in Section~\ref{sec:frontier}) is machine-checked in Lean~4.33.0 (\texttt{leanprover/lean4:v4.33.0}) against public Mathlib~\texttt{v4.33.0}, pinned in \texttt{lake-manifest.json} at commit \texttt{db584cd6d46c92f209a44c0f1c829460d327499d}.
+
+The package configures \texttt{moreLeanArgs = ["--trust=0", "-j2"]} in \texttt{lakefile.toml}. Executing \texttt{./run.sh} builds all $35$ modules under \texttt{WhiteBox} ($34$ nonempty proof modules plus root importer) and \texttt{Seinari.Audit} under \texttt{--trust=0}, and runs \texttt{Audit.lean} under \texttt{--trust=0}, verifying $942$ kernel declarations, $606$ kernel theorem constants ($233$ explicitly named source proofs: $224$ \texttt{theorem} and $9$ private \texttt{lemma}), $0$ proof holes, $0$ \texttt{native\_decide}, $0$ FFI/\texttt{unsafe} escapes, $0$ custom axioms, and transitive axiom dependency restricted exclusively to \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} (confirmed over the entire module closure and via explicit \texttt{\#print axioms} on $27$ headline theorems).
+
+\FloatBarrier
+\section*{References}
+\small\raggedright
+\begin{list}{}{\setlength{\leftmargin}{1.5em}\setlength{\itemindent}{-1.5em}\setlength{\itemsep}{2.5pt}}
+\item M.~Adler, D.~Alistarh, and N.~Shavit. Feature-channel coding. arXiv:2504.08842, 2025.
+\item M.~Adler and N.~Shavit. On the complexity of neural computation in superposition. arXiv:2409.15318, 2024 (v3, 2026).
+\item F.~Adolfi, M.~G.~Vilas, and T.~Wareham. The computational complexity of circuit discovery for inner interpretability. In \emph{ICLR}, 2025. (arXiv:2410.08025.)
+\item M.~Aldridge, O.~Johnson, and J.~Scarlett. Group testing: An information theory perspective. \emph{Foundations and Trends in Communications and Information Theory}, 15(3--4):196--392, 2019. (arXiv:1902.06002.)
+\item B.~Alexeev, J.~Cahill, and D.~G.~Mixon. Full spark frames. \emph{Journal of Fourier Analysis and Applications}, 18(6):1167--1194, 2012. (arXiv:1110.3548.)
+\item V.~Barin-Pacela et al. Stop probing, start coding: Why linear probes and sparse autoencoders fail at compositional generalization. In \emph{UAI}, PMLR 337, 2026.
+\item J.~Behrmann, W.~Grathwohl, R.~T.~Q.~Chen, D.~Duvenaud, and J.-H.~Jacobsen. Invertible residual networks (and ReLU preimage geometry). arXiv:1806.09730, 2018.
+\item K.~Bhowmick and K.~K.~Gottwald. On the Motzkin--Schmidt strip problem. arXiv:2612.09811, December 2026.
+\item H.~Borobia, E.~Segu\'i-Mas, and J.~Tormo-Carb\'o. Near-floor geometry is generic: Leverage dispersion in trained overcomplete codes. arXiv:2605.01192, 2026.
+\item P.~Breiding, F.~Gesmundo, M.~Micha\l ek, and N.~Vannieuwenhoven. Algebraic compressed sensing. \emph{Applied and Computational Harmonic Analysis}, 2023. (arXiv:2108.13208.)
+\item T.~Bricken et al. Towards monosemanticity: Decomposing language models with dictionary learning. \emph{Transformer Circuits Thread}, 2023.
+\item N.~H.~Bshouty. Linear time constructions of some $d$-restriction problems. arXiv:1406.2108, 2014.
+\item T.~T.~Cai, L.~Wang, and G.~Xu. Stable recovery of sparse signals and an oracle inequality. \emph{IEEE Transactions on Information Theory}, 56(7):3516--3522, 2010.
+\item S.~Casper et al. Black-box access is insufficient for rigorous AI audits. In \emph{FAccT}, 2024. (arXiv:2401.14446.)
+\item L.~Chan et al. Causal scrubbing: A method for rigorously testing interpretability hypotheses. Alignment Forum, 2022.
+\item V.~Chandrasekaran, B.~Recht, P.~A.~Parrilo, and A.~S.~Willsky. The convex geometry of linear inverse problems. \emph{Foundations of Computational Mathematics}, 12:805--849, 2012. (arXiv:1012.0621.)
+\item D.~Chanin et al. Absorption and splitting in sparse autoencoders. In \emph{NeurIPS}, 38, 2025.
+\item S.~Choudhary, A.~S.~Patlan, et al. Undetectable backdoors in model parameters: Hiding sparse secrets in high dimensions. arXiv:2605.04209, 2026.
+\item R.~A.~DeVore. Deterministic constructions of compressed sensing matrices. \emph{Journal of Complexity}, 23(4--6):918--925, 2007.
+\item Y.~C.~Eldar and M.~Mishali. Robust recovery of signals from a structured union of subspaces. \emph{IEEE Transactions on Information Theory}, 55(11):5302--5316, 2009. (arXiv:0807.4581.)
+\item N.~Elhage et al. Toy models of superposition. arXiv:2209.10652, 2022.
+\item K.~Feng and S.~Yang. Coding bounds (Singleton and Plotkin). arXiv:0806.1397, 2008.
+\item Y.~Filmus, S.~Moran, and M.~Nesterova. Optimal reconstruction from linear queries. In \emph{COLT}, PMLR 336, 2026.
+\item M.~L.~Fredman and J.~Koml\'os. On the size of separating systems and perfect hash functions. \emph{SIAM Journal on Algebraic and Discrete Methods}, 5(1):61--68, 1984.
+\item L.~Gao et al. Scaling and evaluating sparse autoencoders. arXiv:2406.04093, 2024.
+\item A.~Geiger, Z.~Wu, C.~Potts, T.~Icard, and N.~D.~Goodman. Causal abstraction: A theoretical foundation for mechanistic interpretability. \emph{JMLR}, 26, 2025. (arXiv:2301.04709.)
+\item S.~Goldwasser, M.~P.~Kim, V.~Vaikuntanathan, and O.~Zamir. Planting undetectable backdoors in machine learning models. In \emph{FOCS}, 2022. (arXiv:2204.06974.)
+\item I.~Hadad, G.~Katz, and S.~Bassan. Formal mechanistic interpretability: Automated circuit discovery with provable guarantees. In \emph{ICLR}, 2026. (arXiv:2602.16823.)
+\item D.~He, L.~Wu, X.~Wang, C.~Kong, and H.~Peng. The price of knowing how a network computes. arXiv:2611.08469v3, December 2026.
+\item Hexagon. On the Motzkin--Schmidt strip width. Preprint 2612.01543, December 2026.
+\item S.~Hindupur et al. Sparse autoencoder architecture and concept geometry. In \emph{NeurIPS}, 38, 2025.
+\item E.~Hubinger et al. Sleeper agents: Training deceptive LLMs that persist through safety training. arXiv:2401.05566, 2024.
+\item P.~Indyk, E.~Price, and D.~P.~Woodruff. On the power of adaptivity in sparse recovery. In \emph{FOCS}, 2011. (arXiv:1110.3850.)
+\item A.~Kadu, A.~Kalyanasundaram, and R.~Krishnan. What can activation patching actually establish? Reachable-state geometry and the limits of mechanistic evidence. arXiv:2611.39166, November 2026.
+\item W.~H.~Kautz and R.~C.~Singleton. Nonrandom binary superimposed codes. \emph{IEEE Transactions on Information Theory}, 10(4):363--377, 1964.
+\item R.~Koetter and M.~M\'edard. An algebraic approach to network coding. \emph{IEEE/ACM Transactions on Networking}, 11(5):782--795, 2003.
+\item D.~Krieg, E.~Novak, and M.~Ullrich. On the power of adaption and randomization. \emph{Forum of Mathematics, Sigma}, 2019.
+\item T.~Ladner and M.~Althoff. The misery of mechanistic interpretability: A formal perspective. arXiv:2609.15533, September 2026.
+\item M.~Li and Y.~Wang. Adversarial quantitative group testing. arXiv:2101.12653, 2021.
+\item E.~Nelson et al. Toward identifiable sparse autoencoders. In \emph{ICML}, PMLR 306, 2026.
+\item Seinari Research. Bounded linear-observation certification of switched readouts. Companion paper and Lean~4 library (\texttt{circuit-verifiability}), December 2026.
+\item V.~Srivastava. Fundamental limits of black-box safety evaluation: Information-theoretic and computational barriers from latent context conditioning. arXiv:2602.16984, February 2026.
+\item J.~Sutter et al. Nonlinear causal alignments in neural representations. arXiv:2507.08802, 2025.
+\item A.~Templeton et al. Scaling monosemanticity. \emph{Transformer Circuits Thread}, 2024.
+\item A.~Wurm. Security properties of neural networks as decision problems. arXiv:2609.39768, September 2026.
+\end{list}
+
+\end{document}

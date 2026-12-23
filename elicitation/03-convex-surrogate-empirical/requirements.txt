@@ -1,0 +1,13 @@
+# Core CPU replay & figure generation (./run.sh)
+numpy>=2.0
+scipy>=1.14
+pandas>=2.2
+matplotlib>=3.9
+pyarrow>=18.0
+
+# Additional packages for full from-scratch GPU retraining (./retrain.sh)
+# torch>=2.5
+# transformers>=4.48
+# tokenizers>=0.20
+# safetensors>=0.4
+# pillow>=10.0

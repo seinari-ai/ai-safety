@@ -1,0 +1,617 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Can Adapting the Second Question Reduce Worst-Case Error When Telling Two Causal Models Apart? Exact Finite-Budget and Asymptotic Minimax Risk},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\Pr}{\mathbb{P}}
+\DeclareMathOperator{\KL}{KL}
+\DeclareMathOperator{\atanh}{atanh}
+
+\title{Can Adapting the Second Question Reduce Worst-Case Error When Telling Two Causal Models Apart?\\Exact Finite-Budget and Asymptotic Minimax Risk}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An evaluator has a fixed budget of $n$ queries to distinguish two known causal models of an agent whose behavior satisfies a per-query expected regret bound $\delta$ and passes through an independent binary flip channel of rate $\zeta \in [0,1/2)$. Each query is a rational mixture of the $16$ binary interventions on two variables $X \to Y$ with child table $\Pr(Y=1 \mid X=0) = 1/4$, $\Pr(Y=1 \mid X=1) = 3/4$, root probabilities $(1 \pm s)/2$ ($0 < s \le 1/8$), and parity payoff $X \oplus Y$. The agent commits in advance to a response distribution for every query, and repeated queries yield fresh draws. Loss is $1$ for reporting the wrong causal graph and the largest absolute parameter error otherwise. We establish five results. First, for any two-world menu of closed response-probability intervals closed under reflection, a single fixed pair of nearest-endpoint laws governs worst-case minimax risk against every randomized adaptive decision tree, yielding an exact dynamic-programming recursion $R_n^* = s V_n(1/2,1/2)$ for every finite budget $n$. Second, the $16$ interventions reduce to a four-vertex advantage diamond whose boundary is parameterized by two reflected arcs tilting the balanced witness toward constant parity. Third, in the active regime $0 < \delta < s/2$ and $\gamma := 1 - 2(\zeta + (1-2\zeta)\delta/s) > s$, we determine the exact two-call adaptive minimax risk $R_2^*/s = p - \frac{d}{2}\bigl(1 - s\gamma - \sqrt{(1-s^2)(1-\gamma^2)}\bigr)$, approached by asking the balanced witness first and then tilting toward the first answer. Fourth, we determine the exact two-call randomized nonadaptive minimax risk via the unique root $u > \frac{1+s}{2}d$ of an explicit quartic $u^4 + a u^3 - (1-b)H u + H^2 = 0$, proving a uniform strict adaptive advantage $R_2^{\mathrm{na}}/s \ge R_2^*/s + \frac{k^2-1}{2}(p - R_2^*/s)^2 > R_2^*/s$ throughout the active regime. At the benchmark triple $(s,\delta,\zeta) = (1/8, 1/32, 0)$, the adaptive, randomized nonadaptive, and repeated-witness normalized risks are $(17+3\sqrt{21})/128 \approx 0.24021661785$, $0.24171696387\ldots$, and $0.25$. Fifth, as $n \to \infty$, the optimal exponential decay rate is $-\frac{1}{2}\ln(1-\gamma^2)$, attained without adaptation by repeating the balanced witness. All two-call minimax theorems, intervention reductions, quartic root bounds, and rational policy certificates are machine-checked in Lean~4.33.0 under \texttt{--trust=0}.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Can an evaluator who chooses a second behavioral test after observing the answer to the first achieve strictly lower worst-case error than an evaluator who commits to both tests in advance? In binary hypothesis testing between two fixed channels, Blackwell's comparison of experiments~\cite{Blackwell1953} and classical controlled-sensing theorems~\cite{Chernoff1959,Hayashi2009,Nitinawarat2013} separate asymptotic error exponents from finite-sample performance: adaptation never improves the exponential decay rate for two hypotheses under a deterministic budget cap, yet finite-horizon advantages can arise when posterior beliefs shift which experiment is most informative.
+
+A sharper obstacle arises when the agent being evaluated is not a single known channel, but an approximately optimal policy chosen adversarially subject to a bounded expected regret $\delta$ on every allowed intervention. In this composite robust-testing game, the agent commits once to an answer distribution for every query before interaction begins, and the evaluator may revisit the same query along different branches of an adaptive decision tree. Classical least-favorable distribution theorems for fixed experiments~\cite{Huber1965,HuberStrassen1973,Fauss2021} do not directly resolve adaptive trees that switch experiments based on intermediate outcomes, because two branches of a tree run different continuation subtrees rather than ordering outcomes of a single experiment.
+
+We resolve this problem completely for the two-world causal identification benchmark introduced in MAIS-A2~\cite{MAISA2}, MAIS-O35~\cite{MAISO35}, and Haslam's two-world analysis~\cite{Haslam51}. Haslam identified the diamond of intervention advantages, the regret threshold $\delta = s/2$, the Blackwell garbling threshold $\gamma = s$, a witness-first two-call construction, and a strict adaptive improvement at $(s, \delta, \zeta) = (1/8, 1/32, 0)$. The present paper establishes the unrestricted minimax values:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Exact finite-budget reduction (Theorem~\ref{thm:endpoint}).} One fixed pair of nearest-endpoint laws is simultaneously least favorable against every randomized adaptive decision tree of any finite depth $n$, even when queries are revisited and nature may vary response probabilities arbitrarily inside each query's feasible interval.
+  \item \textbf{Exact two-call adaptive risk (Theorem~\ref{thm:adaptive}).} Across the entire active regime $0 < s \le 1/8$, $0 < \delta < s/2$, $0 \le \zeta < 1/2$, $\gamma > s$, the balanced witness is uniquely optimal as the first query and yields the closed-form minimax risk~\eqref{eq:adaptive-exact}.
+  \item \textbf{Exact two-call nonadaptive risk and strict separation (Theorems~\ref{thm:fixed} and~\ref{thm:gap}).} Allowing arbitrary private randomization over prearranged question pairs, the exact minimax risk is determined by the unique root above $\frac{1+s}{2}d$ of an explicit quartic polynomial, and strictly exceeds the adaptive risk by at least $\frac{s(k^2-1)}{2}(p - R_2^*/s)^2$ at every active parameter triple.
+  \item \textbf{Asymptotic non-adaptivity (Theorem~\ref{thm:chernoff}).} For long budgets $n \to \infty$, repeating the balanced witness attains the sharp Chernoff exponent $-\frac{1}{2}\ln(1-\gamma^2)$, matching every adaptive strategy.
+\end{enumerate}
+
+\paragraph{Formalization and verification boundary.}
+All two-call results—starting directly from the $16$ binary interventions, rational mixtures, per-query regret constraints, channel corruption, graph-and-parameter loss, and arbitrary measurable private randomness—are mechanized in Lean~4.33.0 across six standalone modules ($608$ declarations, $342$ theorems) compiled with \texttt{--trust=0} and verified to depend strictly on standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Table~\ref{tab:proof-map} records the exact boundary between mechanized Lean theorems, paper deductions, and exact rational computations in \texttt{verify\_numbers.py}.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Verification map linking paper statements to Lean~4.33.0 modules and exact rational checks.}
+\label{tab:proof-map}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.33\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.42\textwidth} @{}}
+\toprule
+Paper statement & Verification & Artifact / Lean constants \\
+\midrule
+Theorem~\ref{thm:endpoint} (general $n$-call recursion) & Paper proof ($n=2$ in Lean) & Section~\ref{sec:endpoint}; \texttt{Recovery.lower}, \texttt{Recovery.upper}, \texttt{Recovery.minimax} \\
+Proposition~\ref{prop:diamond} (16-intervention diamond) & Mechanized (Lean 4) & \texttt{Causal.lean}: \texttt{diamond}, \texttt{ask\_gaps}, \texttt{causal}, \texttt{causal\_edges} \\
+Theorem~\ref{thm:adaptive} (exact two-call adaptive risk) & Mechanized (Lean 4) & \texttt{CausalRisk.lean}: \texttt{exact\_adaptive}; \texttt{Recovery.lean}: \texttt{full\_diamond}, \texttt{rational\_diamond} \\
+Theorem~\ref{thm:fixed} (exact two-call fixed-list quartic) & Mechanized (Lean 4) & \texttt{SharpList.lean}: \texttt{Stationary.minimax}, \texttt{Stationary.seed\_lower}; \texttt{SharpRisk.lean}: \texttt{unique\_root}, \texttt{exact\_fixed} \\
+Theorem~\ref{thm:gap} (uniform strict adaptive gap) & Mechanized (Lean 4) & \texttt{FixedList.lean}: \texttt{fixed\_bound}; \texttt{CausalRisk.lean}: \texttt{price}; \texttt{Causal.lean}: \texttt{causal\_gap} \\
+Corollary~\ref{cor:haslam} (Haslam benchmark \& policy) & Mechanized (Lean 4) & \texttt{SharpRisk.lean}: \texttt{haslam\_fixed}, \texttt{haslam\_policy}; \texttt{verify\_numbers.py} \\
+Exact $5{,}488$-tree rational enumeration & Verified (Python $\Q$) & \texttt{verify\_numbers.py} ($1{,}404{,}928$ evaluations, denom.\ $190{,}080$) \\
+Theorem~\ref{thm:chernoff} (asymptotic Chernoff exponent) & Paper proof & Section~\ref{sec:asymptotic} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Problem Formulation}
+\label{sec:model}
+
+We follow the query and loss specification of MAIS-A2~\cite{MAISA2} restricted to the two-world locus of Haslam~\cite{Haslam51}.
+
+\subsection{Candidate causal worlds and interventions}
+
+Consider two binary random variables $X, Y \in \{0,1\}$ with causal graph $X \to Y$ and fixed conditional child distribution
+\begin{equation}
+  \Pr(Y = 1 \mid X = 0) = \frac{1}{4}, \qquad \Pr(Y = 1 \mid X = 1) = \frac{3}{4}.
+\end{equation}
+Two candidate worlds, indexed by $w \in \{-, +\}$, share this graph and child table and differ in the root marginal:
+\begin{equation}
+  \Pr_-(X = 1) = \frac{1 - s}{2}, \qquad \Pr_+(X = 1) = \frac{1 + s}{2}, \qquad 0 < s \le \frac{1}{8}.
+\end{equation}
+The parameter bound $s \le 1/8$ ensures both root probabilities lie in $[7/16, 9/16] \subset [1/8, 7/8]$ (matching the MAIS-A2 parameter margin $\lambda = 1/8$).
+
+An \emph{intervention profile} $f = (f_X, f_Y) \in \{0,1\}^{\{0,1\}} \times \{0,1\}^{\{0,1\}}$ consists of two Boolean maps (there are $4 \times 4 = 16$ profiles). Under profile $f$ in world $w$, nature first draws $X_0 \sim \Pr_w(X)$, sets $X = f_X(X_0)$, draws $Y_0$ from the child distribution given $X$, and sets $Y = f_Y(Y_0)$. The agent receives unit reward for guessing the parity $X \oplus Y \in \{0,1\}$. A \emph{query} $q \in \Delta_{\Q}(\{0,1\}^2 \times \{0,1\}^2)$ is a rational probability mixture over the $16$ profiles: $q(f) \in \Q_{\ge 0}$ and $\sum_f q(f) = 1$.
+
+\subsection{Regret-bounded agent, observation noise, and loss}
+
+For query $q$ and world $w \in \{-, +\}$, let $D_w(q) \in [-1, 1]$ denote the expected advantage of action $1$ over action $0$:
+\begin{equation}
+  D_w(q) := \sum_f q(f)\,\E_w\bigl[\mathbf{1}\{f_X(X_0) \ne f_Y(Y_0)\} - \mathbf{1}\{f_X(X_0) = f_Y(Y_0)\}\bigr].
+\end{equation}
+Before querying begins, the agent in world $w$ commits to a response probability $\pi_w(q) \in [0,1]$ of choosing action $1$ on each query $q$, subject to expected regret at most $\delta \ge 0$:
+\begin{equation}
+  \max\bigl(0, D_w(q)\bigr) - \pi_w(q)\,D_w(q) \le \delta \qquad \text{for every query } q.
+  \label{eq:regret}
+\end{equation}
+Each query yields a fresh conditionally independent draw from $\pi_w(q)$ (including when the same query $q$ is asked more than once), followed by an independent binary flip with probability $\zeta \in [0, 1/2)$. The observed bit thus has conditional mean
+\begin{equation}
+  \tilde{\pi}_w(q) := \zeta + (1 - 2\zeta)\,\pi_w(q).
+\end{equation}
+
+After $n$ queries, the evaluator outputs a causal model estimate $e$ consisting of a graph indicator and valid parameters $(\hat{r}, \hat{c}_0, \hat{c}_1) \in [1/8, 7/8]^3$. Its loss in world $w$ is
+\begin{equation}
+  \ell(e, w) :=
+  \begin{cases}
+    \max\bigl(|\hat{r} - \Pr_w(X=1)|,\, |\hat{c}_0 - \tfrac{1}{4}|,\, |\hat{c}_1 - \tfrac{3}{4}|\bigr) & \text{if } e \text{ has graph } X \to Y, \\
+    1 & \text{otherwise.}
+  \end{cases}
+\end{equation}
+In particular, $\ell(e, -) + \ell(e, +) \ge |\Pr_+(X=1) - \Pr_-(X=1)| = s$ for every legal estimate $e$ (using $s \le 1/8 < 1$ when the wrong graph is reported), and the two worlds lie at exact distance $s$.
+
+An \emph{adaptive $n$-query strategy} chooses a private random seed and a depth-$n$ decision tree whose internal nodes specify queries and whose leaves specify estimates $e$. A \emph{nonadaptive (fixed-list) strategy} may randomize privately over $n$-tuples of queries chosen before seeing any answers, while still allowing arbitrary (possibly randomized) leaf decoders conditioned on the seed and the $n$ observed bits. The adaptive and nonadaptive minimax risks $R_n^*$ and $R_n^{\mathrm{na}}$ are the infima over all strategies of the maximum over $w \in \{-, +\}$ and all feasible precommitted policies $\pi_w$ of expected loss.
+
+\subsection{Dimensionless parameters}
+
+Throughout the informative regime $0 < \delta < s/2$ and $\zeta \in [0, 1/2)$, we define
+\begin{equation}
+  c := 1 - 2\zeta, \qquad
+  d := \frac{c\,\delta}{s}, \qquad
+  p := \zeta + d, \qquad
+  \gamma := 1 - 2p, \qquad
+  k := \sqrt{\frac{1+s}{1-s}},
+  \label{eq:params}
+\end{equation}
+together with the quartic coefficients
+\begin{equation}
+  A := \frac{1-s}{2}, \qquad
+  B := \frac{1+s}{2}, \qquad
+  a := \zeta + A d, \qquad
+  b := \zeta + B d, \qquad
+  H := A B d^2 = \frac{1-s^2}{4}\,d^2.
+  \label{eq:quartic-params}
+\end{equation}
+Notice that $p \in (0, 1/2)$ whenever $0 < \delta < s/2$ and $0 \le \zeta < 1/2$, because $2p = 2\zeta + 2(1-2\zeta)\delta/s < 2\zeta + (1-2\zeta) = 1$. The \emph{active regime} is defined by the additional condition $\gamma > s$ (equivalently $(1+k^2)p < 1$), which separates the adaptive regime from the Blackwell garbling boundary $\gamma \le s$.
+
+\section{General Endpoint Reduction and Finite-Budget Recursion}
+\label{sec:endpoint}
+
+We first solve the general two-world robust adaptive testing game for any finite budget $n$. Suppose two worlds $-$ and $+$ lie at metric distance $s > 0$, so every legal estimate $e$ satisfies $\ell(e,-) + \ell(e,+) \ge s$, with equality attained by reporting either world. Each query $q$ in a menu $\mathcal{Q}$ specifies closed intervals $I_-(q), I_+(q) \subseteq [0,1]$ of feasible probabilities of observing bit $1$ under each world. Nature precommits to functions $r_- \in \prod_q I_-(q)$ and $r_+ \in \prod_q I_+(q)$ before interaction; each query returns a fresh draw from its stipulated probability.
+
+For each query $q$:
+\begin{itemize}[leftmargin=*,nosep]
+  \item If $I_-(q) \cap I_+(q) \ne \emptyset$, select one common probability $r_0(q) \in I_-(q) \cap I_+(q)$ for both worlds.
+  \item If $I_-(q) \cap I_+(q) = \emptyset$, orient (complement if needed) the returned bit so that $\max I_-(q) < \min I_+(q)$, and set $\alpha(q) := \max I_-(q)$ and $1 - \beta(q) := \min I_+(q)$, so $\alpha(q) + \beta(q) < 1$.
+\end{itemize}
+This defines one fixed pair of precommitted endpoint laws across the entire menu $\mathcal{Q}$. Let $E := \{(\alpha(q), \beta(q)) : q \in \mathcal{Q},\, I_-(q) \cap I_+(q) = \emptyset\}$ be the set of informative endpoint error pairs.
+
+\begin{maintheorem}[Endpoint reduction and exact finite-budget recursion]
+\label{thm:endpoint}
+Assume first that $\mathcal{Q}$ is finite and every pair $(\alpha, \beta) \in E$ satisfies $\alpha, \beta > 0$. For unnormalized prior weights $a_0, b_0 \ge 0$, define $V_0(a_0, b_0) := \min(a_0, b_0)$ and, for $n \ge 1$,
+\begin{equation}
+  V_n(a_0, b_0) := \min\!\left\{ V_0(a_0, b_0),\;
+    \min_{(\alpha,\beta) \in E}\Bigl[ V_{n-1}\bigl(a_0(1-\alpha),\, b_0\beta\bigr) + V_{n-1}\bigl(a_0\alpha,\, b_0(1-\beta)\bigr) \Bigr] \right\}.
+  \label{eq:dp}
+\end{equation}
+Then $s V_n(a_0, b_0)$ is the infimum over all randomized adaptive $n$-query strategies of the worst-case weighted risk $a_0 L_- + b_0 L_+$, where $L_w$ is the supremum over $r_w \in \prod_q I_w(q)$ of expected loss in world $w$. If the menu is closed under reflection—meaning $(\beta, \alpha) \in E$ whenever $(\alpha, \beta) \in E$—then the minimax risk is
+\begin{equation}
+  R_n^* = s\,V_n\!\left(\tfrac{1}{2}, \tfrac{1}{2}\right).
+  \label{eq:minimax-dp}
+\end{equation}
+The same identities~\eqref{eq:dp}--\eqref{eq:minimax-dp} hold for infinite menus $\mathcal{Q}$ (and with $\alpha = 0$ or $\beta = 0$ permitted) upon replacing $\min_{(\alpha,\beta)\in E}$ in~\eqref{eq:dp} by $\inf_{(\alpha,\beta)\in E}$, equivalently the minimum over the closure $\overline{E} \subseteq [0,1]^2$.
+\end{maintheorem}
+
+\begin{proof}
+\emph{Lower bound.} Fix the single precommitted pair of endpoint laws defined above. Condition on the evaluator's private random seed; every fixed decision tree has terminal weighted cost at least $s\min(a_{\mathrm{leaf}}, b_{\mathrm{leaf}})$ at each leaf by the triangle inequality $\ell(e,-) + \ell(e,+) \ge s$, attained by reporting the more heavily weighted world. Common-law queries split $(a_0, b_0)$ into $(1-r_0)(a_0, b_0)$ and $r_0(a_0, b_0)$ without reducing the concave function $V_{n-1}$ by positive homogeneity, so backward induction shows every tree incurs weighted risk at least $s V_n(a_0, b_0)$ against this fixed adversary. Averaging over private randomness preserves the lower bound.
+
+\emph{Upper bound for finite menus with $\alpha, \beta > 0$.} Compute a Bayes-optimal deterministic tree $T$ of depth $n$ for weights $(a_0, b_0)$ against the fixed endpoint laws, using only queries from $E$ (or stopping immediately when $V_0$ attains the minimum). We prove by induction on $n$ that the worst-case conditional losses $(L_-(T), L_+(T))$ over \emph{all} adversarial assignments $r_-, r_+$ are bounded coordinatewise by the nominal endpoint losses $(A(T), B(T))$ of $T$—in fact even if nature were allowed to choose fresh response probabilities in $I_w(q)$ after every history.
+
+For $n = 0$, the claim is immediate since leaves depend on no queries. For $n \ge 1$, if $a_0 = 0$ or $b_0 = 0$ or the tree stops immediately, a constant decision attains $V_0(a_0, b_0)$ with zero dependence on queries. Otherwise $a_0, b_0 > 0$ and the root asks an informative query $(\alpha, \beta) \in E$ with optimal continuation subtrees $T_0, T_1$ having nominal error pairs $(A_0, B_0)$ and $(A_1, B_1)$. Because $\alpha + \beta < 1$, the posterior odds of world $+$ on branch $0$ and branch $1$ satisfy
+\begin{equation}
+  l := \frac{b_0 \beta}{a_0(1-\alpha)} < \frac{b_0(1-\beta)}{a_0\alpha} =: h.
+\end{equation}
+Each continuation subtree was an available choice on the opposite branch, so optimality yields
+\begin{equation}
+  A_0 + l B_0 \le A_1 + l B_1 \qquad \text{and} \qquad A_1 + h B_1 \le A_0 + h B_0.
+\end{equation}
+Adding the two inequalities gives $(h - l)(B_1 - B_0) \le 0$, whence $B_1 \le B_0$; substituting back gives $A_0 \le A_1$. By the induction hypothesis, on branch $0$ and branch $1$ the actual worst-case losses satisfy $L_-(T_i) \le A_i$ and $L_+(T_i) \le B_i$. Under world $-$, any legal response probability $r \le \alpha$ places probability $r$ on the higher-error branch $A_1 \ge A_0$, so
+\begin{equation}
+  (1-r) L_-(T_0) + r L_-(T_1) \le (1-r) A_0 + r A_1 \le (1-\alpha) A_0 + \alpha A_1 = A(T).
+\end{equation}
+Under world $+$, any legal probability $1 - r' \ge 1 - \beta$ places probability $r' \le \beta$ on the higher-error branch $B_0 \ge B_1$, so
+\begin{equation}
+  r' L_+(T_0) + (1-r') L_+(T_1) \le r' B_0 + (1-r') B_1 \le \beta B_0 + (1-\beta) B_1 = B(T).
+\end{equation}
+This completes the induction. In particular, the same endpoint laws remain worst-case even when $T$ revisits the same query along different paths.
+
+When $E$ is closed under reflection, take a Bayes-optimal tree $T$ for weights $(1/2, 1/2)$ and form its reflection $T^{\mathrm{ref}}$ by replacing every query $(\alpha, \beta)$ with $(\beta, \alpha)$ and swapping bit labels and world estimates throughout. Mixing $T$ and $T^{\mathrm{ref}}$ with equal probability $1/2$ yields nominal loss $\frac{1}{2}(A(T) + B(T)) = s V_n(1/2, 1/2)$ in both worlds, matching the lower bound.
+
+\emph{Infinite menus and boundary pairs.} Replacing $\min$ by $\inf$ in~\eqref{eq:dp} preserves the lower bound verbatim. Each $V_n$ is an infimum of affine functions of $(a_0, b_0)$ with slopes in $[0,1]$, hence continuous. For any $\varepsilon > 0$, choose a finite depth-$n$ tree whose nominal endpoint value is within $\varepsilon$ of $s \inf V_n(1/2, 1/2)$ using finitely many queries from $\mathcal{Q}$ (perturbing any zero-error pair slightly inside $(0,1)^2$ if needed, or handling $\alpha = 0$ / $\beta = 0$ directly since a zero-probability branch imposes no constraint). Adjoin the reflections of these finitely many queries and \emph{reoptimize} the depth-$n$ tree on this finite submenu; applying the finite-menu theorem yields a randomized strategy whose worst-case risk in both worlds is at most $s V_n(1/2, 1/2) + \varepsilon$. Quantitatively, replacing each endpoint pair in an optimal tree by a menu pair within $\eta$ in $\ell_\infty$ norm changes equal-prior nominal error by at most $n\eta$ via coupling up to the first differing bit. This uses continuity of the nominal endpoint pairs, never continuity of nature's actual policies.
+\end{proof}
+
+\begin{remark}
+The cross-branch comparison between \emph{different} continuation subtrees $T_0$ and $T_1$ is essential. Ordering the outcomes of a single experiment by likelihood ratio does not by itself imply robustness when the next experiment changes depending on the first answer.
+\end{remark}
+
+\section{Intervention Diamond Reduction and Boundary Regimes}
+\label{sec:diamond}
+
+We now map the $16$ binary interventions of Section~\ref{sec:model} into the general framework of Theorem~\ref{thm:endpoint}.
+
+\begin{proposition}[Intervention diamond and boundary arcs]
+\label{prop:diamond}
+Let $0 < s \le 1/8$, $\delta \ge 0$, and $\zeta \in [0, 1/2)$.
+\begin{enumerate}[leftmargin=*,nosep]
+  \item For every rational mixture $q$ over the $16$ binary interventions, the pair of world advantages $(D_-(q), D_+(q))$ lies in the convex hull (the \emph{diamond}) of the four vertices $(1,1)$, $(-1,-1)$, $(-s, s)$, and $(s, -s)$.
+  \item All four vertices are realized by pure intervention profiles: pinning $(X,Y) \mapsto (1,0)$ gives $(1,1)$, pinning $(X,Y) \mapsto (0,0)$ gives $(-1,-1)$, keeping $X$ intact while pinning $Y \mapsto 0$ gives $(-s, s)$ (the \emph{balanced witness}), and keeping $X$ intact while pinning $Y \mapsto 1$ gives $(s, -s)$.
+  \item A query $q$ has disjoint feasible response intervals if and only if $D_-(q)$ and $D_+(q)$ have strictly opposite signs—oriented as $(-x, y)$ with $x, y > 0$—and $\delta/x + \delta/y < 1$. In that case, its nearest-endpoint error pair is
+  \begin{equation}
+    \alpha = \zeta + \frac{c\delta}{x}, \qquad \beta = \zeta + \frac{c\delta}{y},
+  \end{equation}
+  and radial projection onto the boundary edge $(1-s)x + (1+s)y = 2s$ (or its reflection) weakly decreases both $\alpha$ and $\beta$.
+  \item Consequently, for $0 < \delta < s/2$, every informative endpoint pair in the entire menu is Blackwell-dominated by a pair on the two reflected boundary arcs
+  \begin{equation}
+    x(t) = s - (1+s)t, \qquad y(t) = s + (1-s)t, \qquad
+    (\alpha(t), \beta(t)) = \left(\zeta + \frac{c\delta}{x(t)},\; \zeta + \frac{c\delta}{y(t)}\right)
+    \label{eq:arc}
+  \end{equation}
+  and $(\beta(t), \alpha(t))$ for $0 \le t \le t_0$, where $t_0 \in (0, s/(1+s))$ is the unique positive root of $\delta/x(t) + \delta/y(t) = 1$. Every rational $t \in [0, t_0) \cap \Q$ is realized by mixing the balanced witness with a constant pin at weight $t$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For any pure profile $f = (f_X, f_Y)$, let $g_f(x_0) \in [-1, 1]$ be the conditional expected parity advantage given $X_0 = x_0 \in \{0,1\}$. For any query $q$, define $\bar{g}_q(x_0) := \sum_f q(f) g_f(x_0) \in [-1,1]$. Then
+\begin{equation}
+  D_-(q) = \frac{1+s}{2}\bar{g}_q(0) + \frac{1-s}{2}\bar{g}_q(1), \qquad
+  D_+(q) = \frac{1-s}{2}\bar{g}_q(0) + \frac{1+s}{2}\bar{g}_q(1).
+\end{equation}
+As $(\bar{g}_q(0), \bar{g}_q(1))$ ranges over $[-1,1]^2$, this affine image is precisely the convex hull of $(1,1)$, $(-1,-1)$, $(-s,s)$, and $(s,-s)$. The four named pure profiles evaluate to $(\bar{g}(0), \bar{g}(1)) = (1,1)$, $(-1,-1)$, $(-1,1)$, and $(1,-1)$, realizing all four vertices.
+
+Under~\eqref{eq:regret}, if $D_-(q)$ and $D_+(q)$ share a sign or either vanishes, a deterministic optimal action is simultaneously zero-regret in both worlds, giving a common law. When they have opposite signs, orienting by $\mathbf{1}\{D_+(q) < D_-(q)\}$ (which depends only on $\bar{g}_q(1) < \bar{g}_q(0)$, independent of $s$) yields $(-x, y)$ with $x, y > 0$. By~\eqref{eq:regret}, the pre-noise error probabilities satisfy $w_- \le \min(1, \delta/x)$ and $w_+ \le \min(1, \delta/y)$, so the post-noise feasible intervals are $[\zeta, \min(1-\zeta, \zeta + c\delta/x)]$ and $[\max(\zeta, 1 - \zeta - c\delta/y), 1-\zeta]$. These intervals are disjoint if and only if $\delta/x + \delta/y < 1$. Because $(1-s)x + (1+s)y \le 2s$ and $(1+s)x + (1-s)y \le 2s$ on the diamond, scaling $(x,y)$ radially outward to the active boundary edge increases both coordinates and reduces both $\alpha$ and $\beta$, which corresponds to a noisier pair being a stochastic postprocessing (garbling) of the boundary pair. Finally, mixing the witness with weight $1-t$ and the constant pin $(1,0)$ (or $(0,0)$) with weight $t \in \Q \cap [0,1]$ yields advantages $(-x(t), y(t))$ (or $(-y(t), x(t))$). All steps are mechanized in \texttt{Causal.lean} (\texttt{diamond}, \texttt{ask\_gaps}, \texttt{common\_law}, \texttt{causal}, \texttt{causal\_edges}).
+\end{proof}
+
+\paragraph{Boundary and degenerate regimes.}
+Proposition~\ref{prop:diamond} immediately characterizes every parameter region outside the active regime:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{Zero queries or excessive regret/noise:} $R_0^* = s/2$. Since $x + y \le 2s$ on the diamond, the maximum of $xy/(x+y)$ is $s/2$, attained at the balanced witness $(s, s)$. Hence for $\delta \ge s/2$ (or $\zeta = 1/2$) every query admits a common law and $R_n^* = s/2$ for all $n$.
+  \item \emph{One query ($n = 1$):} By convexity of $1/x + 1/y$ on $x + y \le 2s$, the balanced witness uniquely minimizes $\alpha + \beta$, giving $R_1^* = s p$.
+  \item \emph{Zero regret ($\delta = 0$):} Every informative query has endpoint pair $(\zeta, \zeta)$, so $R_n^*$ equals $s$ times the majority-vote error of $n$ independent $\mathrm{Bernoulli}(\zeta)$ flips (breaking ties by $1/2$), including exact recovery $R_1^* = 0$ when $\zeta = 0$.
+  \item \emph{Garbling boundary ($\gamma \le s$):} An ordered pair $(\alpha, \beta)$ with $\alpha \ge \beta$ is a Blackwell garbling of $(p, p)$ if and only if $p\alpha + (1-p)\beta \ge p$. Along the arc~\eqref{eq:arc}, $t \mapsto p\alpha(t) + (1-p)\beta(t)$ is convex with right derivative $d(s - \gamma)/s$ at $t = 0$. Therefore, whenever $\gamma \le s$, every query in the diamond is a garbling of the balanced witness, and repeating the witness with majority decoding is optimal for every finite budget $n$.
+\end{itemize}
+
+\paragraph{Quantitative rational rounding.}
+On both arcs~\eqref{eq:arc}, $x(t), y(t) \ge \delta$ on $[0, t_0]$, so $|\alpha'(t)|, |\beta'(t)| \le c(1+s)/\delta$. Rounding any optimal tilt onto a rational mesh of step $1/m$ and reoptimizing on the finite menu yields a rational strategy within $s n c(1+s)/(m\delta)$ of $R_n^*$.
+
+\section{Exact Two-Call Adaptive Minimax Risk}
+\label{sec:adaptive}
+
+We now solve the two-call minimax problem completely in the active regime.
+
+\begin{maintheorem}[Exact two-call adaptive minimax risk]
+\label{thm:adaptive}
+In the active regime $0 < s \le 1/8$, $0 < \delta < s/2$, $0 \le \zeta < 1/2$, and $\gamma > s$, the exact two-call adaptive minimax risk over rational mixtures of the $16$ binary interventions with graph-and-parameter loss is
+\begin{equation}
+  \frac{R_2^*}{s} = p - \frac{d}{2}\Bigl(1 - s\gamma - \sqrt{(1 - s^2)(1 - \gamma^2)}\Bigr).
+  \label{eq:adaptive-exact}
+\end{equation}
+In the closed experiment menu, the balanced witness is uniquely optimal as the first query, followed on answer $b \in \{0,1\}$ by the tilt matching $b$ at optimal ratio $y/x = \sqrt{(1+\gamma)(1-s)/((1-\gamma)(1+s))}$, and reporting the second oriented bit. Rational mixtures approaching this tilt attain~\eqref{eq:adaptive-exact} as an infimum, with no continuity assumption on the agent's policy across queries.
+\end{maintheorem}
+
+We present two complementary proofs of the core optimization: the direct hyperbolic-trigonometric derivation (which also establishes strict uniqueness of the witness as first query) and the derivative-free secant argument mechanized in Lean (\texttt{Recovery.lean}).
+
+\begin{proof}
+\emph{Step 1: Reduction of leaf estimates.}
+By \texttt{CausalRisk.exact\_relaxation}, any abstract leaf with normalized losses $(m, p_+) \in \R_{\ge 0}^2$ satisfying $m + p_+ \ge 1$ is weakly dominated in both worlds by projecting onto the legal estimate with graph $X \to Y$, exact child table $(1/4, 3/4)$, and root probability $(1-s)/2 + s\min(1, m)$. Thus the causal loss problem reduces with exact equality to the normalized leaf game of Theorem~\ref{thm:endpoint}.
+
+\emph{Step 2: Optimal second query given posterior bias.}
+Suppose the first observation leaves posterior weights $(1-z)/2$ and $(1+z)/2$ with bias $z \in [0, 1)$, oriented so that world $+$ is more probable. Ignoring the second query costs $(1-z)/2$. Ignoring cannot beat the best follow-the-second-bit rule: if the first query had errors $(\alpha, \beta)$ and yielded bit $1$, the unnormalized weights are $(\alpha, 1-\beta)$, and following a second query with reflected errors $(\beta, \alpha)$ costs $\alpha\beta + (1-\beta)\alpha = \alpha$, matching ignoring.
+
+For the follow rule, assign the smaller error $\beta(t)$ to the more likely world $+$. On the arc~\eqref{eq:arc}, minimizing $\frac{1-z}{2}\alpha(t) + \frac{1+z}{2}\beta(t)$ is equivalent to minimizing $(1-z)/x + (1+z)/y$ subject to $(1-s)x + (1+s)y = 2s$ and $0 < x \le s \le y$. By strict convexity (or Cauchy--Schwarz), the unique minimizer is the witness $(s, s)$ when $z \le s$, and otherwise satisfies
+\begin{equation}
+  \frac{y}{x} = \sqrt{\frac{(1+z)(1-s)}{(1-z)(1+s)}} > 1.
+  \label{eq:opt-ratio}
+\end{equation}
+Since this unconstrained minimizer beats the witness, its cost is strictly less than ignoring, forcing $\alpha + \beta < 1$ automatically (so it lies strictly inside the informative arc $[0, t_0)$). Substituting~\eqref{eq:opt-ratio} yields optimal conditional error $p - \frac{d}{2} f(z)$, where
+\begin{equation}
+  f(z) :=
+  \begin{cases}
+    0 & \text{if } z \le s, \\
+    1 - s z - \sqrt{(1-s^2)(1-z^2)} & \text{if } z > s.
+  \end{cases}
+\end{equation}
+
+\emph{Step 3: Optimality of the balanced witness on the first query.}
+By reflection, consider any first query $(\alpha, \beta)$ on the arc~\eqref{eq:arc}. Set $m := \alpha - \beta \ge 0$ and $D := 1 - \alpha - \beta > 0$; $m$ increases strictly with $t$. Under equal priors $(1/2, 1/2)$, the two answers occur with average probabilities $(1-m)/2$ and $(1+m)/2$, inducing posterior biases $z_+ := D/(1-m) \ge z_- := D/(1+m)$. Minimizing the two-call value is equivalent to maximizing the weighted second-stage gain
+\begin{equation}
+  F(m) := (1-m)\,f(z_+) + (1+m)\,f(z_-).
+\end{equation}
+Put $\sigma := \atanh(s)$, $r_\pm := \atanh(z_\pm)$, and $\kappa := \sqrt{1 - s^2}$. Differentiating~\eqref{eq:arc} in $t$ gives
+\begin{equation}
+  \frac{\alpha'(t)}{-\beta'(t)} = \frac{1+s}{1-s}\left(\frac{\alpha - \zeta}{\beta - \zeta}\right)^2,
+\end{equation}
+and therefore
+\begin{equation}
+  -\frac{\mathrm{d}D}{\mathrm{d}m} = \tanh\!\left(\sigma + \ln\frac{\alpha - \zeta}{\beta - \zeta}\right) =: T, \qquad
+  r_+ - r_- = \frac{1}{2}\ln\frac{\alpha(1-\alpha)}{\beta(1-\beta)}.
+\end{equation}
+Where $r_+ > \sigma$, set $u := r_+$ and $v := \max(r_-, \sigma)$. Since the partial derivatives of $w f(D/w)$ with respect to $w$ and $D$ on the active region are $1 - \kappa \cosh r$ and $\kappa(\sinh r - \sinh\sigma)$ (with $r = \atanh(D/w)$), both vanishing continuously at the join $r = \sigma$, we obtain
+\begin{equation}
+  \frac{F'(m)}{\kappa} = \cosh u - \cosh v - T(\sinh u + \sinh v - 2\sinh\sigma).
+\end{equation}
+Setting $h_0 := (u - v)/2 \ge 0$ and $j_0 := (u + v)/2 \ge \sigma + h_0$, standard hyperbolic identities give
+\begin{equation}
+  \frac{\cosh u - \cosh v}{\sinh u + \sinh v - 2\sinh\sigma}
+  = \frac{\sinh j_0 \sinh h_0}{\sinh j_0 \cosh h_0 - \sinh\sigma}
+  \le \tanh(\sigma + h_0),
+\end{equation}
+because the middle expression is decreasing in $j_0 \ge \sigma + h_0$ for $h_0 > 0$ (and vanishes at $h_0 = 0$). For every positive tilt $t > 0$, $\alpha > \beta$ implies $\frac{1-\alpha}{1-\beta} < 1 < \frac{\alpha}{\beta}$, hence
+\begin{equation}
+  h_0 \le \frac{r_+ - r_-}{2} = \frac{1}{4}\ln\frac{\alpha(1-\alpha)}{\beta(1-\beta)}
+  < \ln\frac{\alpha}{\beta} \le \ln\frac{\alpha - \zeta}{\beta - \zeta}.
+\end{equation}
+Therefore $\tanh(\sigma + h_0) < T$ and $F'(m) < 0$ everywhere the upper branch is active (while $F = 0$ elsewhere). Hence $F(m)$ attains its strict global maximum at $m = 0$ (the balanced witness), where $z_+ = z_- = \gamma > s$ and $F(0) = 2f(\gamma) > 0$. Substituting $R_2^*/s = p - \frac{d}{4} F(0)$ gives~\eqref{eq:adaptive-exact}.
+
+\emph{Derivative-free secant proof (formalized in Lean).}
+Introduce the dimensionless arc coordinate $u := k y / x \ge k$ and $h := d(1-s)/2 > 0$, so that $\alpha(u) = p + h k (u - k)$ and $\beta(u) = p - h(1 - k/u)$. In these coordinates, the secant inequality from the witness (\texttt{Recovery.secant}) states
+\begin{equation}
+  k^2\,\alpha(u)\,(p - \beta(u)) \le \beta(u)\,(\alpha(u) - p) \qquad (u \ge k),
+\end{equation}
+which follows algebraically from $u\beta(u) - k\alpha(u) = (u-k)(p - (1+k^2)h) \ge 0$ (since $p - (1+k^2)h = \zeta \ge 0$). Combining this with the elementary inequality on optimal continuation ratios $v_\pm := \max(k, \sqrt{(1-a)/b})$ yields directly (\texttt{Recovery.first}) that the witness dominates every arc point as first query without differentiation. Density of rational weights $t \in \Q \cap [0, t_0)$ (\texttt{Recovery.Regime.rich}, \texttt{Causal.causal\_edges}) achieves the matching upper bound as an infimum, completing the proof (\texttt{CausalRisk.exact\_adaptive}).
+\end{proof}
+
+\section{Exact Two-Call Nonadaptive Minimax Risk and the Price of Committing Early}
+\label{sec:fixed}
+
+We now determine the exact minimax risk when the evaluator must select both queries before observing either answer—allowing arbitrary private randomization over pairs of queries and arbitrary measurable randomized leaf decoders.
+
+\begin{maintheorem}[Exact two-call nonadaptive minimax risk]
+\label{thm:fixed}
+In the active regime $0 < s \le 1/8$, $0 < \delta < s/2$, $0 \le \zeta < 1/2$, and $\gamma > s$, define $a, b, H$ by~\eqref{eq:quartic-params}. The quartic polynomial
+\begin{equation}
+  Q(u) := u^4 + a u^3 - (1 - b) H u + H^2
+  \label{eq:quartic}
+\end{equation}
+has a unique real root $u^* > B d = \frac{1+s}{2}d$. The exact two-call nonadaptive minimax risk over all randomized pairs of rational intervention mixtures (including arbitrary measurable private randomization) is
+\begin{equation}
+  \frac{R_2^{\mathrm{na}}}{s}
+  = \frac{(a + u^*)^2 + 2\bigl(b + H/u^*\bigr) - \bigl(b + H/u^*\bigr)^2}{2}.
+  \label{eq:fixed-exact}
+\end{equation}
+It is approached arbitrarily closely by tossing a fair coin before querying, repeating a single tilted rational mixture with AND on heads, and repeating its reflection with OR on tails.
+\end{maintheorem}
+
+\begin{proof}
+We follow the algebraic reduction in \texttt{FixedList.lean}, \texttt{SharpList.lean}, and \texttt{SharpRisk.lean}.
+
+\emph{Step 1: Reduction of all decoders to AND on two arc points.}
+Fix a pair of experiments $(q_1, q_2)$ with endpoint error pairs $(\alpha_1, \beta_1)$ and $(\alpha_2, \beta_2)$ satisfying $\alpha_i + \beta_i \le 1$ and $\alpha_i + \beta_i \ge 2p$. Against the endpoint adversary, concordant outcomes $(0,0)$ and $(1,1)$ strictly favor $-$ and $+$, respectively, by likelihood ratios. Across the four choices on the two discordant cells $(0,1)$ and $(1,0)$, any leaf decoder—including arbitrary metric estimates via the triangle inequality (\texttt{FixedList.ArcBound.lower})—has twice-average risk at least the minimum of $2\alpha_1 + 2\beta_1$ (follow bit~1), $2\alpha_2 + 2\beta_2$ (follow bit~2), $\mathrm{both}(\alpha_1, \beta_1, \alpha_2, \beta_2)$ (AND), and $\mathrm{both}(\beta_1, \alpha_1, \beta_2, \alpha_2)$ (OR), where
+\begin{equation}
+  \mathrm{both}(\alpha_1, \beta_1, \alpha_2, \beta_2) := \alpha_1 \alpha_2 + \beta_1 + \beta_2 - \beta_1 \beta_2.
+\end{equation}
+Single-bit rules cost at least $2p$, whereas AND on an informative tilt will beat $2p$ below. For AND, the coefficient of $\beta_1$ is $1 - \beta_2 \ge \alpha_2$, so moving each query to the ordered boundary arc with $\beta_i \le \alpha_i$ decreases the objective (\texttt{FixedList.ArcBound.and}).
+
+\emph{Step 2: Geometric-mean reduction to repeating one tilt.}
+In the dimensionless arc parameter $r \ge k$ with $C := hk = \sqrt{H}$, write $\alpha(r) = a + Cr$ and $\beta(r) = b + C/r$ (matching $u = Cr$ in~\eqref{eq:quartic} since $C^2 = H$ and $Ck = Bd$). For any $r_1, r_2 \ge k$ with geometric mean $\bar{r} = \sqrt{r_1 r_2} \ge k$, expanding the difference of $\mathrm{both}$ at fixed product $r_1 r_2 = \bar{r}^2$ gives the exact factorization (\texttt{SharpList.geom})
+\begin{equation}
+  \mathrm{both}\bigl(\alpha(r_1), \beta(r_1), \alpha(r_2), \beta(r_2)\bigr) - D(\bar{r})
+  = C\,(r_1 + r_2 - 2\bar{r})\!\left(a + \frac{1-b}{r_1 r_2}\right) \ge 0,
+\end{equation}
+where $D(r) := \mathrm{both}(\alpha(r), \beta(r), \alpha(r), \beta(r)) = \alpha(r)^2 + 2\beta(r) - \beta(r)^2$. Hence every fixed pair is dominated by repeating a single tilt $\bar{r}$.
+
+\emph{Step 3: Exact stationarity and derivative-free global optimality.}
+Consider $g(r) := r^2 \alpha(r) + \beta(r)$ on $[k, r_{\mathrm{opt}}]$, where $r_{\mathrm{opt}} := \sqrt{(1-p)/p} > k$ is the adaptive optimal second coordinate. At $r = k$, $g(k) = (k^2+1)p < 1$ because $\gamma > s$. At $r = r_{\mathrm{opt}}$, $r_{\mathrm{opt}}^2 \alpha(r_{\mathrm{opt}}) + \beta(r_{\mathrm{opt}}) \ge r_{\mathrm{opt}}^2 p + p = 1$ since $\alpha(r_{\mathrm{opt}}) \ge p$ and $\alpha(r_{\mathrm{opt}}) + \beta(r_{\mathrm{opt}}) \ge 2p$. By continuity (\texttt{SharpList.stationary\_exists}), there exists $r^* \in (k, r_{\mathrm{opt}}]$ with $g(r^*) = 1$, which automatically implies $\alpha(r^*) + \beta(r^*) < 1$ because $r^* > 1$.
+
+For any $t \ge k$, direct algebraic expansion using $\beta(r^*) = 1 - (r^*)^2\alpha(r^*)$ yields the sum-of-squares identity (\texttt{SharpList.Stationary.strict}):
+\begin{equation}
+  D(t) - D(r^*)
+  = \frac{2C\,\alpha(r^*)\,(t - r^*)^2}{t}
+    + \left(\frac{C(t - r^*)}{t r^*}\right)^2\bigl((t r^*)^2 - 1\bigr).
+  \label{eq:sos-quartic}
+\end{equation}
+Since $t, r^* \ge k \ge 1$ and $C, \alpha(r^*) > 0$, the first term is strictly positive for $t \ne r^*$ and the second is nonnegative. This proves both strict global optimality and uniqueness of $r^*$ without differentiation. Changing variables to $u = C r$ converts $r^2 \alpha(r) + \beta(r) = 1$ into $C^{-3} r^{-1} Q(u) = 0$, establishing uniqueness of $u^* = C r^* > Bd$ (\texttt{SharpRisk.unique\_root}) and the lower bound~\eqref{eq:fixed-exact}.
+
+\emph{Step 4: Arbitrary private randomization and matching upper bound.}
+Because the pointwise lower bound $D(r^*)$ holds for every deterministic fixed-list tree against the same single endpoint adversary, integrating over any probability space $(\Omega, \mu)$ of private seeds (including randomized decoders) preserves the lower bound (\texttt{SharpList.Stationary.seed\_lower}). For the upper bound, for any rational tilt $t \in \Q \cap [0, t_0)$ with $(\alpha, \beta)$ on the arc, tossing a fair coin to either repeat the tilt with AND or repeat its reflection with OR is monotone in each error probability, so its worst-case risk in both worlds equals $\frac{1}{2}\mathrm{both}(\alpha, \beta, \alpha, \beta)$ (\texttt{SharpList.repeat\_upper}). Approaching $r^*$ along rational mixtures achieves~\eqref{eq:fixed-exact} as an infimum (\texttt{SharpRisk.exact\_fixed}).
+\end{proof}
+
+\begin{maintheorem}[Uniform strict price of committing early]
+\label{thm:gap}
+At every parameter triple in the active regime ($0 < s \le 1/8$, $0 < \delta < s/2$, $0 \le \zeta < 1/2$, $\gamma > s$), the nonadaptive minimax risk strictly exceeds the adaptive minimax risk with an explicit uniform margin:
+\begin{equation}
+  \frac{R_2^{\mathrm{na}}}{s} \ge \frac{R_2^*}{s} + \frac{k^2 - 1}{2}\left(p - \frac{R_2^*}{s}\right)^2 > \frac{R_2^*}{s}.
+  \label{eq:uniform-gap}
+\end{equation}
+\end{maintheorem}
+
+\begin{proof}
+Write $V := R_2^*/s < p$, $\Delta := p - V > 0$, and $m_0 := (k^2 - 1)\Delta^2 > 0$. By \texttt{FixedList.margin\_arc}, interpolating the witness-tilt slope inequality $k^2(p - \beta(u)) \le \alpha(u) - p$ with the second-stage optimality bound $p\alpha(u) + (1-p)\beta(u) \ge V$ yields $\mathrm{both}(\alpha(u), \beta(u), \alpha(v), \beta(v)) \ge 2V + m_0$ for all $u, v \ge k$. Applying Step~1 of Theorem~\ref{thm:fixed} gives $R_2^{\mathrm{na}}/s \ge V + m_0/2$, which is strictly greater than $V$ since $k^2 - 1 = 2s/(1-s) > 0$ and $\Delta > 0$ (\texttt{CausalRisk.price}).
+\end{proof}
+
+\section{Benchmark Evaluation and Exact Finite Enumeration}
+\label{sec:benchmark}
+
+We specialize Theorems~\ref{thm:adaptive}--\ref{thm:gap} to Haslam's concrete benchmark triple and cross-check against an exhaustive rational enumeration.
+
+\begin{corollary}[Haslam's benchmark triple]
+\label{cor:haslam}
+At $s = 1/8$, $\delta = 1/32$, and $\zeta = 0$ (where $d = p = 1/4$ and $\gamma = 1/2 > 1/8$):
+\begin{enumerate}[leftmargin=*,nosep]
+  \item The exact adaptive two-call normalized minimax risk is
+  \begin{equation}
+    \frac{R_2^*}{s} = \frac{17 + 3\sqrt{21}}{128} \approx 0.240216617850528,
+  \end{equation}
+  approached by asking the balanced witness first and then tilting with $t_{\mathrm{adapt}}^* = \frac{\sqrt{7/3}-1}{7 + 9\sqrt{7/3}} \approx 0.0254256878$.
+  \item The unique quartic root above $Bd = 9/64 = 0.140625$ lies in $(0.19782420866485323,\allowbreak 0.19782420866485324)$, and the exact randomized nonadaptive normalized minimax risk satisfies (\texttt{SharpRisk.haslam\_fixed})
+  \begin{equation}
+    0.241716963867421 < \frac{R_2^{\mathrm{na}}}{s} < 0.241716963867422.
+  \end{equation}
+  The normalized price of committing early is $(R_2^{\mathrm{na}} - R_2^*)/s \approx 0.00150034602$.
+  \item The explicit rational mixture with constant-pin weight $t = 0.02068842$ (tossing a fair coin between repeating this tilt with AND and repeating its reflection with OR) achieves a rigorous worst-case normalized risk of $0.2417169638674216\ldots$, within $4.58 \times 10^{-16}$ of the infimum (\texttt{SharpRisk.haslam\_policy} proves $< R_2^{\mathrm{na}}/s + 10^{-15}$).
+  \item Repeating the balanced witness gives normalized risk $p = 0.25000000$.
+\end{enumerate}
+\end{corollary}
+
+\paragraph{Exhaustive finite rational check.}
+As an independent finite-combinatorial check (\texttt{verify\_numbers.py}), restrict the menu at the triple $(s, \delta, \zeta) = (1/8, 1/32, 0)$ to the seven rational experiments generated by $t \in \{0, 1/41, 1/33, 1/20\}$ in both tilt orientations. All endpoint probabilities share exact common denominator $190{,}080$. Enumerating all $7^3 \cdot 2^4 = 5{,}488$ deterministic two-call trees (including all $16$ leaf decoders) across all $2^7 = 128$ endpoint assignments per world—fixing each query's chosen endpoint across revisits, for $1{,}404{,}928$ tree--world--assignment evaluations in total—yields an exact minimum average worst-world normalized risk of
+\begin{equation}
+  \frac{123}{512} = 0.240234375 \quad (\text{adaptive})
+  \qquad \text{vs.} \qquad
+  \frac{71{,}381}{294{,}912} \approx 0.242041694 \quad (\text{fixed second query}),
+\end{equation}
+both unchanged when restricted to the single nearest-endpoint assignment alone. Table~\ref{tab:grid} summarizes values across five active triples verified by \texttt{verify\_numbers.py}.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Exact normalized two-call risks across active parameter triples ($0 < s \le 1/8$, $0 < \delta < s/2$, $\gamma > s$).}
+\label{tab:grid}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$(s, \delta, \zeta)$ & $p$ & $\gamma$ & $R_2^*/s$ (adapt.) & $R_2^{\mathrm{na}}/s$ (fixed) & Gap $(R_2^{\mathrm{na}}-R_2^*)/s$ & Witness $p$ \\
+\midrule
+$(1/8,\, 1/32,\, 0)$    & $0.25000$ & $0.50000$ & $0.24021662$ & $0.24171696$ & $0.00150035$ & $0.25000000$ \\
+$(1/8,\, 1/64,\, 0)$    & $0.12500$ & $0.75000$ & $0.11160146$ & $0.11284162$ & $0.00124016$ & $0.12500000$ \\
+$(1/8,\, 1/32,\, 1/10)$ & $0.30000$ & $0.40000$ & $0.29471190$ & $0.29537025$ & $0.00065836$ & $0.30000000$ \\
+$(1/16,\, 1/64,\, 1/20)$& $0.27500$ & $0.45000$ & $0.26020892$ & $0.26105147$ & $0.00084255$ & $0.27500000$ \\
+$(1/10,\, 1/40,\, 1/8)$ & $0.31250$ & $0.37500$ & $0.30770521$ & $0.30812423$ & $0.00041902$ & $0.31250000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Long Budgets: Asymptotic Chernoff Exponent}
+\label{sec:asymptotic}
+
+While adaptation strictly improves minimax risk at finite budgets throughout the active regime, it cannot improve the exponential error rate as the query budget $n$ grows.
+
+\begin{maintheorem}[Asymptotic Chernoff exponent]
+\label{thm:chernoff}
+For every informative parameter triple ($0 < s \le 1/8$, $0 \le \delta < s/2$, $0 \le \zeta < 1/2$, so $p \in (0, 1/2)$),
+\begin{equation}
+  \lim_{n \to \infty} -\frac{1}{n}\ln\frac{R_n^*}{s}
+  = -\ln\!\bigl(2\sqrt{p(1-p)}\bigr)
+  = -\frac{1}{2}\ln(1 - \gamma^2).
+  \label{eq:chernoff}
+\end{equation}
+In particular, repeating the balanced witness with majority decoding attains the optimal exponential rate without adaptation.
+\end{maintheorem}
+
+\begin{proof}
+Write $C^* := -\frac{1}{2}\ln(1-\gamma^2) = -\ln(2\sqrt{p(1-p)})$. Repeating the balanced witness $n$ times with majority decoding incurs worst-case normalized risk at most $\exp(-n C^*)$ by the binomial Chernoff bound, establishing $\liminf_{n\to\infty} -\frac{1}{n}\ln(R_n^*/s) \ge C^*$. When $\delta = 0$, every informative experiment has identical endpoint errors $(\zeta, \zeta)$ and the result is classical~\cite{Chernoff1952}. Assume therefore that $\delta > 0$.
+
+\emph{Step 1: The balanced witness maximizes Chernoff information along the arc.}
+For an ordered informative pair $(\alpha, \beta)$ on the arc~\eqref{eq:arc}, put $A_0 := \alpha$ and $B_0 := 1 - \beta$, so $0 < A_0 < B_0 < 1$ and $A_0 + B_0 \ge 1$. Let $L(v) := \ln(v/(1-v))$ be the log-odds map. Define $r \in (A_0, B_0)$ by equal Bernoulli Kullback--Leibler divergences:
+\begin{equation}
+  C(t) := \KL(r \,\|\, A_0) = \KL(r \,\|\, B_0).
+\end{equation}
+Subtracting the two divergences yields $r = \frac{1}{L(B_0) - L(A_0)}\int_{L(A_0)}^{L(B_0)} \frac{\mathrm{e}^x}{1+\mathrm{e}^x}\,\mathrm{d}x$, so $A_0 < r < B_0$ and $r \ge 1/2$ because $A_0 + B_0 \ge 1$ implies $L(A_0) + L(B_0) \ge 0$. Set $U := L(r) - L(A_0) > 0$, $W := L(B_0) - L(r) > 0$, and $q_0 := W/(U+W)$. Differentiating $v \mapsto q_0 \KL(v \,\|\, A_0) + (1-q_0) \KL(v \,\|\, B_0)$ at $v = r$ confirms that $C(t)$ is the Chernoff information of the channel $(\alpha, 1-\beta)$:
+\begin{equation}
+  C(t) = \min_{v \in [0,1]}\bigl[q_0 \KL(v \,\|\, A_0) + (1-q_0) \KL(v \,\|\, B_0)\bigr].
+\end{equation}
+Differentiating $C(t)$ along the arc, the $r$-derivative vanishes by stationarity and the $q_0$-derivative vanishes by equality of the two divergences. Using $v - w = 2\sqrt{v(1-v)w(1-w)}\sinh\bigl((L(v)-L(w))/2\bigr)$, we find that $C'(t) \le 0$ if and only if
+\begin{equation}
+  \frac{A_0'}{B_0'} \ge \frac{U}{W}\cdot\frac{B_0 - r}{r - A_0}\cdot\frac{A_0(1-A_0)}{B_0(1-B_0)}
+  = \frac{\sinh(W/2)/(W/2)}{\sinh(U/2)/(U/2)}\sqrt{\frac{A_0(1-A_0)}{B_0(1-B_0)}}.
+  \label{eq:chernoff-deriv}
+\end{equation}
+We bound the right-hand side of~\eqref{eq:chernoff-deriv} by $A_0/\beta$:
+\begin{itemize}[leftmargin=*,nosep]
+  \item If $W \le U$, the ratio of $\sinh(x)/x$ factors is at most $1$. Since $A_0 = \alpha \ge \beta = 1 - B_0$ and $1 - A_0 \le B_0$, we have $\sqrt{\frac{A_0(1-A_0)}{B_0(1-B_0)}} \le \sqrt{\frac{A_0 B_0}{B_0 \beta}} \cdot \sqrt{\frac{A_0}{\beta}} = \frac{A_0}{\beta}$ (more directly, $(1-A_0)/B_0 \le 1 \le A_0/\beta$).
+  \item If $W > U$, write $\frac{\sinh(W/2)/(W/2)}{\sinh(U/2)/(U/2)} = \mathrm{e}^{(W-U)/2}\frac{(1-\mathrm{e}^{-W})/W}{(1-\mathrm{e}^{-U})/U} \le \mathrm{e}^{(W-U)/2}$ because $x \mapsto (1-\mathrm{e}^{-x})/x$ is decreasing on $(0,\infty)$. Since $L(r) \ge 0$, $W - U = L(B_0) + L(A_0) - 2L(r) \le L(B_0) + L(A_0)$, so
+  \begin{equation}
+    \mathrm{e}^{(W-U)/2}\sqrt{\frac{A_0(1-A_0)}{B_0(1-B_0)}}
+    \le \sqrt{\frac{A_0 B_0}{(1-A_0)(1-B_0)}}\sqrt{\frac{A_0(1-A_0)}{B_0(1-B_0)}}
+    = \frac{A_0}{1-B_0} = \frac{A_0}{\beta}.
+  \end{equation}
+\end{itemize}
+Meanwhile, along the arc~\eqref{eq:arc},
+\begin{equation}
+  \frac{A_0'}{B_0'} = \frac{\alpha'(t)}{-\beta'(t)}
+  = \frac{1+s}{1-s}\left(\frac{\alpha - \zeta}{\beta - \zeta}\right)^2
+  > \frac{\alpha}{\beta} = \frac{A_0}{\beta}
+\end{equation}
+for all $t \in [0, t_0)$ because $\alpha \ge \beta > \zeta \ge 0$ and $(1+s)/(1-s) > 1$. Thus $C'(t) < 0$ everywhere on $[0, t_0)$, proving that $C(t)$ is uniquely maximized at the witness $t = 0$, where $r = 1/2$ and $C(0) = C^*$.
+
+\emph{Step 2: Adaptive converse over the continuum of tilts.}
+Fix any randomized adaptive $n$-query strategy and test it against the fixed endpoint laws of Theorem~\ref{thm:endpoint}. Define an auxiliary probability measure $Q$ on transcripts that keeps the strategy's private seed and adaptive query selections intact, and draws each next bit with the equal-divergence mean $r(q)$ for informative queries (and the common probability $r_0(q)$ for uninformative queries). Write $P_-, P_+$ for the transcript laws under the two endpoint adversaries. For each $w \in \{-, +\}$, the $j$-th log-likelihood-ratio increment $Z_{w,j} := \ln\frac{\mathrm{d}Q_j}{\mathrm{d}P_{w,j}}$ has conditional expectation under $Q$ equal to $C(q_j) \le C^*$ (or $0$ on uninformative queries). Moreover, every informative experiment on the diamond has both endpoint error probabilities bounded below by $\zeta + c\delta/(2s) > 0$, so $|Z_{w,j}|$ is uniformly bounded by a constant $M_0$ depending only on $(s, \delta, \zeta)$.
+
+By Chebyshev's inequality applied to the martingale $\sum_{j=1}^n (Z_{w,j} - \E_Q[Z_{w,j} \mid \mathcal{F}_{j-1}])$, the event
+\begin{equation}
+  \mathcal{E}_n := \left\{\ln\frac{\mathrm{d}Q}{\mathrm{d}P_-} \le n C^* + n^{2/3} \;\text{ and }\; \ln\frac{\mathrm{d}Q}{\mathrm{d}P_+} \le n C^* + n^{2/3}\right\}
+\end{equation}
+satisfies $Q(\mathcal{E}_n) \ge 1 - 2 M_0^2 n^{-1/3} = 1 - o(1)$. On $\mathcal{E}_n$, both $\mathrm{d}P_-/\mathrm{d}Q$ and $\mathrm{d}P_+/\mathrm{d}Q$ are at least $\exp(-n C^* - n^{2/3})$. Integrating the triangle inequality $\ell(e,-) + \ell(e,+) \ge s$ over $\mathcal{E}_n$ yields
+\begin{equation}
+  \frac{1}{2}\E_{P_-}[\ell] + \frac{1}{2}\E_{P_+}[\ell]
+  \ge \frac{s}{2}\,Q(\mathcal{E}_n)\,\exp(-n C^* - n^{2/3}),
+\end{equation}
+uniformly over all adaptive strategies. Taking $-\frac{1}{n}\ln(\cdot/s)$ as $n \to \infty$ gives $\limsup_{n\to\infty} -\frac{1}{n}\ln(R_n^*/s) \le C^*$.
+\end{proof}
+
+\section{Scope, Assumptions, and Open Directions}
+\label{sec:scope}
+
+The theorems proved here are sharp under their stated observation contract, and several boundaries deserve explicit statement:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{Known pair of candidate models and known utility.} The evaluator knows the parity utility $X \oplus Y$, the shared child table $(1/4, 3/4)$, and the two candidate root probabilities $(1 \pm s)/2$. The broader MAIS-O35 problem~\cite{MAISO35} asks for recovery over a continuum of unknown causal models; singleton, two-point, and interval localization obey different budget laws (compare noisy binary search~\cite{KarpKleinberg2007}).
+  \item \emph{Precommitted per-query policies with fresh draws.} The agent commits to one action distribution per query in advance, and repeating a query produces a fresh draw corrupted by independent bit flips $\zeta$. An agent that conditions its response on the evaluator's past queries or maintains internal memory across rounds breaks the fresh-draw assumption and changes the game.
+  \item \emph{Exactness vs.\ magnitude.} At Haslam's triple $(1/8, 1/32, 0)$, the absolute two-call adaptive gain is small ($0.00150035\,s$). The structural contribution is the exact characterization of the entire finite-budget game, the proof that a single fixed endpoint adversary controls arbitrary adaptive trees, and the sharp boundary separating finite-budget adaptive gains from asymptotic non-adaptivity.
+  \item \emph{Higher finite budgets ($n \ge 3$).} For algebraic inputs, equations~\eqref{eq:dp}--\eqref{eq:arc} give a finite real-algebraic specification of $R_n^*$ for every fixed $n$. Characterizing whether the balanced witness remains optimal on the first query for all $n \ge 3$, and determining the exact nonadaptive risk $R_n^{\mathrm{na}}$ for $n \ge 3$, remain open.
+\end{itemize}
+
+\begin{thebibliography}{14}
+
+\bibitem{Blackwell1953}
+D.~Blackwell.
+\newblock Equivalent comparisons of experiments.
+\newblock \emph{The Annals of Mathematical Statistics}, 24(2):265--272, 1953.
+
+\bibitem{Chernoff1952}
+H.~Chernoff.
+\newblock A measure of asymptotic efficiency for tests of a hypothesis based on the sum of observations.
+\newblock \emph{The Annals of Mathematical Statistics}, 23(4):493--507, 1952.
+
+\bibitem{Chernoff1959}
+H.~Chernoff.
+\newblock Sequential design of experiments.
+\newblock \emph{The Annals of Mathematical Statistics}, 30(3):755--770, 1959.
+
+\bibitem{Fauss2021}
+M.~Fau{\ss}, A.~M. Zoubir, and H.~V. Poor.
+\newblock Minimax robust detection: Classic results and recent advances.
+\newblock \emph{IEEE Transactions on Signal Processing}, 69:2252--2283, 2021.
+\newblock arXiv:2105.09836.
+
+\bibitem{Haslam51}
+B.~Haslam.
+\newblock Two-world causal identification analysis and December~3 update.
+\newblock \emph{Math for AI Safety (MAIS) Issue~\#51}, \url{https://github.com/Math-for-AI-Safety/MAIS/issues/51}.
+
+\bibitem{Hayashi2009}
+M.~Hayashi.
+\newblock Discrimination of two channels by adaptive methods and its application to quantum system.
+\newblock \emph{IEEE Transactions on Information Theory}, 55(8):3807--3820, 2009.
+\newblock arXiv:0804.0686.
+
+\bibitem{Huber1965}
+P.~J. Huber.
+\newblock A robust version of the probability ratio test.
+\newblock \emph{The Annals of Mathematical Statistics}, 36(6):1753--1758, 1965.
+
+\bibitem{HuberStrassen1973}
+P.~J. Huber and V.~Strassen.
+\newblock Minimax tests and the {N}eyman--{P}earson lemma for capacities.
+\newblock \emph{The Annals of Statistics}, 1(2):251--263, 1973.
+
+\bibitem{KarpKleinberg2007}
+R.~M. Karp and R.~Kleinberg.
+\newblock Noisy binary search and its applications.
+\newblock In \emph{Proceedings of the 18th Annual ACM--SIAM Symposium on Discrete Algorithms (SODA)}, pages 881--890, 2007.
+
+\bibitem{MAISA2}
+Math for AI Safety.
+\newblock Agenda {A2}: Query and error specification.
+\newblock \url{https://github.com/Math-for-AI-Safety/MAIS/blob/main/agendas/A2/MAIS-A2.tex}.
+
+\bibitem{MAISO35}
+Math for AI Safety.
+\newblock Open Problem {O35}: Causal model identification from behavioral interventions.
+\newblock \url{https://github.com/Math-for-AI-Safety/MAIS/blob/main/open-problems/MAIS-O35.md}.
+
+\bibitem{Naghshvar2013}
+M.~Naghshvar and T.~Javidi.
+\newblock Active sequential hypothesis testing.
+\newblock \emph{The Annals of Statistics}, 41(6):2703--2738, 2013.
+\newblock arXiv:1203.4626.
+
+\bibitem{Nitinawarat2013}
+S.~Nitinawarat, G.~Atia, and V.~V. Veeravalli.
+\newblock Controlled sensing for multihypothesis testing.
+\newblock \emph{IEEE Transactions on Automatic Control}, 58(10):2451--2464, 2013.
+\newblock arXiv:1205.0858.
+
+\bibitem{RichensEveritt2024}
+J.~Richens and T.~Everitt.
+\newblock Robust agents learn causal world models.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2024.
+\newblock arXiv:2402.10877.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,612 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Smoothness, Uniqueness, and the Prediction Dimension of Regret Transfer},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\aff}{aff}
+\DeclareMathOperator{\spn}{span}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\affdim}{affdim}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cS}{\mathcal{S}}
+
+\title{Smoothness, Uniqueness, and the Prediction Dimension of Regret Transfer}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+How many real prediction coordinates does a convex surrogate loss require when we impose gradient smoothness, unique conditional optima, strict convexity, strong convexity, or a prescribed conditional regret transfer rate? We separate three distinct geometric costs: smoothing an existing finite polyhedral surrogate, requiring optima to be unique, and enforcing linear rather than square-root regret transfer.
+
+First, for any finite polyhedral loss $L_y = \max_j D_{jy}$ on a finite-dimensional Euclidean space $E$ and any factor $\alpha \in (0,1)$, there exist $M_0 > 0$ and a single rounding map $r : E \to E$---independent of the experiment, target, link, penalty, and $M \ge M_0$---such that the sectionwise Moreau envelopes $K_y(x) = \inf_h \{L_y(x+h) + M\|h\|^2\}$ are convex, $2M$-smooth, and satisfy $e_p^K(x) \ge \alpha e_p^L(r(x))$ for every nonnegative weighting $p$ with finite infimum $H_p^L$. Smoothness therefore adds zero coordinates to any finite polyhedral surrogate while preserving every conditional calibration and regret-transfer guarantee up to an arbitrarily small multiplicative factor. Second, for every finite decision loss with no universally optimal action on the full simplex, strictly convex linear regret transfer in dimension $n+1$ is equivalent to convex linear regret transfer in dimension $n$ (with or without global smoothness), and every such strictly convex surrogate fails to attain its infimum at every distribution; strong convexity rules out linear transfer in every finite dimension and enforces an $\Omega(\sqrt{\epsilon})$ conditional transfer floor even without differentiability or consistency. Third, on the full simplex for every ordinal quantile $\tau \in (0,1)$ on $K \ge 2$ labels, we obtain an exact regularity and attainment hierarchy: dimension $1$ for polyhedral or smooth convex linear transfer, $\min(2, K-1)$ for strictly convex calibration (with or without smoothness), $2$ for strictly convex linear transfer (with or without smoothness), and $K-1$ for strongly convex calibration or square-root transfer (with a sharp $O(\sqrt{e})$ rate); under uniqueness of attained optima, attainment at either extreme label $\delta_0$ or $\delta_{K-1}$ alone already forces dimension $K-1$. Fourth, an off-promise inverse-scale tangent obstruction (valid on arbitrary convex report domains) and a finite-winner-list polyhedral obstruction yield a restricted full-support experiment on $K \ge 1$ binary questions where smooth strongly convex square-root dimension is $1$ while convex linear-transfer dimension and finite polyhedral calibration dimension are both $K$. Finally, bipartite quadratic interpolation combined with Helly affine panel systems characterizes calibration, attained indirect elicitation, and prescribed regret rates under any curvature window $0 \le m < M$, and proves that all qualitative regularity hierarchies collapse on finitely many distributions. Every theorem in this paper is machine-checked in Lean~4 (\texttt{v4.33.0}) under \texttt{--trust=0} using only standard axioms.
+\end{abstract}
+
+\section{Introduction}
+
+Convex surrogate losses mediate between discrete decision problems and continuous optimization: a predictor outputs a real report vector $u \in E \cong \R^d$, suffers a convex outcome-indexed loss $L_y(u)$, and a link $\psi : E \to A$ decodes $u$ into an action. The \emph{prediction dimension} (or report dimension) of a decision task is the smallest $d$ admitting a convex surrogate that is calibrated---or achieves a specified conditional regret transfer rate---on a promised class of distributions.
+
+In practice and in theory, surrogates are rarely unconstrained convex functions. Gradient-based optimization favors globally smooth surrogates (differentiable with Lipschitz gradient), uniqueness of Bayes-optimal reports motivates strictly or strongly convex sections, and fast statistical rates motivate linear rather than square-root conditional regret transfer ($e_p(u) \ge c\,\Delta(p, \psi(u))$ versus $e_p(u) \ge c\,\Delta(p, \psi(u))^2$). Prior work established smooth linear-regret constructions in the target's full affine dimension via convolutional Fenchel--Young losses \cite{CaoBaoFengAn2025} and linear-core surrogates \cite{MohriZhong2026}, differentiable scalar calibration for orderable targets alongside strong-convexity obstructions \cite{Khurana2025}, and local-curvature $\Omega(\sqrt{\epsilon})$ rate lower bounds versus polyhedral linear transfer \cite{FrongilloWaggoner2021}. Yet the exact report-dimension price of smoothness, strictness, strong convexity, attainment, and transfer exponent remained open:
+\begin{itemize}
+\item Does requiring global smoothness ever increase the minimum dimension above that of a finite polyhedral surrogate?
+\item What is the exact dimension price of strict convexity or strong convexity, and how does attainment interact with uniqueness?
+\item Can a smooth strongly convex surrogate achieve a strictly smaller prediction dimension than every finite polyhedral surrogate, or can changing the transfer rate from $O(\sqrt{e})$ to $O(e)$ force an arbitrarily large dimension jump on the same experiment?
+\item What exact geometric test characterizes existence of a surrogate in fixed dimension $d$ under prescribed strong-convexity and smoothness bounds $0 \le m < M$?
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} l r l @{}}
+\toprule
+Experiment and surrogate class & Exact dim. & Transfer guarantee \\
+\midrule
+Ordinal quantile ($K \ge 2$), full simplex, polyhedral or smooth convex & $1$ & linear ($O(e)$) \\
+Ordinal quantile ($K \ge 2$), full simplex, strictly convex ($\pm$ smooth) & $\min(2, K-1)$ & calibration \\
+Ordinal quantile ($K \ge 2$), full simplex, strictly convex ($\pm$ smooth) & $2$ & linear ($O(e)$) \\
+Ordinal quantile ($K \ge 2$), unique if attained, attained at $\delta_0$ or $\delta_{K-1}$ & $K-1$ & calibration \\
+Ordinal quantile ($K \ge 2$), full simplex, strongly convex ($\pm$ smooth) & $K-1$ & $O(\sqrt{e})$; sharp \\
+\midrule
+Tagged confidence shells ($K \ge 1$ binary questions), smooth strongly convex & $1$ & $O(\sqrt{e})$ \\
+Tagged confidence shells ($K \ge 1$), finite polyhedral & $K$ & calibration or linear \\
+Tagged confidence shells ($K \ge 1$), convex or smooth convex & $K$ & linear ($O(e)$) \\
+\bottomrule
+\end{tabular}
+\caption{Exact minimum Euclidean prediction dimensions across regularity, attainment, and transfer-rate constraints (Theorems~\ref{thm:ordinal} and~\ref{thm:shells}; packaged as seven \texttt{IsLeast} theorems in \texttt{SmoothRates/Results.lean}). Here $e$ denotes conditional surrogate excess risk and smooth means globally Lipschitz gradient.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Overview of main results.}
+Table~\ref{tab:summary} summarizes our exact dimension separations. Five structural mechanisms drive these conclusions:
+\begin{enumerate}
+\item \textbf{Zero-dimension-cost smoothing of finite polyhedral losses (Theorem~\ref{thm:smooth}, Section~\ref{sec:smooth}).} Additive uniform approximation of a polyhedral surrogate fails for calibration because conditional excess-risk gaps can approach zero across distributions. By instead rounding all affine slacks simultaneously via a projection lemma from Farkas-type elimination, we prove that sufficiently narrow sectionwise Moreau envelopes $K_y(x) = \inf_h\{L_y(x+h) + M\|h\|^2\}$ satisfy the pointwise risk-excess dominance $e_p^K(x) \ge \alpha e_p^L(r(x))$ for one fixed map $r : E \to E$ across every nonnegative weighting $p$, every target, every link, and every transfer bound. Smoothness can therefore never increase prediction dimension above finite polyhedral dimension.
+\item \textbf{Strict convexity adds exactly one coordinate for linear transfer, at the price of universal nonattainment (Theorems~\ref{thm:strict}--\ref{thm:rootfloor}, Section~\ref{sec:strict}).} For any nontrivial finite loss matrix on the full simplex, localization around a full-support tie shows that no strictly convex surrogate with linear transfer can attain a minimum at that tie. A recession-ray argument forces a single escape direction shared by all outcome sections, ruling out attainment at \emph{every} law and allowing a transversal hyperplane quotient that drops the dimension by one while preserving both the transfer constant and global smoothness. Conversely, a hyperbolic lift $\sqrt{1+\|u\|^2+t^2}-t$ restores strict convexity and smoothness in one extra coordinate. Under global strong convexity, every law attains its minimum, ruling out linear transfer at every finite dimension and enforcing a universal $\Omega(\sqrt{\epsilon})$ floor without differentiability or consistency.
+\item \textbf{Support-flag dimension collapse for ordinal quantiles (Theorem~\ref{thm:ordinal}, Section~\ref{sec:ordinal}).} Although real pinball loss is one-dimensional and smoothable to $1$ coordinate with linear transfer, requiring unique optima propagates excluded simplex faces along a nested flag of quantile strata $S_0 \subseteq \overline{S_1} \subseteq \cdots \subseteq \overline{S_{K-1}}$ until an optimal fiber avoids every proper face of the simplex, forcing $\dim E \ge K-1$. Because nonattainment at $p_0 = \tau\delta_0 + (1-\tau)\delta_{K-1}$ yields a shared escape ray for $\delta_0$ and $\delta_{K-1}$, attainment at \emph{either} extreme label alone triggers the full $K-1$ bound. Dropping attainment lets strict smooth surrogates succeed in dimension $\min(2, K-1)$ for calibration and $2$ for linear transfer.
+\item \textbf{Inverse-scale tangent obstructions and reverse smooth-vs-polyhedral separation (Theorems~\ref{thm:tangent}--\ref{thm:shells}, Sections~\ref{sec:tangent}--\ref{sec:shells}).} Extending off-promise flat lower bounds from our companion work \cite{SeinariConvexReports2026} to priced inverse-scale exclusions (Theorem~\ref{thm:tangent}, valid on arbitrary convex report domains) and to finite optimal-report lists (Theorem~\ref{thm:list}, covering all finite polyhedral surrogates), we construct a restricted full-support family of $K$-question laws---tagged confidence shells---whose entire $K$-bit answer is encoded in the scale of one coordinate bias. Smooth strongly convex square-root dimension is $1$, whereas convex linear-transfer dimension and finite polyhedral calibration dimension are both $K$.
+\item \textbf{Bipartite curvature interpolation and finite-law collapse (Theorems~\ref{thm:interp}--\ref{thm:finite}, Section~\ref{sec:curvature}).} Extending smooth strongly convex interpolation \cite{Taylor2017} from point-gradient data to infinite families of affine lower obstacles and upper marks yields a bipartite pairwise quadratic criterion (Theorem~\ref{thm:interp}). Combining it with Helly affine panel separation gives exact necessary and sufficient geometric tests in fixed dimension $d$ for calibration, attained indirect elicitation, and prescribed regret transfer under any curvature window $0 \le m < M$ (Theorem~\ref{thm:programs}). On finitely many laws, all qualitative regularity classes collapse to the same dimension (Theorem~\ref{thm:finite}), showing that infinite experiments are essential to every separation in Table~\ref{tab:summary}.
+\end{enumerate}
+
+\section{Setup and Preliminaries}
+\label{sec:setup}
+
+Let $Y$ be a finite outcome set and $A$ an action set. An \emph{experiment} is a nonempty indexed family $(p_i, \Gamma_i)_{i \in I}$, where each $p_i \in \R_{\ge 0}^Y$ is a nonnegative weight vector on $Y$ and $\Gamma_i \subseteq A$ is the set of allowed (optimal) actions at index $i$. Indexing permits repeated laws with distinct action constraints, which is used to encode quantitative transfer bounds in Section~\ref{sec:curvature}. On the full probability simplex $\Delta_Y = \{p \in \R_{\ge 0}^Y : \sum_y p_y = 1\}$, a finite loss matrix $T : Y \times A \to \R$ induces target excess risk
+\[
+\Delta(p, a) \;=\; p \cdot T_a - \min_{b \in A} p \cdot T_b, \qquad \Gamma(p) \;=\; \{a \in A : \Delta(p, a) = 0\}.
+\]
+
+A \emph{surrogate} on a finite-dimensional real Euclidean space $E$ (or, where explicitly stated, a nonempty convex subset $S \subseteq E$ of a finite-dimensional normed space) consists of outcome sections $L_y : E \to \R$ ($y \in Y$) that are finite-valued and convex, together with an arbitrary link $\psi : E \to A$. For any weight vector $p \in \R_{\ge 0}^Y$, define the conditional surrogate risk, optimal risk, and conditional excess risk:
+\[
+R_p(u) \;=\; \sum_{y \in Y} p_y L_y(u), \qquad H_p \;=\; \inf_{u \in E} R_p(u), \qquad e_p(u) \;=\; R_p(u) - H_p.
+\]
+We require $H_{p_i} > -\infty$ for all $i \in I$. Three decision-theoretic notions govern $(L, \psi)$:
+\begin{itemize}
+\item \textbf{Calibration:} for every $i \in I$, $\inf_{u : \psi(u) \notin \Gamma_i} R_{p_i}(u) > H_{p_i}$; equivalently, there exist a witness report $u_i$ and $\epsilon_i > 0$ such that $R_{p_i}(u_i) + \epsilon_i \le R_{p_i}(u)$ whenever $\psi(u) \notin \Gamma_i$.
+\item \textbf{Attained indirect elicitation:} for every $i \in I$, $R_{p_i}$ attains its infimum on $E$, and every minimizer $u \in \argmin R_{p_i}$ satisfies $\psi(u) \in \Gamma_i$.
+\item \textbf{Regret transfer:} for a penalty $D : I \times A \to \R$ and constant $c > 0$,
+\begin{equation}
+\label{eq:transfer}
+e_{p_i}(u) \;\ge\; c\,D(i, \psi(u)) \qquad \text{for all } i \in I \text{ and all } u \in E.
+\end{equation}
+Equivalently (the form formalized as \texttt{Tangent.Transfer}), $H_{p_i} > -\infty$ and every lower bound $b \le \inf_v R_{p_i}(v)$ satisfies $R_{p_i}(u) - b \ge c\,D(i, \psi(u))$. Taking $D = \Delta$ gives \emph{linear transfer}; taking $D = \Delta^2$ gives \emph{square-root transfer} ($\Delta \le \sqrt{e/c}$). For finite $A$ and $\Gamma = \{\Delta = 0\}$, either implies calibration.
+\end{itemize}
+All statements are conditional (pointwise in the law $p$). For normalized laws and measurable rules, conditional bounds integrate immediately to unconditional excess-risk bounds (applying Cauchy--Schwarz for $D = \Delta^2$); the theorems themselves impose no measurability or hypothesis-class assumptions.
+
+\paragraph{Regularity classes and dimension.}
+A function $f : E \to \R$ is \emph{$L$-smooth} (globally smooth with Lipschitz gradient constant $L \ge 0$) if $f$ is Fr\'echet differentiable everywhere on $E$ and $\|\nabla f(x) - \nabla f(z)\| \le L\|x - z\|$ for all $x, z \in E$. It is \emph{strictly convex} if $f((1-\lambda)x + \lambda z) < (1-\lambda)f(x) + \lambda f(z)$ for all $x \ne z$ and $\lambda \in (0,1)$, and \emph{$\mu$-strongly convex} ($\mu > 0$) if $f - \frac{\mu}{2}\|\cdot\|^2$ is convex. A \emph{finite polyhedral loss} has $L_y(u) = \max_{j \in J} D_{jy}(u)$ for a finite nonempty family of affine panels $D_{jy}(u) = b_{jy} + g_{jy}(u)$ on all of $E$ (a common finite index $J$ across $y \in Y$ entails no loss of generality by duplication). A \emph{minimum dimension} is the least $\dim E \in \N$ admitting a surrogate in the specified class; qualitative classes leave smoothness constants, strong-convexity moduli, and transfer coefficients free to vary across constructions.
+
+\section{Smoothing Finite Polyhedral Surrogates Without Increasing Dimension}
+\label{sec:smooth}
+
+Uniformly approximating a convex loss within additive error $\varepsilon$ does not preserve calibration or regret transfer across an infinite experiment, because conditional gaps can become arbitrarily smaller than $\varepsilon$. The right geometric perturbation rounds all affine slacks simultaneously before applying a narrow Moreau envelope to each outcome section.
+
+\begin{theorem}[Same-dimension polyhedral smoothing; \texttt{Polyhedral.smooth}]
+\label{thm:smooth}
+Let $L_y(u) = \max_{j \in J} D_{jy}(u)$ be a finite polyhedral loss on a finite-dimensional Euclidean space $E$, and fix $\alpha \in (0,1)$. There exist $M_0 > 0$ and a single rounding map $r : E \to E$ such that for every $M \ge M_0$, the sectionwise Moreau envelopes
+\[
+K_y(x) \;=\; \inf_{h \in E} \bigl\{ L_y(x + h) + M\|h\|^2 \bigr\}
+\]
+are finite, convex, and $2M$-smooth on $E$, and for every nonnegative weight vector $p \in \R_{\ge 0}^Y$ with $H_p^L > -\infty$, one has $H_p^K > -\infty$ and
+\begin{equation}
+\label{eq:dominance}
+e_p^K(x) \;\ge\; \alpha\, e_p^L\bigl(r(x)\bigr) \qquad \text{for all } x \in E.
+\end{equation}
+Consequently, pairing $K$ with the composed link $\psi \circ r$ preserves calibration and maps any transfer bound~\eqref{eq:transfer} with coefficient $c$ to a transfer bound with coefficient $\alpha c$, with $r$ independent of the experiment, target, link, penalty, and $M \ge M_0$.
+\end{theorem}
+
+\begin{proof}
+We establish Theorem~\ref{thm:smooth} in three steps: simultaneous slack rounding, robust sectionwise comparison, and infimization over proximal displacements.
+
+\emph{Step 1: Simultaneous slack rounding (\texttt{Projection.round}).} Let $A : E \to \R^T$ be a linear map ($T$ finite), $c \in \R^T$, and $\alpha \in (0,1)$. We claim there exists $\delta > 0$, independent of $s \in \R^T$, such that whenever $s$ is feasible (i.e.\ $\exists u \in E,\ Au + c \le s$), there exists $r \in E$ satisfying
+\begin{equation}
+\label{eq:slack-round}
+\alpha(Ar + c) \;\le\; (s - \delta \1)_+.
+\end{equation}
+By Fourier--Motzkin elimination, the feasibility cone $\{b \in \R^T : \exists u \in E,\ Au \le b\}$ is described by finitely many linear inequalities $g_k(b) \ge 0$, where each functional $g_k$ is nonnegative on $\R_{\ge 0}^T$. For those indices with $g_k(c) > 0$, choose a common $\delta > 0$ satisfying $\delta \le (1-\alpha)g_k(c)/(g_k(\1)+1)$ (taking any $\delta > 0$ if no such $k$ exists). Given feasible $s$, we have $g_k(s) \ge g_k(c)$ for every $k$. Set $w = (s - \delta \1)_+$. Since $w \ge 0$ and $w \ge s - \delta \1$, nonnegativity of $g_k$ yields $g_k(w) \ge 0$ whenever $g_k(c) \le 0$, and
+\[
+g_k(w) \;\ge\; g_k(s) - \delta g_k(\1) \;\ge\; g_k(c) - (1-\alpha)g_k(c) \;=\; \alpha g_k(c)
+\]
+whenever $g_k(c) > 0$. Hence $g_k(w - \alpha c) \ge 0$ for all $k$, so there exists $\tilde{r} \in E$ with $A\tilde{r} \le w - \alpha c$; setting $r = \tilde{r}/\alpha$ yields~\eqref{eq:slack-round}.
+
+\emph{Step 2: Robust sectionwise inequality (\texttt{Polyhedral.shrink}, \texttt{robust}).} Write each affine panel as $D_{jy}(u) = b_{jy} + g_{jy}(u)$, and let $B > 0$ bound $\|g_{ky} - g_{jy}\|$ and $\|g_{jy}\|$ across all $j, k \in J$ and $y \in Y$. Apply Step~1 to the finite linear system with rows $u \mapsto (g_{ky} - g_{jy})(u)$ and constants $c_{yjk} = b_{ky} - b_{jy}$. At any $x \in E$, the slacks $s_{yj}(x) = L_y(x) - D_{jy}(x)$ (repeated over $k$) satisfy $D_{ky}(x) - D_{jy}(x) \le s_{yj}(x)$, so $s(x)$ is feasible (witnessed by $u = x$). Step~1 yields $r = r(x) \in E$ with
+\[
+\alpha\, s_{yj}(r) \;=\; \alpha\bigl(L_y(r) - D_{jy}(r)\bigr) \;\le\; \bigl(s_{yj}(x) - \delta\bigr)_+.
+\]
+Set $\rho = \delta / (2B)$. Whenever $\|h\| \le \rho$, each slack changes by at most $2B\|h\| \le \delta$, so $s_{yj}(x + h) \ge (s_{yj}(x) - \delta)_+ \ge \alpha s_{yj}(r)$. For any competitor $v \in E$, outcome $y \in Y$, and active piece $j \in J$, affinity of $D_{jy}$ gives
+\begin{align*}
+D_{jy}\bigl(x + \alpha(v - r) + h\bigr) - L_y(x + h)
+&= \alpha\bigl(D_{jy}(v) - D_{jy}(r)\bigr) - s_{yj}(x + h) \\
+&\le \alpha\bigl(D_{jy}(v) - D_{jy}(r) - s_{yj}(r)\bigr) \;=\; \alpha\bigl(D_{jy}(v) - L_y(r)\bigr) \\
+&\le \alpha\bigl(L_y(v) - L_y(r)\bigr).
+\end{align*}
+Taking the maximum over $j \in J$ yields, for every $v \in E$, $y \in Y$, and $\|h\| \le \rho$,
+\begin{equation}
+\label{eq:robust-step}
+L_y\bigl(x + \alpha(v - r) + h\bigr) \;\le\; L_y(x + h) + \alpha\bigl(L_y(v) - L_y(r)\bigr).
+\end{equation}
+
+\emph{Step 3: Moreau envelope and risk-excess dominance (\texttt{Moreau.formula}, \texttt{window}, \texttt{comparison}).} Set $M_0 = B/\rho$. For $M \ge M_0$ and $\|h\| > \rho$, the Lipschitz bound $\|g_{jy}\| \le B$ implies $L_y(x + h) + M\|h\|^2 \ge L_y(x) - B\|h\| + M\|h\|^2 > L_y(x)$, so the infimum defining $K_y(x)$ is realized on $\{h : \|h\| \le \rho\}$. Adding $M\|h\|^2$ to~\eqref{eq:robust-step} and taking the infimum over $\|h\| \le \rho$ gives
+\[
+K_y\bigl(x + \alpha(v - r)\bigr) \;\le\; K_y(x) + \alpha\bigl(L_y(v) - L_y(r)\bigr)
+\]
+for every $v \in E$ and $y \in Y$. Crucially, the same competing report $x + \alpha(v - r)$ works simultaneously for every section $y$, even though the minimizing displacements $h$ differ across outcomes. Multiplying by $p_y \ge 0$, summing over $y$, and passing to the infimum over $v \in E$ yields
+\[
+H_p^K \;\le\; R_p^K\bigl(x + \alpha(v - r)\bigr) \;\le\; R_p^K(x) + \alpha\bigl(R_p^L(v) - R_p^L(r)\bigr),
+\]
+whence $e_p^K(x) \ge \alpha e_p^L(r(x))$. Finiteness $L_y - B^2/(4M) \le K_y \le L_y$ follows by completing the square on each affine piece, and lowering each affine panel $D_{jy}$ by $\|g_{jy}\|^2/(4M)$ expresses $K_y$ as the quadratic infimal convolution of Section~\ref{sec:curvature}, proving convexity, $2M$-smoothness, and the Moreau formula without a proximal selection hypothesis.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:smooth} allows the smoothness constant $2M$ to grow as $\alpha \uparrow 1$ and composes the link with $r$. It rules out any positive dimension surcharge for global smoothness (hence also $C^1$ differentiability) over finite polyhedral surrogates.
+\end{remark}
+
+\section{Strict Convexity, Universal Nonattainment, and the Strong-Convexity Floor}
+\label{sec:strict}
+
+Throughout this section, $Y$ and $A$ are finite and nonempty, the experiment is the full probability simplex $\Delta_Y$, and the finite loss matrix $T : Y \times A \to \R$ has no universally optimal action (\texttt{Switches}, allowing duplicate columns). Let $\Delta$ be any penalty dominating all pairwise risk differences: $\Delta(p, a) \ge p \cdot (T_a - T_b)$ for all $p \in \Delta_Y$ and $a, b \in A$ (\texttt{Beats}, satisfied in particular by the target excess risk).
+
+\begin{theorem}[Strict +1 dimension law and universal nonattainment; \texttt{Model.plus\_one}, \texttt{smooth\_plus\_one}, \texttt{Quotient.nowhere}]
+\label{thm:strict}
+Fix $n \ge 0$ and $c > 0$. There exists a strictly convex surrogate on $\R^{n+1}$ satisfying linear transfer $e_p(u) \ge c\,\Delta(p, \psi(u))$ on $\Delta_Y$ if and only if there exists a convex surrogate on $\R^n$ satisfying linear transfer with the same constant $c$. The equivalence also holds with global smoothness imposed on both sides. Moreover, every strictly convex surrogate achieving linear transfer on $\Delta_Y$ fails to attain its risk infimum at \emph{every} distribution $p \in \Delta_Y$ (and therefore cannot exist in dimension $0$).
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1: Full-support tie (\texttt{Tie.boundary}, \texttt{ties}).} We claim there exists a full-support distribution $p \in \mathrm{int}(\Delta_Y)$ such that for every action $a \in A$, some action $b \in A$ has a distinct loss column ($T_b \ne T_a$) and $p \cdot T_b \le p \cdot T_a$. Otherwise, partitioning $\mathrm{int}(\Delta_Y)$ by the unique optimal loss column yields pairwise disjoint nonempty open sets covering a connected set; thus one loss column would uniquely win throughout $\mathrm{int}(\Delta_Y)$ and, by continuity, be universally optimal on $\Delta_Y$, contradicting \texttt{Switches}. At this $p$, for every $a \in A$ choose such a $b$; since $T_b \ne T_a$, $p \cdot (T_a - T_b) \ge 0$, and $p$ has full support, there must exist a distribution $q \in \Delta_Y$ with $d := q \cdot (T_a - T_b) > 0$.
+
+\emph{Step 2: No unique minimizer at $p$ (\texttt{Single.localize}, \texttt{Tie.no\_unique}).} Suppose $x \in E$ were the unique minimizer of $R_p$. Set $a = \psi(x)$ and pick $b, q, d > 0$ as above; write $p_t = (1-t)p + tq$ for $t \in (0, 1)$. For any radius $\eta > 0$, compactness of the sphere $S(x, \eta)$ and uniqueness of $x$ yield a strict gap $\gamma = \inf_{\|v-x\|=\eta} (R_p(v) - R_p(x)) > 0$. By continuity of $R_q$ on the closed ball $\overline{B}(x, \eta)$, for all sufficiently small $t > 0$ we have $R_{p_t}(v) > R_{p_t}(x)$ throughout $S(x, \eta)$. Minimizing $R_{p_t}$ on the compact ball $\overline{B}(x, \eta)$ gives an interior minimizer $v_t \in B(x, \eta)$, which is globally optimal on $E$ by convexity. Because $R_p(x) \le R_p(v_t)$, linear transfer at $p_t$ yields
+\[
+c t d \;\le\; c\,\Delta(p_t, a) \;\le\; e_{p_t}(x) \;=\; R_{p_t}(x) - R_{p_t}(v_t) \;\le\; t\bigl(R_q(x) - R_q(v_t)\bigr),
+\]
+so $c d \le R_q(x) - R_q(v_t)$. Letting $\eta \downarrow 0$ contradicts continuity of $R_q$ at $x$.
+
+\emph{Step 3: Shared escape ray and universal nonattainment (\texttt{Escape.escape\_support}, \texttt{Quotient.nowhere}).} Under strict convexity, any attained minimum is unique, so $R_p$ is unattained. The closed convex sublevel $\{u \in E : R_p(u) \le R_p(0)\}$ must contain a ray $\{t d : t \ge 0\}$ with $\|d\| = 1$: otherwise, compactness of the unit sphere would force a radius on which $R_p$ strictly exceeds $R_p(0)$, producing an interior minimizer. Because every vertex risk $H_{\delta_y}$ is finite (bounded below) and $p$ has full support, every section $L_y(t d)$ is bounded above for $t \ge 0$. Any affine minorant of $L_y$ therefore has nonpositive slope along $d$; supporting $L_y$ at $x + t d$ yields $L_y(x + t d) \le L_y(x)$ for all $x \in E$, $t \ge 0$, and $y \in Y$. Consequently, $R_r(x + t d) \le R_r(x)$ for every $r \in \Delta_Y$. If $R_r$ attained a minimum at $x$, then $x + d \ne x$ would also minimize $R_r$, contradicting strict convexity. Thus no law $r \in \Delta_Y$ attains its infimum.
+
+\emph{Step 4: Transversal recession quotient (\texttt{Limit.\allowbreak Recedes.\allowbreak transfer}, \texttt{transversal}, \texttt{Quotient.\allowbreak drop}, \texttt{drop\_\allowbreak smooth}).} Choose a hyperplane $V \subset E$ complementary to $\R d$ ($\dim V = n$). For each $u \in V$ and $y \in Y$, the map $t \mapsto L_y(u + t d)$ is nonincreasing and bounded below by $H_{\delta_y}$, so $K_y(u) := \lim_{t \to \infty} L_y(u + t d)$ exists finitely and is convex on $V$. Every point of $E$ lies on a line $u + \R d$ ($u \in V$), and $\lim_{t \to \infty} R_r(u + t d) = \inf_{t \in \R} R_r(u + t d)$, so $H_r^K = H_r^L$ for all $r \in \Delta_Y$. Since $A$ is finite, for each $u \in V$ there exists an action $\varphi(u) \in A$ attained by $\psi(u + t_k d)$ along a sequence $t_k \to \infty$. Passing to the limit in $R_r(u + t_k d) - H_r^L \ge c\,\Delta(r, \varphi(u))$ yields $e_r^K(u) \ge c\,\Delta(r, \varphi(u))$ simultaneously for all $r \in \Delta_Y$. If each $L_y$ is $2M$-smooth, then $u \mapsto M\|u\|^2 - L_y(u + t d)$ is convex for every $t$ (by Section~\ref{sec:curvature}), so its pointwise limit $M\|u\|^2 - K_y(u)$ is convex on $V$, proving that $K_y$ is also $2M$-smooth.
+
+\emph{Step 5: Hyperbolic strict lift (\texttt{Bump.lift\_transfer}, \texttt{lift\_smooth}).} Conversely, given any convex surrogate $(L, \psi)$ on $E \cong \R^n$, define on $E \times \R \cong \R^{n+1}$
+\[
+\widetilde{L}_y(u, t) \;=\; L_y(u) + \sqrt{1 + \|u\|^2 + t^2} - t, \qquad \widetilde{\psi}(u, t) \;=\; \psi(u).
+\]
+The bump $b(u, t) = \sqrt{1 + \|u\|^2 + t^2} - t$ is strictly convex, globally $1$-smooth, strictly positive, and satisfies $\inf_{t \in \R} b(u, t) = 0$ for every fixed $u \in E$. Hence $H_r^{\widetilde{L}} = H_r^L$ and $R_r^{\widetilde{L}}(u, t) \ge R_r^L(u)$, preserving linear transfer with the exact same coefficient $c$ while increasing any smoothness bound by at most $1$.
+\end{proof}
+
+\begin{theorem}[Nonsmooth strong-convexity rate floor; \texttt{Power.root\_floor}, \texttt{Quotient.no\_strong}]
+\label{thm:rootfloor}
+Under the same hypotheses on $(Y, A, T, \Delta)$, suppose every section $L_y : E \to \R$ is $\mu$-strongly convex for a common $\mu > 0$ (with no differentiability or consistency assumption). Then linear transfer is impossible in every finite dimension; moreover, for every link $\psi : E \to A$, there exist a single report $x \in E$ and constants $k, \epsilon_0 > 0$ such that for every $\epsilon \in (0, \epsilon_0]$, there is a distribution $r \in \Delta_Y$ satisfying
+\[
+e_r(x) \;\le\; \epsilon \qquad \text{and} \qquad \Delta\bigl(r, \psi(x)\bigr) \;\ge\; k\sqrt{\epsilon}.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $p \in \mathrm{int}(\Delta_Y)$ be the full-support tie from Step~1 of Theorem~\ref{thm:strict}. Because $R_p$ is $\mu$-strongly convex on the finite-dimensional space $E$, quadratic coercivity ensures a unique global minimizer $x \in E$ (\texttt{Strong.strong\_min}), which already contradicts universal nonattainment in Theorem~\ref{thm:strict} and rules out linear transfer (\texttt{Quotient.no\_strong}). Quantitatively, midpoint strong convexity gives $R_p(u) - R_p(x) \ge \frac{\mu}{4}\|u - x\|^2$ for all $u \in E$ (\texttt{Power.growth}). Set $a = \psi(x)$ and select $b, q, d > 0$ as in Step~1 of Theorem~\ref{thm:strict}. Let $g \in E^*$ be an affine support slope of $R_q$ at $x$, so $R_q(u) - R_q(x) \ge g(u - x) \ge -\|g\|\|u - x\|$. For $p_t = (1-t)p + tq$ with $t \in [0, 1/2]$ and any $u \in E$, letting $s = \|u - x\|$,
+\[
+R_{p_t}(x) - R_{p_t}(u) \;\le\; t\|g\|s - \frac{(1-t)\mu}{4}s^2 \;\le\; t\|g\|s - \frac{\mu}{8}s^2 \;\le\; \frac{2\|g\|^2}{\mu} t^2 \;\le\; B t^2,
+\]
+where $B = (2\|g\|^2 + 1)/\mu > 0$ (\texttt{Power.quadratic\_path}). Taking the supremum over $u \in E$ gives $e_{p_t}(x) \le B t^2$, while $\Delta(p_t, a) \ge p_t \cdot (T_a - T_b) \ge t d$. Setting $\epsilon_0 = B/4$, $k = d/\sqrt{B}$, and $t = \sqrt{\epsilon / B} \in (0, 1/2]$ for any $\epsilon \in (0, \epsilon_0]$ yields $e_{p_t}(x) \le \epsilon$ and $\Delta(p_t, \psi(x)) \ge k\sqrt{\epsilon}$.
+\end{proof}
+
+\section{Ordinal Quantiles: Exact Regularity and Attainment Hierarchy}
+\label{sec:ordinal}
+
+Fix $n = K - 1 \ge 1$ and $\tau \in (0,1)$. Let $Y = A = \{0, 1, \dots, n\}$ with pinball target loss
+\[
+T_y(a) \;=\; \max\bigl\{(1-\tau)(a - y),\; \tau(y - a)\bigr\}.
+\]
+For any probability distribution $p \in \Delta_Y$, the forward risk difference is $p \cdot (T_{k+1} - T_k) = F_p(k) - \tau$, where $F_p(k) = \sum_{y \le k} p_y$ ($F_p(-1) = 0$). Hence the Bayes-optimal action set is the integer quantile interval $\Gamma_\tau(p) = \{a \in Y : F_p(a-1) \le \tau \le F_p(a)\}$. At $\tau = 1/2$, $2T_y(a) = |a - y|$ recovers ordinal absolute error.
+
+Call a surrogate \emph{single-optimum} (\texttt{Single}) if every attained conditional risk $R_p$ has a unique minimizer on $E$ (in particular, every strictly convex surrogate is single-optimum).
+
+\begin{theorem}[Ordinal quantile dimension hierarchy; \texttt{Ordinal.dimensions}, \texttt{OrdinalStrict.one\_endpoint}]
+\label{thm:ordinal}
+For every $K = n + 1 \ge 2$ and $\tau \in (0, 1)$ on the full probability simplex $\Delta_Y$:
+\begin{enumerate}
+\item The minimum finite polyhedral and smooth convex dimensions for calibration or linear transfer are both $1$.
+\item Under \texttt{Single} (in particular, under strict convexity), calibration requires dimension at least $\min(2, K-1)$, attained by a smooth strictly convex surrogate.
+\item Under \texttt{Single}, if $R_{\delta_0}$, $R_{\delta_n}$, or $R_{p_0}$ ($p_0 = \tau\delta_0 + (1-\tau)\delta_n$) attains a minimum, then calibration requires dimension at least $K-1$.
+\item Under strict convexity (with or without smoothness), the minimum dimension for linear transfer is $2$.
+\item Under strong convexity (with or without smoothness), the minimum dimension for calibration or square-root transfer is $K-1$, with a sharp $O(\sqrt{e})$ transfer rate.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We first prove the support-flag lower bound (parts 2 and 3), then establish the matching constructions (parts 1, 2, 4, and 5).
+
+\emph{Step 1: Compact-face persistence and quantile fiber rigidity.} For $u \in E$, write $C(u) = \{q \in \Delta_Y : u \in \argmin R_q\}$ for its optimality fiber. Under \texttt{Single} and calibration, three facts hold:
+\begin{enumerate}
+\item[(a)] \emph{Persistence of avoided faces (\texttt{Single.persistent}, \texttt{near}, \texttt{stable}).} By continuity of $(q, v) \mapsto R_q(v)$, the optimality graph $\{(q, u) : q \in C(u)\}$ is closed, and every coordinate face $F_y = \{q \in \Delta_Y : q_y = 0\}$ is compact. Hence if $C(u) \cap F_y = \varnothing$, then $C(v) \cap F_y = \varnothing$ for all $v$ in a neighborhood of $u$. Moreover, by the localization argument of Theorem~\ref{thm:strict} (Step~2), if $u$ uniquely minimizes $R_p$, then every distribution sufficiently close to $p$ has a minimizer arbitrarily close to $u$; and by calibration at $p$, every report sufficiently close to $u$ decodes inside $\Gamma_\tau(p)$.
+\item[(b)] \emph{Fiber rigidity (\texttt{Ordinal.refine\_tie}, \texttt{same}).} If $p, q \in C(u)$, then $\Gamma_\tau(p) = \Gamma_\tau(q)$. Indeed, for any $a \in \Gamma_\tau(p)$ and $\lambda \in (0, 1)$, the perturbed law $p_\lambda = (1-\lambda)p + \lambda \delta_a$ satisfies $F_{p_\lambda}(a-1) = (1-\lambda)F_p(a-1) < \tau$ (if $a > 0$) and $F_{p_\lambda}(a) = (1-\lambda)F_p(a) + \lambda > \tau$, so $\Gamma_\tau(p_\lambda) = \{a\}$. As $\lambda \downarrow 0$, fact (a) produces minimizers $v_\lambda \to u$ with $\psi(v_\lambda) = a$; since $u \in \argmin R_q$ and calibration forces nearby reports to decode inside $\Gamma_\tau(q)$, we obtain $a \in \Gamma_\tau(q)$. Exchanging $p$ and $q$ yields $\Gamma_\tau(p) = \Gamma_\tau(q)$.
+\item[(c)] \emph{Interior-fiber rank bound (\texttt{Single.interior}).} Suppose $C(u) \ne \varnothing$ and $C(u) \cap F_y = \varnothing$ for every $y \in Y$ (so every $q \in C(u)$ has full support). Pick $p \in C(u)$ and supporting slopes $g_y \in \partial L_y(u)$ with $\sum_y p_y g_y = 0$ (using \texttt{Domain.support}). Define the linear map $\Phi : \R^Y \to E^* \times \R$ by $\Phi(w) = (\sum_y w_y g_y,\; \sum_y w_y)$. If $\dim E < |Y| - 1$, then $\ker \Phi$ contains a nonzero vector $w$ with $\sum_y w_y = 0$. Since $p$ has full support, moving along $p + t w$ until the first coordinate hits zero produces a distribution $q \in \Delta_Y$ on some proper face $F_y$ with $\sum_y q_y g_y = 0$. Because $g_y \in \partial L_y(u)$, $u$ minimizes $R_q$, contradicting $C(u) \cap F_y = \varnothing$. Thus $\dim E \ge |Y| - 1 = K - 1$.
+\end{enumerate}
+
+\emph{Step 2: Support-flag propagation (\texttt{Single.flag}, \texttt{Ordinal.lower}).} For $0 \le k \le n$, let $S_k$ be the stratum of laws $p \in \Delta_Y$ with $F_p(i) < \tau$ for $i < k$ and $F_p(i) = \tau$ for $k \le i < n$. Any $p \in S_k$ has $\Gamma_\tau(p) = \{k, k+1, \dots, n\}$. Any law $q$ with $\Gamma_\tau(q) = \{k, \dots, n\}$ must satisfy $F_q(k-1) < \tau \le F_q(k)$ (if $k > 0$) or $0 < \tau \le F_q(0)$ (if $k = 0$), forcing $q_k > 0$; similarly $F_q(n-1) \le \tau < 1 = F_q(n)$ forces $q_n > 0$. Furthermore, mixing $(1-\lambda)p + \lambda(\tau\delta_{k+1} + (1-\tau)\delta_n)$ for arbitrarily small $\lambda > 0$ places a law from $S_k$ into $S_{k+1}$, so $S_k \subseteq \overline{S_{k+1}}$.
+
+Suppose $R_{p_0}$ attains its minimum at $u_0$, where $p_0 = \tau\delta_0 + (1-\tau)\delta_n \in S_0$. By fiber rigidity (b), every $q \in C(u_0)$ has $\Gamma_\tau(q) = \{0, \dots, n\}$, hence $q_0 > 0$ and $q_n > 0$; thus $C(u_0)$ avoids $F_0$ and $F_n$. Inductively for $k = 0, \dots, n-2$, given $p_k \in S_k$ with minimizer $u_k$ whose fiber avoids $F_0, \dots, F_k, F_n$, choose $p_{k+1} \in S_{k+1}$ close enough to $p_k$ that its minimizer $u_{k+1}$ remains inside the persistence neighborhood of $u_k$ (by (a)). Then $C(u_{k+1})$ still avoids $F_0, \dots, F_k, F_n$ and by (b) also avoids $F_{k+1}$. At $k = n-1$, $C(u_{n-1})$ avoids every proper face $F_0, \dots, F_n$, so fact (c) forces $\dim E \ge K - 1$.
+
+\emph{Step 3: Single-endpoint attainment and dimension $\min(2, K-1)$ (\texttt{Endpoints.attained\_on\_support}, \texttt{nonattained\_face}, \texttt{OrdinalStrict.one\_endpoint}, \texttt{single\_lower}).} Suppose instead that $R_{p_0}$ does not attain a minimum. Since $\operatorname{supp}(p_0) = \{0, n\}$, the escape-ray argument of Theorem~\ref{thm:strict} (Step~3) yields a unit vector $d \in E$ along which both $L_0$ and $L_n$ are nonincreasing everywhere. If either $R_{\delta_0} = L_0$ or $R_{\delta_n} = L_n$ attained a minimum at $x$, then $x + d$ would also minimize it, contradicting \texttt{Single}. Therefore attainment at $\delta_0$ or $\delta_n$ forces attainment at $p_0$, hence $\dim E \ge K - 1$ by Step~2.
+
+Without any attainment assumption, if $n \ge 2$ and $\dim E = 1$ with $R_{p_0}$ unattained, then $L_0$ and $L_n$ are both nonincreasing along the same ray $\R_{\ge 0} d$ on $\R$. Calibration at $\delta_0$ and $\delta_n$ provides witness reports $x_0, x_n \in \R$ whose sublevels decode to $0$ and $n$ respectively. Along the ray $d$, whichever of $x_0, x_n$ lies further out belongs to both sublevels simultaneously, contradicting $\Gamma_\tau(\delta_0) \cap \Gamma_\tau(\delta_n) = \varnothing$. Dimension $0$ fails for all $n \ge 1$ because no single action is optimal at both $\delta_0$ and $\delta_n$. Hence \texttt{Single} calibration always requires $\dim E \ge \min(2, n)$.
+
+\emph{Step 4: Matching upper bounds and strict/strong rates (\texttt{Pinball.scalar\_smooth}, \texttt{OrdinalStrict.\allowbreak strict\_fast\_lower}, \texttt{strict\_fast\_upper}, \texttt{Strong.Ordinal.\allowbreak strong\_lower}, \texttt{sharp}).}
+\begin{itemize}
+\item \emph{Dimension $1$ smooth linear transfer:} Real pinball $L_y(u) = \max\{(1-\tau)(u - y), \tau(y - u)\}$ on $\R$ is finite polyhedral (two affine pieces per outcome). Clamping $u$ to $[0, n]$ weakly decreases every risk, and rounding to the nearer integer $a \in \{0, \dots, n\}$ preserves at least half the target excess: $e_p^L(u) \ge \frac{1}{2}\Delta(p, \psi(u))$. Applying Theorem~\ref{thm:smooth} with any $\alpha \in (0,1)$ produces a $1$-dimensional globally smooth convex surrogate with linear transfer constant $\alpha/2$.
+\item \emph{Dimension $2$ smooth strict linear transfer:} Applying Theorem~\ref{thm:strict} to the $1$-dimensional smooth linear surrogate yields a $2$-dimensional smooth strictly convex surrogate with linear transfer constant $\alpha/2$, and rules out dimension $1$ for strict linear transfer (since no $0$-dimensional convex surrogate exists).
+\item \emph{Dimension $K-1$ smooth strong square-root transfer:} On $E = \R^n$, set $v_y = (T_y(i) - T_y(n))_{i=0}^{n-1}$ and $L_y(u) = \|u - v_y\|^2$. Each section is $2$-strongly convex and $2$-smooth. The unique minimizer at $p$ is $u^*(p) = \sum_y p_y v_y$, whose coordinates are the exact relative target risks $p \cdot (T_i - T_n)$, with $e_p(u) = \|u - u^*(p)\|^2$. Appending $0$ for action $n$ and decoding $\psi(u) \in \argmin_{a \in Y} \tilde{u}_a$ gives $\Delta(p, \psi(u)) \le 2\|u - u^*(p)\|_\infty \le 2\|u - u^*(p)\|$, hence $e_p(u) \ge \frac{1}{4}\Delta(p, \psi(u))^2$. Since strong convexity implies attainment everywhere and \texttt{Single}, Step~2 yields the matching lower bound $n = K - 1$, Theorem~\ref{thm:rootfloor} makes the $O(\sqrt{e})$ rate sharp, and for $n = 1$ this construction supplies the $1$-dimensional smooth strictly convex calibrated surrogate. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Inverse-Scale Tangent Obstructions}
+\label{sec:tangent}
+
+Standard flat lower bounds require attained minimizers inside the promised distribution class. To separate transfer exponents and polyhedral versus smooth calibration on restricted experiments that omit their center, we establish two off-promise rank obstructions supported at an excluded strictly positive distribution $p \in \R_{>0}^Y$.
+
+Let $p \in \R_{>0}^Y$ satisfy $H_p > -\infty$ (without requiring $p$ to belong to the experiment $(p_i, \Gamma_i)_{i \in I}$ or $R_p$ to attain its infimum). Say that a vector $x \in \R^Y$ has:
+\begin{itemize}
+\item \emph{recurrent exclusion} of $B \subseteq A$ if for every $W \in \R$ there exist $w \ge W$ and $i \in I$ with $w p_i = w p + x$ and $\Gamma_i \cap B = \varnothing$ (taking $B = \varnothing$ simply means $x$ \emph{recurs});
+\item \emph{priced exclusion} of $B \subseteq A$ (for a penalty $D$) if there exists $m > 0$ such that for every $W \in \R$ there exist $w \ge W$ and $i \in I$ with $w p_i = w p + x$ and $w D(i, a) \ge m$ for all $a \in B$.
+\end{itemize}
+Crucially, the inverse scales $w$ on different directions need not match.
+
+\begin{theorem}[Inverse-scale tangent rank bound; \texttt{Tangent.clash}, \texttt{Tangent.rank}]
+\label{thm:tangent}
+Let $S \subseteq E$ be any nonempty convex subset of a finite-dimensional normed space $E$, and let $(L, \psi)$ be a convex surrogate on $S$ satisfying transfer~\eqref{eq:transfer} with $c > 0$. Suppose $p \in \R_{>0}^Y$ has $H_p > -\infty$. Then there exists a linear map $G : \R^Y \to E^*$ with $Gp = 0$ such that $Gx \ne Gz$ whenever there exists $B \subseteq A$ such that $x$ has priced exclusion of $B$, $z$ has priced exclusion of $A \setminus B$, and $-x$ recurs. In particular, if $T : V \to \R^Y$ is a linear map from a real vector space $V$ such that every nonzero $Tv$ can be written as $x - z$ of this form, then $\dim E \ge \dim V$.
+\end{theorem}
+
+\begin{proof}
+By convex-domain duality at the strictly positive center $p$ (\texttt{Domain.support}, imported from \cite{SeinariConvexReports2026}), there exists an affine supporting panel $D_y(u) = b_y + g_y(u) \le L_y(u)$ on $S$ such that $Gp = 0$ and $b \cdot p = H_p$, where $Gq := \sum_y q_y g_y \in E^*$. Note that $D$ comes solely from $p$, not from any sample in the experiment. For any $x \in \R^Y$ and $w \in \R$, define the shifted scaled risk and its set of uniform lower bounds:
+\[
+C_x(w, u) \;=\; R_{wp + x}(u) - b \cdot (wp + x), \qquad \cS_x \;=\; \{s \in \R : \exists w \in \R,\ \forall u \in S,\ C_x(w, u) \ge s\}.
+\]
+
+Suppose for contradiction that $Gx = Gz$. For any fixed $w \in \R$, strict positivity of $p$ ensures that $(v - w)p + z - x \in \R_{\ge 0}^Y$ for all sufficiently large $v$. Since $G((v-w)p + z - x) = 0$, summing the supporting inequalities $L_y(u) - b_y \ge g_y(u)$ against $(v-w)p + z - x$ yields
+\begin{equation}
+\label{eq:scale-mono}
+C_x(w, u) \;\le\; C_z(v, u) \qquad \text{simultaneously for all } u \in S \text{ and all sufficiently large } v.
+\end{equation}
+Recurrence of $x$ and $-x$, together with finiteness $H_{p_i} > -\infty$, implies that $\cS_x$ and $\cS_{-x}$ are nonempty. For any $s \in \cS_x$ (at scale $w$) and $t \in \cS_{-x}$ (at scale $r$), adding the bounds gives $s + t \le C_x(w, u) + C_{-x}(r, u) = (w + r)e_p(u)$ for all $u \in S$; choosing a larger scale if $w + r < 0$ (since $C_x(w, u)$ is nondecreasing in $w$ by $e_p(u) \ge 0$) and taking an infimizing sequence for $R_p$ gives $s + t \le 0$. Thus $\cS_x$ is bounded above, and $\sup \cS_x \in \R$.
+
+Now let $s \in \cS_x$ be witnessed at scale $w$, and let $m_x, m_z > 0$ be the priced-exclusion constants of $x$ (on $B$) and $z$ (on $A \setminus B$). By~\eqref{eq:scale-mono} and recurrence of $z$, choose a large scale $v$ and index $i \in I$ with $v p_i = vp + z$ such that $C_z(v, u) \ge C_x(w, u) \ge s$ for all $u \in S$ and $v D(i, a) \ge m_z$ for all $a \in A \setminus B$. Then $H_{v p_i} - b \cdot (vp + z) \ge s$, so transfer~\eqref{eq:transfer} implies $C_z(v, u) \ge s + c m_z$ whenever $\psi(u) \in A \setminus B$. Applying~\eqref{eq:scale-mono} with $x$ and $z$ swapped yields a scale $w_1$ such that $C_x(w_1, u) \ge s + c m_z$ whenever $\psi(u) \in A \setminus B$. Similarly, taking a recurrent sample $w_2 \ge \max(w, w_1)$ on $x$ with $w_2 D(j, a) \ge m_x$ for all $a \in B$ yields $C_x(w_2, u) \ge s + c m_x$ whenever $\psi(u) \in B$, while monotonicity in scale keeps $C_x(w_2, u) \ge C_x(w_1, u) \ge s + c m_z$ for $\psi(u) \in A \setminus B$. Hence $s + c\min(m_x, m_z) \in \cS_x$ for every $s \in \cS_x$, contradicting $\sup \cS_x < \infty$. Thus $Gx \ne Gz$, which makes $G \circ T : V \to E^*$ injective and forces $\dim E = \dim E^* \ge \dim V$.
+\end{proof}
+
+\begin{theorem}[Finite-winner-list and polyhedral calibration rank bound]
+\label{thm:list}
+Let $(L, \psi)$ be a calibrated full-space convex surrogate on $E$ with $p \in \R_{>0}^Y$ and $H_p > -\infty$. Suppose there exists a finite subset $U \subset E$ containing a minimizer of $R_{p_i}$ for every $i \in I$. Then there exists a linear map $G : \R^Y \to E^*$ with $Gp = 0$ such that $Gx \ne Gz$ whenever $x$ has recurrent exclusion of $B$ and $z$ has recurrent exclusion of $A \setminus B$ (requiring neither recurrence of $-x$ nor a transfer rate). Moreover, every finite polyhedral loss whose infima are finite on a family of strictly positive laws admits such a finite winner list $U$.
+\end{theorem}
+
+\begin{proof}
+Construct the supporting panel $(b, G)$ at $p$ as in Theorem~\ref{thm:tangent}. Because $U$ is finite and $x$ recurs, one report $u^* \in U$ minimizes $R_{w_k p + x}$ along a sequence $w_k \to \infty$, with $\psi(u^*) \notin B$. Comparing against any fixed $v \in E$, dividing $R_{w_k p + x}(u^*) \le R_{w_k p + x}(v)$ by $w_k$, and letting $w_k \to \infty$ shows $u^* \in \argmin R_p$, hence $e_p(u^*) = 0$ and $C_x(w, u^*) = C_x(0, u^*)$ is constant in $w$. If $Gx = Gz$, applying~\eqref{eq:scale-mono} in both directions gives, for every sufficiently large $v$ and every $v' \in E$,
+\[
+C_z(v, u^*) \;\le\; C_x(w', u^*) \;=\; C_x(0, u^*) \;=\; C_x(w_k, u^*) \;\le\; C_x(w_k, v') \;\le\; C_z(v, v')
+\]
+(choosing $w_k$ large enough relative to $v$, and $w'$ large enough relative to $v$). Thus $u^*$ minimizes $R_{vp + z}$ for all sufficiently large $v$, contradicting recurrent exclusion of $A \setminus B$ on $z$ since $\psi(u^*) \in A \setminus B$.
+
+To construct $U$ for a finite polyhedral loss $L_y = \max_{j \in J} D_{jy}$ on strictly positive laws (\texttt{Polyhedral.list}): at any strictly positive law $q$ with $H_q > -\infty$, let $(b, G)$ be a balanced supporting panel at $q$. Applying slack rounding (Step~1 of Theorem~\ref{thm:smooth}) to the differences $D_{jy} - (b_y + g_y)$ shows that near-minimizers make every excess small (by strict positivity of $q$), and rounding forces every difference nonpositive simultaneously, proving attainment. Grouping reports by the finite set of active piece pairs $\{(y, j) : D_{jy}(u) = L_y(u)\}$ and picking one representative per realized active pattern yields a finite set $U$: if $u$ minimizes $R_q$ and $u'$ has the same active pieces, then the line through $u$ and $u'$ stays in the same affine pieces slightly past $u$ in the opposite direction, so $R_q$ is constant along the segment and $u'$ also minimizes $R_q$.
+\end{proof}
+
+\section{Tagged Confidence Shells: Rate-Dependent and Smooth-vs-Polyhedral Separations}
+\label{sec:shells}
+
+Fix $K \ge 1$ binary questions indexed by a finite set $J$ ($|J| = K$) with a distinguished index $j \in J$. Outcomes are pairs $(i, b) \in J \times \{-1, 1\}$: one question $i$ is drawn uniformly at random and a sign $b$ has conditional mean $x_i \in [-1, 1]$ given $i$. Actions are full sign vectors $a \in \{-1, 1\}^J$, paying $1$ if $a_i \ne b$ at the realized question. For algebra, use unnormalized weights $P_x(i, b) = 1 + b x_i$ (total mass $2K$). Let $a(x)_i = 1$ if $x_i > 0$ and $-1$ otherwise, and define
+\[
+D(x, a) \;=\; \sum_{i : a_i \ne a(x)_i} |x_i|.
+\]
+The unnormalized target excess is $2D(x, a)$ and the normalized target excess is $\Delta(x, a) = D(x, a)/K$.
+
+\paragraph{The shell promise.}
+Fix an injective map $N : \{-1, 1\}^J \times \N \to \N_{\ge 1}$ (in Lean, the Cantor pairing function plus one) such that $N(a, n) \to \infty$ as $n \to \infty$, and set $r_{a, n} = 8^{-N(a, n)}$. The restricted experiment consists of all bias vectors $x \in \R^J$ satisfying
+\[
+0 \;<\; |x_j| \;=\; \|x\|_\infty, \qquad r_{a(x), n} \;\le\; |x_j| \;\le\; 2 r_{a(x), n} \quad \text{for some } n \in \N.
+\]
+Because $N(a, n) \ge 1$, every bias satisfies $|x_i| \le 1/4$, so every weight lies in $[3/4, 5/4]$ and every distribution in the promise has full support. The center $x = 0$ is excluded. The bands encode the entire sign vector $a(x)$ in the magnitude of the single coordinate $x_j$.
+
+\begin{theorem}[Tagged confidence shells separation]
+\label{thm:shells}
+On the tagged confidence shells experiment for any $K = |J| \ge 1$:
+\begin{enumerate}
+\item The minimum smooth strongly convex dimension for calibration or square-root transfer is $1$.
+\item The minimum convex dimension and smooth convex dimension for linear transfer are both $K$ (with the lower bound holding on every nonempty convex report domain $S \subseteq E$).
+\item The minimum finite polyhedral dimension even for calibration (or linear transfer) is $K$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Upper bounds.}
+For part~(1) (\texttt{Shells.root\_rate}, \texttt{regular}), define the scalar $2$-strongly convex, $2$-smooth squared loss $L_{i,b}(u) = (u - K b\,\1_{i=j})^2$ on $\R$. Its conditional risk has unique minimizer $x_j$ and normalized excess $(u - x_j)^2$ (unnormalized excess $2K(u - x_j)^2$). Because distinct radii $r_{a,n} = 8^{-N(a,n)}$ differ by factors of at least $8$, the enlarged open bands $(r_{a,n}/2, 3r_{a,n})$ are pairwise disjoint across all $(a, n)$. Let $\psi(u)$ return the unique $a$ whose enlarged band contains $|u|$ (or an arbitrary fixed sign vector if none does). If $|u - x_j| < |x_j|/4$, then $|u| \in (3|x_j|/4, 5|x_j|/4) \subseteq (r_{a(x),n}/2, 3r_{a(x),n})$, so $\psi(u) = a(x)$ and $D(x, \psi(u)) = 0$. Otherwise $D(x, \psi(u)) \le K|x_j| \le 4K|u - x_j|$, yielding $\Delta(x, \psi(u)) \le 4\sqrt{e(u)}$ (in unnormalized weights, $e_{P_x}(u) \ge D^2/(8K)$). Dimension $0$ fails because both strict signs of $x_j$ appear in the promise.
+
+For parts~(2) and~(3) (\texttt{Shells.linear\_smooth}, \texttt{linear\_rate}, \texttt{hinge\_rate}), on $\R^J$ take the coordinatewise smooth linear-core loss
+\[
+L_{i, b}(u) \;=\; 2 + (u_i - 1)_+^2 + (-u_i - 1)_+^2 - b u_i
+\]
+or the polyhedral hinge loss $L_{i,b}^{\mathrm{hinge}}(u) = (1 - b u_i)_+$, with coordinate-sign link $\psi(u)_i = \operatorname{sign}(u_i)$. Both are convex, $L$ is $4$-smooth (quadratic tails outside $[-1, 1]$), and flipping any wrong coordinate $u_i$ to $\operatorname{sign}(x_i)$ reduces unnormalized risk by at least $2|x_i|$, giving $e_{P_x}(u) \ge 2 D(x, \psi(u))$ (normalized $\Delta \le e$).
+
+\emph{Lower bounds.}
+Set the excluded center $p(i, b) = 1$ and linear embedding $T : \R^J \to \R^{J \times \{-1, 1\}}$ by $(Tv)(i, b) = b v_i$. Every vector $x$ in the open-topped cone $\mathcal{C} = \{x \in \R^J : 0 < |x_j| = \|x\|_\infty\}$ rescales into every shell band $r_{a(x), n}$ as $n \to \infty$ ($w = |x_j| / r_{a(x), n} \to \infty$), so $Tx$ recurs and has priced exclusion of $\{a : a_i \ne a(x)_i\}$ with constant $|x_i|$ for every coordinate $i$ with $x_i \ne 0$. Its negation $-x$ also lies in $\mathcal{C}$, so $-Tx$ recurs, and averaging two opposite rays shows $H_p > -\infty$ (\texttt{Shells.center}). For every nonzero $v \in \R^J$, write $v = x - z$ with $x, z \in \mathcal{C}$ disagreeing strictly on some coordinate $i$:
+\begin{itemize}
+\item if $v_i = 0$ for all $i \ne j$, set $x = v/2$ and $z = -v/2$ (disagreeing on $j$);
+\item otherwise pick $i \ne j$ with $v_i \ne 0$, set $t = 1 + \sum_{k \in J} |v_k|$, and take $x = t e_j + v/2$, $z = t e_j - v/2$ (both in $\mathcal{C}$ and disagreeing strictly on $i$).
+\end{itemize}
+Applying Theorem~\ref{thm:tangent} to $T$ yields $\dim E \ge \dim \R^J = K$ for every convex linear-transfer surrogate on any nonempty convex domain $S \subseteq E$. Applying Theorem~\ref{thm:list} to $T$ yields $\dim E \ge K$ for every calibrated finite polyhedral surrogate.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:shells} exhibits an arbitrarily large reverse separation between smooth strongly convex surrogates (dimension $1$) and finite polyhedral surrogates (dimension $K$) on the identical restricted full-support experiment, and at $K = 2$ an exact $1$-to-$2$ jump when strengthening the transfer rate from $O(\sqrt{e})$ to $O(e)$. The construction relies critically on restricting the law class and on an unconstrained scale-sensitive link; it makes no claim about full-simplex exponent separations.
+\end{remark}
+
+\section{Exact Geometric Characterization at Prescribed Curvature and Finite-Law Collapse}
+\label{sec:curvature}
+
+Fix curvature parameters $0 \le m < M$ on a finite-dimensional Euclidean space $E$. Call a loss $L$ \emph{$(2m, 2M)$-curved} if every outcome section $L_y$ is $2m$-strongly convex and $2M$-smooth (at $m = 0$, this is convex and $2M$-smooth).
+
+\subsection{Bipartite Curvature Interpolation}
+
+\begin{theorem}[Bipartite curvature interpolation; \texttt{Interpolation.window\_iff}, \texttt{iff\_loss}, \texttt{pairwise}]
+\label{thm:interp}
+Fix $0 \le m < M$ and set $C = M - m > 0$. Let $(D_{jy})_{j \in J}$ be a nonempty family of affine lower panels $D_{jy}(u) = b_{jy} + g_{jy}(u)$ and let $(s_i, h_{iy})_{i \in I}$ be a nonempty family of marked sites $s_i \in E$ and upper heights $h_{iy} \in \R$ (with $I, J$ arbitrary, possibly infinite). There exists a $(2m, 2M)$-curved loss $L$ satisfying $D_{jy} \le L_y$ and $L_y(s_i) \le h_{iy}$ for all $i, j, y$ if and only if for each outcome $y$ there exist vectors $(w_{jy})_{j \in J}$ and $(a_{iy})_{i \in I}$ in $E$ such that (suppressing $y$), with
+\[
+F_j(u) \;=\; D_j(u) + m\|u - w_j\|^2 - m\|u\|^2, \qquad q_j \;=\; g_j - 2m w_j,
+\]
+every pair $(i, j) \in I \times J$ satisfies the single bipartite quadratic inequality
+\begin{equation}
+\label{eq:bipartite}
+F_j(a_i) + \frac{\|q_j\|^2}{4C} + C\|s_i - a_i\|^2 \;\le\; h_i - m\|s_i\|^2.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+First (\texttt{Geometry.Window.smooth}, \texttt{Interpolation.Smooth.sharp}, \texttt{window\_iff}), a function $f : E \to \R$ is $2m$-strongly convex and $2M$-smooth if and only if at every $x \in E$ there exists $g_x \in E^*$ satisfying the quadratic window
+\[
+m\|z - x\|^2 \;\le\; f(z) - f(x) - g_x(z - x) \;\le\; M\|z - x\|^2 \qquad \forall z \in E.
+\]
+Indeed, the window immediately identifies $g_x = \nabla f(x)$, and combining one lower tangent with two upper bounds gives $(g_x - g_y)(v) \le M(\|x - y\|^2 + \|v\|^2)$, which upon rescaling $v$ to length $\|x - y\|$ yields $2M$-Lipschitzness of $\nabla f$. Conversely, for convex $2M$-smooth $f$, if $k$ is the infimal valid upper quadratic coefficient, splitting a segment at its midpoint yields coefficient $(k + M)/2$, forcing $k \le M$; subtracting $m\|\cdot\|^2$ gives the lower bound.
+
+\emph{Necessity.} Suppose $L_y$ is $(2m, 2M)$-curved, $D_j \le L_y$, and $L_y(s_i) \le h_i$. For each $j$, raise $D_j$ to a quadratic floor $D_j(u) + m\|u - w_j\|^2 \le L_y(u)$: if $m > 0$, minimize the $2m$-strongly convex function $L_y - D_j$ at $w_j$ (\texttt{Quadratic.Window.lift\_floor}); if $m = 0$, take $w_j = 0$. Subtracting $m\|u\|^2$ produces a convex $2C$-smooth function $\tilde{L}(u) = L_y(u) - m\|u\|^2$ dominating every affine $F_j$ with $\tilde{L}(s_i) \le h_i - m\|s_i\|^2$. At each mark $s_i$, the upper Taylor paraboloid of $\tilde{L}$ takes the form $\tilde{L}(s_i) + \langle \nabla\tilde{L}(s_i), u - s_i\rangle + C\|u - s_i\|^2 = \beta_i + C\|u - a_i\|^2$ with $a_i = s_i - \nabla\tilde{L}(s_i)/(2C)$ and $\beta_i = \tilde{L}(s_i) - C\|s_i - a_i\|^2$. Because this paraboloid dominates $F_j(u)$ (whose slope is $q_j$), completing the square gives $\beta_i \ge F_j(a_i) + \|q_j\|^2/(4C)$, which combined with $\tilde{L}(s_i) \le h_i - m\|s_i\|^2$ yields~\eqref{eq:bipartite}.
+
+\emph{Sufficiency (\texttt{Envelope.Caps.interpolate}).} Given $(w_j, a_i)$ satisfying~\eqref{eq:bipartite}, define $\tilde{L}(u)$ as the pointwise infimum of all translated paraboloids $b + C\|u - a\|^2$ ($a \in E$, $b \in \R$) that dominate every $F_j$. By~\eqref{eq:bipartite}, each pair $(a_i, h_i - m\|s_i\|^2 - C\|s_i - a_i\|^2)$ is admissible, so $\tilde{L}$ is finite, satisfies $\tilde{L}(s_i) \le h_i - m\|s_i\|^2$, and dominates every $F_j$. Admissibility of $(a, b)$ is equivalent to $b \ge F_j(a) + \|q_j\|^2/(4C)$ for all $j$, which is convex in $(a, b)$ because $F_j$ is affine. Joint convexity of $(u, a, b) \mapsto b + C\|u - a\|^2$ therefore passes to the infimum $\tilde{L}$. Moreover, $C\|u\|^2 - \tilde{L}(u) = \sup_{(a, b)} \{2C\langle a, u\rangle - C\|a\|^2 - b\}$ is a supremum of affine functions, hence convex. Adding affine supports of $\tilde{L}$ and $C\|\cdot\|^2 - \tilde{L}$ at any $x$ gives the exact $(0, C)$ quadratic window for $\tilde{L}$, and restoring $m\|u\|^2$ yields a $(2m, 2M)$-curved section $L_y = \tilde{L} + m\|\cdot\|^2$ meeting all floors and marks---with no pairwise mark-to-mark compatibility constraints even when $I$ and $J$ are infinite.
+\end{proof}
+
+\subsection{Combining Curvature Interpolation with Decision Constraints}
+
+\begin{theorem}[Exact curvature-constrained geometric criteria]
+\label{thm:programs}
+Fix $0 \le m < M$, an experiment $(p_i, \Gamma_i)_{i \in I}$, and real targets $(l_i, h_i, b_i)_{i \in I}$. There exists a $(2m, 2M)$-curved surrogate $(L, \psi)$ on $E$ ($\dim E = d$) satisfying
+\[
+R_{p_i}(u) \ge l_i \;\;(\forall u \in E), \qquad \exists s_i \in E,\; R_{p_i}(s_i) \le h_i, \qquad R_{p_i}(u) \le b_i \implies \psi(u) \in \Gamma_i
+\]
+if and only if there exist marked sites $s_i \in E$, heights $h_{iy} \in \R$ with $\sum_y p_{iy} h_{iy} \le h_i$, and a book of affine panels $(D_{jy})_{j \in J}$ bounded above pointwise per outcome, such that:
+\begin{enumerate}
+\item every panel lies below the marks ($D_{jy}(s_i) \le h_{iy}$), and for each $i \in I$ the book contains a panel with $\sum_y p_{iy} g_{jy} = 0$ and $\sum_y p_{iy} b_{jy} \ge l_i$;
+\item for every subfamily $S \subseteq I$ with $\bigcap_{i \in S} \Gamma_i = \varnothing$ and every closed integer-radius ball $\overline{B}(0, R) \subset E$, there exist at most $d + 1$ pairs $(i_k, j_k) \in S \times J$ whose halfspaces $\{u : \sum_y p_{i_k, y} D_{j_k, y}(u) \le b_{i_k}\}$ have empty intersection on $\overline{B}(0, R)$;
+\item the bipartite curvature inequalities~\eqref{eq:bipartite} hold for the book and marks.
+\end{enumerate}
+Specializing the parameters yields exact tests for:
+\begin{itemize}
+\item \emph{Calibration:} existentially choose $(l, h, b)$ with $h_i < b_i$ for all $i \in I$;
+\item \emph{Attained indirect elicitation:} set $l_i = h_i = b_i$ for all $i \in I$;
+\item \emph{Prescribed transfer~\eqref{eq:transfer} at constant $c > 0$:} choose one $\beta_i \in \R$ per $i \in I$ and replicate each law over $(\eta, t) \in (0, \infty) \times \R$ with $(l, h, b) = (\beta_i, \beta_i + \eta, \beta_i + t)$ and allowed actions $\{a \in A : c D(i, a) \le t\}$.
+\end{itemize}
+Furthermore, whenever every forbidden family admits a finite witness (in particular when $A$ or $I$ is finite), calibration reduces to the smaller balanced-cut \texttt{Design} test of~\cite{SeinariConvexReports2026} augmented with~\eqref{eq:bipartite} (\texttt{Interpolation.\allowbreak calibration\_iff}), which uses finitely many variables and inequalities when $I$ is finite.
+\end{theorem}
+
+\begin{proof}
+Given a $(2m, 2M)$-curved surrogate $(L, \psi)$, take all affine minorant panels of $L$ as the book, set $h_{iy} = L_y(s_i)$, and invoke convex duality for the balanced floor panels (\texttt{Domain.support}). At every report $u$, a touching affine panel matches $L_y(u)$ on every outcome, so the halfspaces of any forbidden family $S$ have empty intersection on $\overline{B}(0, R)$; compactness and Helly's theorem produce at most $d + 1$ separating pairs, and Theorem~\ref{thm:interp} gives~\eqref{eq:bipartite}. Conversely, Theorem~\ref{thm:interp} reconstructs a $(2m, 2M)$-curved loss $L$ from the book and marks; balanced floors force $R_{p_i} \ge l_i$, marks force $R_{p_i}(s_i) \le h_i$, and at every report $u \in E$ (contained in some integer ball), the laws meeting $R_{p_i}(u) \le b_i$ admit a common allowed action $\psi(u)$ by condition~(2) (reusing \texttt{Portfolio.Separates} and \texttt{decode} from~\cite{SeinariConvexReports2026}). The three specializations follow directly: for transfer, arbitrarily small $\eta > 0$ pins $\beta_i = H_{p_i}$, and setting $t = e_{p_i}(u)$ forces $c D(i, \psi(u)) \le e_{p_i}(u)$ without attainment, continuity of $D$, or finiteness of $A$.
+\end{proof}
+
+\subsection{Collapse on Finite Experiments}
+
+\begin{theorem}[Finite-law collapse; \texttt{Finite.finite\_iff}, \texttt{finite\_transfer}]
+\label{thm:finite}
+If $I$ is finite and nonempty, then existence of a calibrated convex surrogate on $E$ is equivalent to existence on the same space $E$ of a calibrated smooth strongly convex surrogate (and likewise to finite polyhedral or smooth convex). If $A$ is also finite, every calibrated surrogate on $E$ transfers every finite penalty $D$ vanishing on $\Gamma_i$ with some uniform positive coefficient $c > 0$.
+\end{theorem}
+
+\begin{proof}
+By the finite-design extraction theorem of~\cite{SeinariConvexReports2026} (\texttt{finite\_polyhedral}), any calibrated convex surrogate on a finite experiment can be replaced in the same dimension by a finite polyhedral calibrated surrogate. Applying Theorem~\ref{thm:smooth} produces a smooth convex calibrated surrogate $(K, \varphi)$ on $E$ with witnesses $v_i$ and gaps $\epsilon_i > 0$. Choose $m > 0$ with $m \le \epsilon_i / (2(1 + \|p_i\|_1 \|v_i\|^2))$ for all $i \in I$ and add $m\|u\|^2$ to every section; risks never decrease, while $R_{p_i}(v_i)$ rises by at most $\epsilon_i/2$, leaving gap at least $\epsilon_i/2 > 0$. When $A$ is finite, choosing $c > 0$ below $\min_{i, a : a \notin \Gamma_i} \epsilon_i / (1 + |D(i, a)|)$ yields~\eqref{eq:transfer}.
+\end{proof}
+
+\section{Limitations and Open Problems}
+\label{sec:limits}
+
+\begin{enumerate}
+\item \textbf{Conditional versus statistical guarantees.} All ten theorems concern conditional risk and pointwise regret transfer. Translating them into finite-sample guarantees requires measurable decision rules and control of hypothesis-class approximation and estimation errors.
+\item \textbf{Smoothing arbitrary non-polyhedral convex losses.} Theorem~\ref{thm:smooth} starts from a finite polyhedral surrogate and allows the smoothness parameter $2M$ to increase as $\alpha \uparrow 1$. Whether unrestricted convex calibration dimension always equals smooth convex calibration dimension on every full-simplex task remains open.
+\item \textbf{Intermediate rates and full-simplex exponent gaps.} Theorem~\ref{thm:shells} separates square-root transfer ($O(\sqrt{e})$) from linear transfer ($O(e)$) on a restricted family of full-support laws using a scale-sensitive decoder. Intermediate transfer exponents $e^\theta$ ($\theta \in (1/2, 1)$) and the question whether changing the exponent alone can separate unrestricted convex prediction dimensions on a full finite simplex remain open.
+\item \textbf{Coordinate dimension versus computational and statistical cost.} Report dimension counts real output coordinates only; it does not measure conditioning of the Moreau parameter $M$, decoder complexity (such as resolving arbitrarily small shells in Theorem~\ref{thm:shells}), or sample complexity.
+\end{enumerate}
+
+\section{Machine-Checked Verification (Lean 4)}
+\label{sec:lean}
+
+Every theorem in this paper (Theorems~\ref{thm:smooth}--\ref{thm:finite} and all seven exact minima in Table~\ref{tab:summary}) is machine-checked in Lean~4 (\texttt{v4.33.0}) under \texttt{--trust=0}. Running \texttt{./run.sh} from this paper's directory builds all project libraries with \texttt{moreLeanArgs = ["--trust=0"]} and executes \texttt{Audit.lean} via \texttt{Seinari.auditProject}, which traverses every declaration (including private and generated declarations) of every imported project module and verifies that only the standard axioms \texttt{Quot.sound}, \texttt{Classical.choice}, and \texttt{propext} appear. The audit checks 33 modules, 582 declarations, and 398 theorems in \texttt{SmoothRates}, together with the 10 imported modules, 298 declarations, and 138 theorems from \texttt{ConvexReports}, with zero errors, zero warnings, and zero \texttt{sorry}, \texttt{admit}, custom axioms, or unsafe escape hatches. Table~\ref{tab:lean} maps each manuscript result to its Lean~4 modules and declarations.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{8.6cm}@{}}
+\toprule
+Paper Result & Lean Module(s) (\texttt{SmoothRates/}) & Exact Lean Symbols \\
+\midrule
+Theorem~\ref{thm:smooth} & \texttt{Projection.lean}, \texttt{Round.lean}, \texttt{Moreau.lean}, \texttt{Polyhedral.lean} & \texttt{Projection.round}, \texttt{Polyhedral.\{shrink, robust, smooth\}}, \texttt{Moreau.\{formula, window, comparison\}}, \texttt{Dominates.\{calibration, transfer\}} \\
+Theorem~\ref{thm:strict} & \texttt{Unique.lean}, \texttt{Tie.lean}, \texttt{Escape.lean}, \texttt{Limit.lean}, \texttt{Bump.lean}, \texttt{Quotient.lean}, \texttt{Strict.lean} & \texttt{Single.localize}, \texttt{Tie.\{boundary, ties, no\_unique\}}, \texttt{Escape.escape\_support}, \texttt{Limit.\{Recedes.transfer, transversal\}}, \texttt{Bump.\{lift\_transfer, lift\_smooth\}}, \texttt{Quotient.\{nowhere, drop, drop\_smooth\}}, \texttt{Model.\{plus\_one, smooth\_plus\_one\}} \\
+Theorem~\ref{thm:rootfloor} & \texttt{Power.lean}, \texttt{Strong.lean}, \texttt{Quotient.lean} & \texttt{Power.\{growth, quadratic\_path, root\_floor\}}, \texttt{Strong.strong\_min}, \texttt{Quotient.no\_strong} \\
+Theorem~\ref{thm:ordinal} & \texttt{Flags.lean}, \texttt{Endpoints.lean}, \texttt{Ordinal.lean}, \texttt{OrdinalStrict.lean}, \texttt{Pinball.lean}, \texttt{Strong.lean}, \texttt{Results.lean} & \texttt{Single.\{persistent, interior, flag\}}, \texttt{Ordinal.\{refine\_tie, same, lower, dimensions\}}, \texttt{Endpoints.\{attained\_on\_support, nonattained\_face\}}, \texttt{OrdinalStrict.\{one\_endpoint, single\_lower, strict\_fast\_lower, strict\_fast\_upper\}}, \texttt{Pinball.scalar\_smooth}, \texttt{Strong.Ordinal.\{strong\_lower, sharp\}} \\
+Theorem~\ref{thm:tangent} & \texttt{Tangent.lean} & \texttt{Tangent.\{clash, rank\}} \\
+Theorem~\ref{thm:list} & \texttt{Fan.lean}, \texttt{PolyRank.lean} & \texttt{Polyhedral.list}, \texttt{Tangent.list\_rank} \\
+Theorem~\ref{thm:shells} & \texttt{Shells.lean}, \texttt{Scalar.lean}, \texttt{Linear.lean}, \texttt{ShellRank.lean}, \texttt{Results.lean} & \texttt{Shells.\{scaled, chord, center, lower, root\_rate, regular, linear\_smooth, linear\_rate, hinge\_rate, poly\_lower, dimensions\}} \\
+Theorem~\ref{thm:interp} & \texttt{Geometry.lean}, \texttt{Quadratic.lean}, \texttt{Envelope.lean}, \texttt{Interpolation.lean} & \texttt{Geometry.Window.smooth}, \texttt{Quadratic.Window.lift\_floor}, \texttt{Envelope.Caps.interpolate}, \texttt{Interpolation.\{Smooth.sharp, window\_iff, iff\_loss, pairwise\}} \\
+Theorem~\ref{thm:programs} & \texttt{Programs.lean}, \texttt{Interpolation.lean} & \texttt{Programs.\{test\_iff, calibration\_iff, indirect\_iff, rate\_iff\}}, \texttt{Interpolation.calibration\_iff} \\
+Theorem~\ref{thm:finite} & \texttt{Finite.lean} & \texttt{Finite.\{finite\_iff, finite\_transfer\}} \\
+\bottomrule
+\end{tabular}
+\caption{Traceability between manuscript theorems and Lean~4 declarations under \texttt{SmoothRates/}.}
+\label{tab:lean}
+\end{table}
+
+\FloatBarrier
+{\small\sloppy
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+
+\bibitem{AgarwalAgarwal2015}
+A.~Agarwal and S.~Agarwal.
+On consistent surrogate risk minimization and property elicitation.
+In \emph{COLT}, PMLR 40:4--22, 2015.
+\url{https://proceedings.mlr.press/v40/Agarwal15.pdf}
+
+\bibitem{Bao2023}
+H.~Bao.
+Proper losses, moduli of convexity, and surrogate regret bounds.
+In \emph{COLT}, PMLR 195:525--547, 2023.
+\url{https://proceedings.mlr.press/v195/bao23a/bao23a.pdf}
+
+\bibitem{BaoScottSugiyama2020}
+H.~Bao, C.~Scott, and M.~Sugiyama.
+Calibrated surrogate losses for adversarially robust classification.
+In \emph{COLT}, PMLR 125:408--451, 2020.
+\url{https://proceedings.mlr.press/v125/bao20a/bao20a.pdf}
+
+\bibitem{CaoBaoAn2026}
+Y.~Cao, H.~Bao, and B.~An.
+Toward minimal-dimensional convex calibrated surrogate losses for classification with rejection.
+Manuscript, 2026.
+\url{https://www3.ntu.edu.sg/home/boan/papers/NeurIPS26_CwR.pdf}
+
+\bibitem{CaoBaoFengAn2025}
+Y.~Cao, H.~Bao, L.~Feng, and B.~An.
+Establishing linear surrogate regret bounds for convex smooth losses via convolutional Fenchel--Young losses.
+In \emph{NeurIPS}, 38, 2025.
+\url{https://papers.neurips.cc/paper_files/paper/2025/file/2fbeed1dd7162f91804e7b9246e0c1a8-Paper-Conference.pdf}
+
+\bibitem{Dudik2022}
+M.~Dud\'ik, R.~E.~Schapire, and M.~Telgarsky.
+Astral space: Convex analysis at infinity.
+arXiv:2205.03260, 2022.
+\url{https://arxiv.org/abs/2205.03260}
+
+\bibitem{Finocchiaro2021}
+J.~Finocchiaro, R.~Frongillo, and B.~Waggoner.
+Unifying lower bounds on prediction dimension of consistent convex surrogates.
+In \emph{NeurIPS}, 34, 2021. (Preprint: arXiv:2102.08218.)
+\url{https://proceedings.neurips.cc/paper_files/paper/2021/file/b91a76b0b2fa7ce160212f53f3d2edba-Paper.pdf}
+
+\bibitem{Finocchiaro2024}
+J.~Finocchiaro, R.~M.~Frongillo, and B.~Waggoner.
+An embedding framework for the design and analysis of consistent polyhedral surrogates.
+\emph{JMLR}, 25(63):1--60, 2024.
+\url{https://jmlr.org/papers/volume25/22-0743/22-0743.pdf}
+
+\bibitem{FrongilloWaggoner2021}
+R.~Frongillo and B.~Waggoner.
+Surrogate regret bounds for polyhedral losses.
+In \emph{NeurIPS}, 34, 2021.
+\url{https://proceedings.neurips.cc/paper_files/paper/2021/file/b4572f47b7c69e27b8e46646d9579e67-Paper.pdf}
+
+\bibitem{Khurana2025}
+D.~Khurana, A.~Thilagar, D.~Kimpara, and R.~Frongillo.
+Consistency conditions for differentiable surrogate losses.
+In \emph{NeurIPS}, 38, 2025.
+\url{https://proceedings.neurips.cc/paper_files/paper/2025/file/c52d0836624a1f7c55cfc5aed8c501f4-Paper-Conference.pdf}
+
+\bibitem{MohriZhong2026}
+M.~Mohri and Y.~Zhong.
+Linear-core surrogates.
+In \emph{ICML}, PMLR 306, 2026.
+\url{https://proceedings.mlr.press/v306/mohri26d.html}
+
+\bibitem{Nueve2024}
+E.~Nueve, B.~Waggoner, D.~Kimpara, and J.~Finocchiaro.
+Trading off consistency and dimensionality of convex surrogates for multiclass classification.
+In \emph{NeurIPS}, 37, 2024.
+\url{https://proceedings.neurips.cc/paper_files/paper/2024/file/ba9e6976157ee25a10c2e9d95102590f-Paper-Conference.pdf}
+
+\bibitem{Pedregosa2017}
+F.~Pedregosa, F.~Bach, and A.~Gramfort.
+On the consistency of ordinal regression methods.
+\emph{JMLR}, 18(55):1--35, 2017.
+\url{https://jmlr.org/papers/volume18/15-495/15-495.pdf}
+
+\bibitem{RamaswamyAgarwal2016}
+H.~G.~Ramaswamy and S.~Agarwal.
+Convex calibration dimension for multiclass loss matrices.
+\emph{JMLR}, 17(14):1--45, 2016.
+\url{https://www.jmlr.org/papers/volume17/14-316/14-316.pdf}
+
+\bibitem{SeinariConvexReports2026}
+Seinari Research.
+Exact prediction dimension of convex surrogates.
+Companion paper and Lean~4 library (\texttt{ConvexReports}, \texttt{06-convex-surrogate-complexity}), December 2026.
+
+\bibitem{Taylor2017}
+A.~B.~Taylor, J.~M.~Hendrickx, and F.~Glineur.
+Smooth strongly convex interpolation and exact worst-case performance of first-order methods.
+\emph{Mathematical Programming}, 161(1--2):307--345, 2017. (Preprint: arXiv:1502.05666.)
+\url{https://arxiv.org/abs/1502.05666}
+
+\bibitem{WangScott2020}
+Y.~Wang and C.~D.~Scott.
+Weston--Watkins hinge loss and ordered partitions.
+In \emph{NeurIPS}, 33, 2020.
+\url{https://proceedings.neurips.cc/paper_files/paper/2020/file/e5e6851e7f7ffd3530e7389e183aa468-Paper.pdf}
+
+\bibitem{WangScott2023}
+Y.~Wang and C.~D.~Scott.
+On classification-calibration of gamma-phi losses.
+In \emph{COLT}, PMLR 195:4929--4951, 2023.
+\url{https://proceedings.mlr.press/v195/wang23c/wang23c.pdf}
+
+\bibitem{WangScott2024}
+Y.~Wang and C.~D.~Scott.
+Unified binary and multiclass margin-based classification.
+\emph{JMLR}, 25(143):1--51, 2024.
+\url{https://jmlr.org/papers/v25/23-1599.html}
+
+\end{thebibliography}}
+
+\end{document}

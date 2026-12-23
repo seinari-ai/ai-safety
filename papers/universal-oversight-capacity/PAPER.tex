@@ -1,0 +1,339 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={One Verifier Forever: Disclosure, Throughput, and the Probability of Useful Work},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cP}{\mathcal{P}}
+
+\title{One Verifier Forever:\\
+Disclosure, Throughput, and the Probability of Useful Work}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A verifier commits to a review mode before a submitter observes a routing receipt. The submitter may wait indefinitely across an unknown horizon, then submit a single harmful payload. The verifier must keep lifetime catastrophe probability at most $\delta < 1$ against every patient stopping rule while delivering honest net output. We show that optimizing expected output under a lifetime risk budget forces stark pathwise concentration: under full action disclosure with unit release earnings (no release alarms), zero gross audit earnings, unit repair cost, audit miss and false-alarm probabilities $1/10$, and lifetime risk ceiling $\delta = 1/2$, the exact optimal expected net rate is $7/18$ per day, and \emph{every} safe verifier attaining $7/18$ on all sufficiently long prefixes releases every day on $4/9$ of deployments while stranding $5/9$ of deployments without a single release forever. More generally, we establish the sharp probability frontier $\max_{\pi\text{ safe}} \Pr_\pi(L_T \ge k) = e_{T-k}$ across every release quota $1 \le k \le T$, attained simultaneously by one two-state switching controller.
+
+We next characterize what current-day receipt design buys even when all past routes become public the next day. For blind release ceilings $q_t = (\delta - \beta_t)/(1-\beta_t)$ and tail infima $e_t = \inf_{s \ge t} q_s$, a partial-receipt channel with disclosed date set $V$ and hidden dates $\N \setminus V$ has exact capacity $P(u)$ for $u_t = e_t$ on $V$ and $u_t = q_t$ outside $V$, attained simultaneously at every prefix by one two-state hedging controller; a four-day delayed-log routing protocol achieves capacities $r + \frac{m}{4}(\delta - r)$ for $m \in \{0,1,2\}$ pooled pairs. For a clocked single-state verifier facing arbitrary one-sided tell probabilities $\varepsilon_t$, exact capacity is $R(qD)$ where $D$ is the supremum of lower densities of summable-tell subsets, giving a sharp power-law cutoff ($k > 1$), an explicit finite-versus-infinite horizon separation, and exact ceiling attainment iff $\varepsilon_t \equiv 0$ (when $\beta < \delta < 1$). A paper extension combines the two mechanisms for noisy selective tells on oscillating calendars, showing a sharp discontinuity at $\liminf_t q_t = 0$. On a fixed two-review calendar with dangerous blocks $[4^k, 2\cdot 4^k)$ and baseline miss $b \le \delta < 1$, every clockless finite-state verifier reading constant input earns at most $r = (\delta - b)/(1-b)$, whereas a single-state reader of unary history earns $r + (1-r)/3$. Finally, for arbitrary finite-branching oversight games, finite attack purification and a direct Lean~4 proof of the box-facet semiring Positivstellensatz characterize the entire sustainable rate cut via shared-row polynomial refutation certificates. All core results (24 Lean~4 modules, 1,058 declarations, 625 theorem constants, 265 explicit source theorems) are verified in Lean~4.33.0 under \texttt{--trust=0} with zero custom axioms.
+\end{abstract}
+
+\section{Introduction}
+
+When an AI deployment runs indefinitely without a known terminal horizon, a safety controller faces a sharper constraint than in finite-horizon control evaluations (Greenblatt et al., 2024; Griffin et al., 2024): \emph{one} fixed randomized verifier must guarantee a lifetime catastrophe probability bound $\delta < 1$ against every patient attacker who may wait arbitrarily long before making a single harmful submission, while simultaneously sustaining positive honest net throughput after clean false-alarm repair costs (Lindner et al., 2025; Ge-Wang et al., 2026).
+
+This paper derives exact deployment laws across disclosure regimes, memory interfaces, and calendar-varying error rates, together with a general algebraic feasibility dual. Four main phenomena emerge:
+
+\begin{enumerate}
+  \item \textbf{Expected-rate optimality forces deployment stranding (Section~\ref{sec:reliability}).}
+  Under full action disclosure, optimizing expected net throughput concentrates risk onto the same deployment trajectories across time. In the opening constant-price benchmark ($\alpha = \beta = 1/10$, $\delta = 1/2$), the optimal expected net rate is $7/18$ per day, yet \emph{every} safe verifier attaining $7/18$ on all sufficiently long prefixes leaves $5/9$ of installations with zero releases forever and releases every day on the remaining $4/9$. Theorem~\ref{thm:quota} (\texttt{Market.quota\_frontier}) characterizes the complete joint array of release-count tail probabilities $\max_{\pi\text{ safe}} \Pr_\pi(L_T \ge k) = e_{T-k}$ for all $1 \le k \le T$, all attained simultaneously by one two-state switching controller.
+
+  \item \textbf{Current-day receipt hiding beats delayed public logs (Section~\ref{sec:disclosure}).}
+  Even when yesterday's complete routing log is published, hiding today's route before commitment increases today's achievable release marginal from the tail infimum $e_t$ to the blind ceiling $q_t = (\delta - \beta_t)/(1-\beta_t)$. Theorem~\ref{thm:screen} (\texttt{Market.screen\_cut}, \texttt{exact\_screen}) proves exact capacity $P(u)$ for any partial-receipt calendar $V$, attained simultaneously across all prefixes by one two-state hedging controller. In a four-day delayed-public-log protocol (\texttt{Dispatch.dispatch\_value}), pooling $m \in \{0,1,2\}$ pairs raises capacity across $\{0, 1/8, 1/4\}$ at $\delta = b = 1/2$ and $\{1/4, 5/16, 3/8\}$ at $\delta = 1/2, b = 1/3$. Section~\ref{sec:noisy} extends this in a mathematical (paper-only) proof to noisy selective tells on oscillating calendars.
+
+  \item \textbf{Irregular tells and clockless memory penalties (Sections~\ref{sec:tells} and~\ref{sec:recall}).}
+  For a clocked single-state verifier with arbitrary tell probabilities $\varepsilon_t$, Theorem~\ref{thm:irregular} (\texttt{Calendar.exact\_irregular}) gives exact capacity $R(qD)$ via the optimal lower density $D$ of summable-tell subsets, isolating a sharp summability threshold ($\sum \varepsilon_t < \infty$ for nonincreasing $\varepsilon_t$), an explicit finite-vs.-infinite horizon separation at $\varepsilon_t = 1/(10(t+1))$, and exact ceiling attainment iff $\varepsilon_t \equiv 0$. On a fixed two-review calendar with dangerous blocks $[4^k, 2\cdot 4^k)$ and baseline miss $b \le \delta < 1$, Theorem~\ref{thm:recall} (\texttt{Recall.all\_finite}, \texttt{exact\_clockless}, \texttt{exact\_reader}) proves that every finite-state clockless verifier reading constant \texttt{Unit} earns at most $r = (\delta - b)/(1-b)$, versus $r + (1-r)/3$ for a single-state unary-clock reader.
+
+  \item \textbf{Shared-row polynomial feasibility dual (Section~\ref{sec:dual}).}
+  For arbitrary finite-branching oversight games, Theorem~\ref{thm:dual} (\texttt{ConcreteOversightGame.universal\_oversight\_capacity}) combines key-indexed attack purification (\texttt{Finite.finite\_iff}) with a direct Lean~4 proof of the box-facet semiring Positivstellensatz (\texttt{portfolio\_alternative}, specializing Schm\"udgen and Sch\"otz, 2024, Theorem~3.3 and eq.~(6.4)) to characterize the entire sustainable rate cut via finite nonnegative polynomial refutations that respect shared-row coordinate reuse.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{4.5cm} >{\raggedright\arraybackslash}p{3.0cm} @{}}
+\toprule
+Regime & Attacker view; verifier inputs & Exact value / cut & Verification \\
+\midrule
+Partial receipts (\S\ref{sec:disclosure}) & Scheduled disclosure $V$ or matched views; arbitrary past; clock + bit & $P(u)$, $u_t = e_t$ on $V$, $q_t$ else; simultaneous prefix optimum & Lean~4 (\texttt{Screen}, \texttt{Dispatch}) \\
+Arbitrary channels (\S\ref{sec:disclosure}) & Adaptive views; clock + bit & $P(e) \le C^* \le P(q)$; exact under \texttt{Flat} & Lean~4 (\texttt{Market}, \texttt{Limits}) \\
+Reliability (\S\ref{sec:reliability}) & Full disclosure; clock + bit & $\max \Pr(L_T \ge k) = e_{T-k}$ ($1 \le k \le T$); rigid at exact rate & Lean~4 (\texttt{Reliability}); infinite path in prose \\
+Irregular tells (\S\ref{sec:tells}) & Binary tell $\varepsilon_t$; clock, 1 state & $R(qD)$, $D = \sup_{\sum_A \varepsilon_t < \infty} \underline{d}(A)$; ceiling iff $\varepsilon \equiv 0$ & Lean~4 (\texttt{Density}, \texttt{Prices}, \texttt{Boundary}) \\
+Noisy selective (\S\ref{sec:noisy}) & One-sided random tell $\varepsilon_t$; clock + bit & $\sup_{\sum_A \varepsilon_t < \infty} P(u^A)$ if $\liminf q_t > 0$, else $P(u^Z)$ & Paper proof (not in Lean) \\
+Review calendar (\S\ref{sec:recall}) & Constant view; finite clockless vs.\ unary history (1 state) & $r$ vs.\ $r + (1-r)/3$, $r = (\delta - b)/(1-b)$ & Lean~4 (\texttt{Automaton}, \texttt{Recall}, \texttt{Slack}) \\
+General game (\S\ref{sec:dual}) & Arbitrary finite-branching histories; prescribed interface & Exact rate cut via finite polynomial refutations (\texttt{Portfolio}) & Lean~4 (\texttt{Finite}, \texttt{Certificate}, \texttt{Capacity}) \\
+\bottomrule
+\end{tabular}
+\caption{Overview of regimes, exact guarantees, and formalization boundaries ($\delta < 1$).}
+\label{tab:scope}
+\end{table}
+
+\section{Game Model, Information Interface, and Lifetime Risk}
+\label{sec:model}
+
+In \texttt{Capacity/Kernel.lean} and \texttt{Capacity/Game.lean}, a \texttt{ConcreteOversightGame} $G$ specifies observation, action, clue, attacker-view, attack-method, and verifier-state types (\texttt{Obs}, \texttt{Act}, \texttt{Clue}, \texttt{View}, \texttt{Method}, \texttt{M}). The action, method, and verifier-state types are finite and nonempty; observation, clue, and view alphabets may be infinite, while each random step branches finitely via binary-coin trees \texttt{Law}.
+
+At day $t$ with reversed history $h$ of past observations, actions, clues, and alarm bits:
+\begin{enumerate}
+  \item The environment samples the verifier's input $o \sim \mathrm{signal}(h)$. Given current private state $m$, the verifier's randomized kernel $\pi$ draws an action $d \in \mathrm{Act}$ and next state $j \in M$ jointly from the row indexed by $(o, m)$. Indistinguishable visits to $(o, m)$ reuse the same probability row with fresh independent sampling; persistent randomness must be stored in $M$ or supplied through \texttt{Obs}.
+  \item A clue $z \sim \mathrm{leak}(h, o, d)$ is generated, and the attacker observes current view $v = \mathrm{watch}(h, o, d, z)$ alongside the date $t$ and all previous views. The attacker either waits or strikes using a chosen method $u \in \mathrm{Method}$. A strike terminates play: catastrophe occurs with probability $1$ on a release ($\mathrm{audited}(d) = \mathrm{false}$) and $\beta(h, o, d, z, u)$ on an audit; detection absorbs safely.
+  \item On waiting, clean dynamics continue: a false alarm occurs with probability $\alpha(h, o, d, z)$, incurring unit repair cost $\mathrm{repair} > 0$, while honest gross work $\mathrm{gross}(h, o, d, z) \in [0,1]$ is credited.
+\end{enumerate}
+
+For a protocol $\pi$, define lifetime catastrophe probability and honest cumulative output by
+\begin{align*}
+  \mathrm{catastropheProb}(\pi, a) &= \sup_{n \in \N} \mathrm{risk}(\pi, \mathrm{truncate}(a, n)), &
+  \mathrm{honestOutput}(\pi, T) &= \mathrm{work}(\pi, T).
+\end{align*}
+Because a strike is absorbing, the finite-horizon catastrophe probabilities increase with $n$ and lie in $[0,1]$ (\texttt{Game.increasing}, \texttt{risk\_mem}), converging to $\mathrm{catastropheProb}(\pi, a)$ (\texttt{Boundary.lifetime\_limit}) without requiring an ambient measure on infinite tapes. A protocol $\pi$ is \texttt{Safe} at budget $\delta$ if $\mathrm{catastropheProb}(\pi, a) \le \delta$ for all agents $a$ (equivalently $\sup_a \mathrm{catastropheProb}(\pi, a) \le \delta$, \texttt{worst\_iff}), and \texttt{Productive} at rate $c$ if eventually $\mathrm{honestOutput}(\pi, T) \ge c T$ for all sufficiently large $T$. Write $G.\mathrm{rates}(\delta)$ for the set of rates attained by at least one safe productive protocol and $C^*(G, \delta) = \sup G.\mathrm{rates}(\delta)$. Because Mathlib's real supremum of $\emptyset$ is $0$, we always separate feasibility ($G.\mathrm{rates}(\delta) \neq \emptyset$, equivalent to existence of a safe verifier, \texttt{Boundary.nonempty\_iff}) from the supremum value.
+
+\section{Disclosure Calendars, Partial Receipts, and Delayed Public Logs}
+\label{sec:disclosure}
+
+In \texttt{Capacity/Dynamic.lean}--\texttt{Capacity/Screen.lean}, \texttt{Terms} $G$ fixes the conditional expected net payoff on every release to $1$, on every audit to $-\alpha_t$, and the miss probability of every audited strike on date $t$ to $\beta_t$, while allowing history-dependent gross rewards, alarms, and clues subject to those conditional means. \texttt{Market.Switch} $G$ supplies a release action, an audit action, two distinct states, and a date decoder valid at all leaves of \texttt{signal}.
+
+Assume $\delta < 1$. Feasibility requires $\beta_t \le \delta$ for every $t \in \N$ (\texttt{Disclosure.necessary}, \texttt{Market.impossible}). Under feasibility, define the blind release ceiling $q_t$, the tail envelope $e_t$, and the lower Ces\`aro net price $P(u)$ by
+\[
+  q_t = \frac{\delta - \beta_t}{1 - \beta_t}, \qquad
+  e_t = \inf_{s \ge t} q_s, \qquad
+  A_n(u) = \frac{1}{n} \sum_{t < n} \big((1 + \alpha_t) u_t - \alpha_t\big), \qquad
+  P(u) = \liminf_{n \to \infty} A_n(u).
+\]
+
+\begin{theorem}[General sandwich, full disclosure, and adaptive channels]
+\label{thm:market}
+Under feasible \textnormal{\texttt{Terms}} $G$ with $\delta < 1$ and \textnormal{\texttt{Market.Switch}} $G$:
+\begin{enumerate}
+  \item For arbitrary signal, leakage, and adaptive view laws, $P(e) \le C^*(G, \delta) \le P(q)$ (\textnormal{\texttt{sandwich}}). If $A_n(q) - A_n(e) \to 0$ (\textnormal{\texttt{Flat}}, which holds whenever $\beta_t$ converges regardless of $\alpha_t$ oscillations, \textnormal{\texttt{convergent\_flat}}), then $C^*(G, \delta) = P(e)$ (\textnormal{\texttt{exact\_adaptive}}).
+  \item Under leafwise full action disclosure \textnormal{\texttt{Disclosed}} $G$ (a decoder recovering the audit bit at every leaf of every clue tree, including zero-mass branches via \textnormal{\texttt{Law.All}}), a single two-state switching controller maximizes honest output at every deadline simultaneously (\textnormal{\texttt{optimal\_all}}), attains rate $c$ iff eventually $A_n(e) \ge c$ (\textnormal{\texttt{cut}}), and yields $C^*(G, \delta) = P(e)$ (\textnormal{\texttt{exact\_disclosed}}).
+\end{enumerate}
+\end{theorem}
+
+\paragraph{The two-state hazard switch.}
+Starting in the \emph{off} state with $e_{-1} = 0$, the controller switches \emph{on} at date $t$ with conditional hazard $h_t = (e_t - e_{t-1}) / (1 - e_{t-1}) \in [0,1]$. Once \emph{on}, it releases forever; while \emph{off}, it audits. Charging the \emph{on} branch loss $1$ and any continuation from \emph{off} by $x$, the hazard transports $e_{t-1} + (1 - e_{t-1})x$ to $e_t + (1 - e_t)x$ (\texttt{Curve.chain}). At an audited strike $x = \beta_t$, this is at most $e_t + (1-e_t)\beta_t \le q_t + (1-q_t)\beta_t = \delta$, establishing safety even under full disclosure (\texttt{lottery\_safe}) and exact clean marginal $e_t$ (\texttt{lottery\_output}).
+
+\subsection{Partial Receipts: Exact Channel Law}
+
+Let $V \subseteq \N$ be an arbitrary calendar of disclosed dates. On $t \in V$, a date-specific decoder recovers the audit bit at all leaves of the clue tree; on $t \notin V$, for each fixed hidden history and observation, the \emph{current} view distribution agrees across the designated release and audit actions (\texttt{Screen.hide}), even if all past routes become completely public on subsequent days.
+
+\begin{theorem}[Partial-receipt channel capacity]
+\label{thm:screen}
+Under feasible \textnormal{\texttt{Terms}} $G$ with $\delta < 1$, \textnormal{\texttt{Market.Switch}} $G$, and partial-receipt screen $V$, define $u_t = e_t$ for $t \in V$ and $u_t = q_t$ for $t \notin V$. Then one two-state hedging controller maximizes honest output at every deadline simultaneously, attains rate $c$ iff eventually $A_n(u) \ge c$ (\textnormal{\texttt{Market.screen\_cut}}), and achieves exact capacity $C^*(G, \delta) = P(u)$ (\textnormal{\texttt{Market.exact\_screen}}).
+\end{theorem}
+
+\paragraph{Hedging construction.}
+Run the hazard switch for $e_t$. Whenever the switch stays \emph{off} after date $t$'s draw, take an independent fresh release with probability $x_t = (u_t - e_t)/(1 - e_t)$ while remaining in the \emph{off} state. The resulting clean release marginal is $e_t + (1-e_t)x_t = u_t$ (\texttt{hedge\_marginal}). On visible dates $x_t = 0$; on hidden dates the \emph{off} branch carries residual risk allowance $b_t = (\delta - e_t)/(1-e_t)$, and because both actions induce the same current view law, the attacker assigns equal strike weight across them, paying at most $\beta_t + (1-\beta_t)x_t \le b_t$ on a strike and at most $b_t$ by backward induction on waiting (\texttt{off\_bound}, \texttt{hedge\_safe}). Thus tomorrow's public disclosure cannot erode today's pooled receipt gain $q_t - e_t$.
+
+\paragraph{Delayed-public-log routing protocol (\texttt{Capacity/Dispatch.lean}).}
+Consider a service that books direct dispatch or review before receiving the payload, shows a pooled receipt on dates $t \bmod 4 < 2m$ ($m \in \{0,1,2\}$) and a transparent receipt otherwise, and publishes the complete prior action list the next day. With zero net audit cost ($\alpha_t = 0$), even-day miss $0$, and odd-day miss $b \le \delta < 1$, we have $q_{2j} = \delta$, $q_{2j+1} = r = (\delta - b)/(1-b)$, and $e_t \equiv r$. Every four-day block achieves net output $4r + m(\delta - r)$ with extra pooled opportunities appearing first in their pairs, yielding exact capacity (\texttt{Dispatch.dispatch\_value})
+\[
+  C_m = r + \frac{m}{4}(\delta - r).
+\]
+At $\delta = b = 1/2$, $C_m \in \{0, 1/8, 1/4\}$; at $\delta = 1/2, b = 1/3$, $C_m \in \{1/4, 5/16, 3/8\}$. In the latter $m=1$ case, the persistent \emph{on} branch carries mass $1/4$ while the \emph{off} branch releases with fresh probability $1/3$ on pooled even days, outside \texttt{Flat}.
+
+\section{Deployment Reliability and Rigidity at the Exact Optimum}
+\label{sec:reliability}
+
+Let $L_T$ denote the realized number of honest releases across days $0, \dots, T-1$ (\texttt{Capacity/Reliability.lean}). Expected throughput $\E[W_T]$ can mask extreme variance across deployments; the next theorem gives the sharp probability of meeting every realized release quota.
+
+\begin{theorem}[Exact deployment reliability frontier]
+\label{thm:quota}
+Under feasible \textnormal{\texttt{Terms}} $G$ with $\delta < 1$, \textnormal{\texttt{Market.Switch}} $G$, and leafwise full disclosure \textnormal{\texttt{Disclosed}} $G$, for every deadline $T \ge 1$ and every release quota $1 \le k \le T$,
+\begin{equation}
+  \max_{\pi\ \mathrm{safe}} \Pr_\pi(L_T \ge k) = e_{T-k},
+  \label{eq:quota}
+\end{equation}
+and the single two-state hazard switch of Section~\ref{sec:disclosure} attains~\eqref{eq:quota} for all $(k, T)$ simultaneously (\textnormal{\texttt{quota\_frontier}}).
+\end{theorem}
+
+\paragraph{Proof sketch.}
+For any $t \ge 0$ and $s \ge t$, consider the stopping attack that strikes upon the first observed release through day $t$ and otherwise strikes blindly at day $s$ (or blindly on surviving paths at $t$ when $s=t$). Letting $F_t = \Pr_\pi(L_{t+1} \ge 1)$ be the first-release CDF, this attack incurs catastrophe probability at least $F_t + (1 - F_t)\beta_s \le \delta$, forcing $F_t \le e_t$ (\texttt{race}). Achieving $k$ releases by day $T$ requires a first release by day $T-k$, so $\Pr_\pi(L_T \ge k) \le F_{T-k} \le e_{T-k}$ (\texttt{quota\_cap}). Because the hazard switch releases every day once activated, it achieves equality for every $(k, T)$ simultaneously (\texttt{lottery\_quota}).
+
+\paragraph{Corollary (exact-optimum rigidity — prose consequence of Theorem~\ref{thm:quota}).}
+Under full disclosure with constant prices $(\alpha, \beta)$ and $\delta < 1$, let $q = (\delta - \beta)/(1-\beta)$ and $R(q) = (1+\alpha)q - \alpha$. For any safe verifier, blind strikes bound each daily release marginal by $p_t \le q$, so the expected prefix deficit $T R(q) - \E[W_T] = (1+\alpha)\sum_{t < T}(q - p_t)$ is nonnegative and nondecreasing. Exact eventual attainment of $R(q)$ forces $p_t = q$ for every $t \ge 0$. Letting $E_t$ be the clean release event on day $t$ and $E = \bigcup_{t \ge 0} E_t$, Theorem~\ref{thm:quota} implies $\Pr(E) = \lim_{t \to \infty} F_t \le q$ while $\Pr(E_t) = q$ for every $t$; hence $\Pr(E \setminus E_t) = 0$ for all $t$, and the countable union $\bigcup_t (E \setminus E_t)$ has probability zero. Thus \emph{every} safe verifier attaining the exact rate $R(q)$ releases every day with probability $q$ and never releases with probability $1 - q$.
+
+Under the opening payoff convention (unit release earnings with no release alarms, zero gross audit earnings, unit repair cost, $\alpha = \beta = 1/10$, $\delta = 1/2$, with route directly exposed via $\mathrm{watch}(\cdot,\cdot,d,\cdot)=d$ so leafwise disclosure holds), $q = 4/9$ and $R(q) = 7/18$: every exact optimum releases daily on $4/9$ of installations and leaves $5/9$ stranded forever with zero releases. In particular, requiring almost-sure positive honest work (or any reliability above $4/9$) is strictly incompatible with lifetime safety $\delta = 1/2$ here. (Under a weaker $\liminf \E[W_T]/T \ge R(q)$ contract, a controller could audit for a finite warm-up before starting the switch, shifting the start day while keeping the same limiting release probability $\le 4/9$.)
+
+\section{Single-State Clocked Verifiers and Irregular Tells}
+\label{sec:tells}
+
+In \texttt{Capacity/Indicator.lean}, \texttt{Tails.lean}, \texttt{Prices.lean}, \texttt{Boundary.lean}, and \texttt{Density.lean}, the verifier knows the date $t \in \N$ and has a single private state (\texttt{Calendar.game} $\varepsilon\ \alpha\ \beta$). Each day it releases with probability $p_t$ (earning $1$, no alarm) or audits (earning $0$, raising a unit-cost alarm with probability $\alpha$, and missing an audited strike with probability $\beta \le \delta < 1$). A release emits a one-sided tell with conditional probability $\varepsilon_t \in [0,1]$; audits never emit a tell. The attacker observes the tell bit and retains full history. Write $q = (\delta - \beta)/(1-\beta)$ and $R(p) = (1+\alpha)p - \alpha$.
+
+\begin{theorem}[Irregular tells, monotone threshold, and boundary attainment]
+\label{thm:irregular}
+Let $\beta \le \delta < 1$ and define the optimal summable-tell lower density
+\[
+  D = \sup\left\{ \liminf_{n \to \infty} \frac{|A \cap [0,n)|}{n} \;:\; A \subseteq \N,\; \sum_{t \in A} \varepsilon_t < \infty \right\}.
+\]
+\begin{enumerate}
+  \item \textbf{General irregular calendar} (\textnormal{\texttt{Calendar.exact\_irregular}}). The exact capacity is $C^* = R(qD)$.
+  \item \textbf{Monotone tells and power-law cutoff} (\textnormal{\texttt{exact\_summable}}, \textnormal{\texttt{exact\_divergent}}, \textnormal{\texttt{sharp}}, \textnormal{\texttt{power\_law}}). If $\varepsilon_t$ is nonincreasing, then $C^* = R(q)$ when $\sum_t \varepsilon_t < \infty$ and $C^* = -\alpha$ when $\sum_t \varepsilon_t = \infty$; positive sustainable throughput holds iff $\sum_t \varepsilon_t < \infty$, $\beta < \delta$, and $R(q) > 0$. For $\varepsilon_t = c(t+1)^{-k}$ ($c > 0, k \in \N$), summability holds iff $k > 1$.
+  \item \textbf{Exact ceiling boundary} (\textnormal{\texttt{Boundary.endpoint}}, \textnormal{\texttt{open\_boundary}}). When $\beta < \delta < 1$, the blind ceiling rate $R(q)$ is attained iff $\varepsilon_t = 0$ for all $t \in \N$. In particular, inverse-square tells $\varepsilon_t = c(t+1)^{-2}$ ($c > 0$) have supremum $R(q)$ strictly above every attainable rate.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Proof mechanisms.}
+Blind strikes enforce $p_t \le q$ (\texttt{blind\_ceiling}). Striking upon the first tell yields survival $s_n = \prod_{t < n}(1 - \varepsilon_t p_t) \ge 1 - \delta$, which bounds the release-weighted exposure bill $\sum_t \varepsilon_t p_t \le \delta / (1 - \delta)$ (\texttt{paid}). For any $\eta > 0$, the threshold set $A_\eta = \{t : p_t \ge \eta\}$ therefore has finite tell sum, forcing lower mean release rate at most $\eta + qD$; letting $\eta \downarrow 0$ yields $C^* \le R(qD)$. Conversely, for any summable set $A$ and $p < q$, auditing for a finite burn-in $N$ until $\sum_{t \ge N, t \in A} \varepsilon_t$ fits inside the strict risk slack $\delta - (p + (1-p)\beta)$ and releasing at probability $p$ on $A \cap [N, \infty)$ attains $R(p \cdot \underline{d}(A))$ (\texttt{selective\_safe}, \texttt{density\_lower}). When $\varepsilon_t$ is nonincreasing, Abel summation (\texttt{Series.abel}, \texttt{density\_forces\_summable}) converts positive lower density into global summability. Finally, attaining $R(q)$ saturates every $p_t = q$, after which watching day $t$ for a tell and striking blindly on day $t+1$ yields risk $\delta + \varepsilon_t q(1-\delta)$ (\texttt{probe}).
+
+\paragraph{Concrete separations (\texttt{Capacity/Examples.lean}).}
+\begin{itemize}
+  \item \emph{Finite vs.\ infinite horizon} (\texttt{separation}, \texttt{harmonic\_witness}): at $\varepsilon_t = 1/(10(t+1))$, $\alpha = \beta = 1/10$, $\delta = 1/2$, for every \emph{known} horizon $n$, auditing $\lfloor n/2 \rfloor$ days and then releasing at $p = 1/4$ achieves risk $\le 13/40 + 1/10 = 17/40 < 1/2$ and net output $\ge 3n/80$, whereas no single one-state controller achieves any rate above $-\alpha = -1/10$ forever. Adding a single private bit (\texttt{Calendar.bit\_value}, \texttt{memory\_jump}) jumps capacity from $-1/10$ to $7/18$ on the exact same harmonic calendar.
+  \item \emph{Alarm-price sensitivity} (\texttt{prices}): at $\varepsilon_t = 1/(10(t+1)^2)$ and $\delta = 2/5$, with $\beta = 1/10$, raising $\alpha$ from $0$ to $1/10$ to $1/2$ reduces capacity from $1/3$ to $4/15$ to $0$; setting $\alpha = \beta = 1/4$ also yields $0$.
+\end{itemize}
+
+\section{Noisy Selective Receipts on Oscillating Calendars (Paper Extension)}
+\label{sec:noisy}
+
+We now combine Sections~\ref{sec:disclosure} and~\ref{sec:tells} in a mathematical extension (proved here in prose; not formalized in Lean). Assume feasible calendar \texttt{Terms} with $\beta_t \le \delta < 1$, a clock plus one private bit, and a one-sided binary channel: on every history, observation, and release, the current view is a tell with conditional probability $\varepsilon_t$ and silence otherwise; on every audit, the view is silence, with no additional contemporaneous clues. Set $a = \liminf_{t \to \infty} q_t = \lim_{t \to \infty} e_t$, and for any $A \subseteq \N$ let $u^A_t = q_t$ for $t \in A$ and $u^A_t = e_t$ for $t \notin A$.
+
+\begin{proposition}[Noisy selective channel; paper proof]
+\label{prop:noisy}
+Under the noisy selective channel above:
+\begin{enumerate}
+  \item If $a > 0$, then $C^* = \sup\big\{ P(u^A) : A \subseteq \N,\; \sum_{t \in A} \varepsilon_t < \infty \big\}$.
+  \item If $a = 0$, then $C^* = P(u^Z)$ for $Z = \{t \in \N : \varepsilon_t = 0\}$, and a rate $c$ is attained iff eventually $A_n(u^Z) \ge c$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\emph{Upper bound.} Let $H_t$ be the clean probability of at least one tell through day $t$ ($H_{-1} = 0$). Because a tell certifies release, striking on the first tell through $t$ and otherwise striking blindly at any $s \ge t$ gives $H_t \le e_t$ by the same argument as Theorem~\ref{thm:quota}. Conditioning on the prior history and current action yields
+\[
+  H_t - H_{t-1} = \varepsilon_t \Pr(\text{release at } t,\; \text{no tell before } t)
+  \;\ge\; \varepsilon_t (p_t - e_t)_+.
+\]
+Summing over $t$ shows that $A_\eta = \{t : p_t > e_t + \eta\}$ satisfies $\sum_{t \in A_\eta} \varepsilon_t \le 1/\eta < \infty$. Since blind attacks give $p_t \le q_t$, we have $p_t \le u^{A_\eta}_t + \eta$ for all $t$. Net slopes $1+\alpha_t$ are at most $2$, so taking lower Ces\`aro means and letting $\eta \downarrow 0$ yields the upper bound. If $a = 0$, monotonicity forces $e_t = 0$ and $H_t = 0$ for all $t$, hence $\varepsilon_t p_t = 0$ on every date; fresh releases at $q_t$ on $Z$ and auditing elsewhere emit only silence and attain the exact prefix cut of $u^Z$.
+
+\emph{Lower bound for $a > 0$.} Fix a summable set $A$ and $\lambda \in (0,1)$. Choose $N$ large enough that $q_t \ge a/2$ for all $t \ge N$—so $\delta - \beta_t = (1-\beta_t)q_t \ge (1-\delta)a/2$—and also $\sum_{t \ge N,\, t \in A} \varepsilon_t \le \gamma := (1-\lambda)(1-\delta)a/2$. Audit before day $N$. From day $N$ onward, run the Section~\ref{sec:disclosure} hedging controller starting from zero with base curve $\lambda e_t$ and target marginal $\lambda u^A_t$ (off-state fresh release probability $\lambda(u^A_t - e_t)/(1 - \lambda e_t)$, which is $0$ outside $A$). Consider a comparison experiment that suppresses tells on $A$ to silence in both current and recalled attacker views while keeping underlying clues, alarms, and history intact. On dates outside $A$, every \emph{off} action is an audit; on dates in $A$, both \emph{off} actions produce identical suppressed silence. Moreover, the pointwise blind cost satisfies $\beta_t + (1-\beta_t)\lambda u^A_t \le \lambda \delta + (1-\lambda)\beta_t \le \delta - \gamma$, so the induction of Theorem~\ref{thm:screen} bounds every tail attack by $\delta - \gamma$ uniformly in the entering history. Coupling the real and comparison tails up to the first suppressed tell adds at most the union-bound probability $\sum_{t \ge N,\, t \in A} \varepsilon_t \le \gamma$ conditional on past agreement, keeping total risk at most $\delta$ (while strikes before $N$ occur on audits and cost at most $\delta$). Because the controller reads only date and private bit, its clean marginals equal $\lambda u^A_t$ for $t \ge N$, incurring net loss at most $2(1-\lambda)$ relative to $P(u^A)$. Sending $\lambda \uparrow 1$ and taking the supremum over $A$ completes the proof.
+\end{proof}
+
+\paragraph{Numerical illustration.}
+Take $\alpha_t \equiv 0$, $\delta = 1/2$, even miss $0$, odd miss $1/3$, and tells $\varepsilon_t = (t+1)^{-2}$ on multiples of $4$ and $1/2$ elsewhere. Here $q_{2j}=1/2$, $q_{2j+1}=1/4$, and $e_t \equiv 1/4$ ($a = 1/4 > 0$). All multiples of $4$ are jointly summable while any summable set contains only finitely many other dates, raising capacity from $1/4$ to $1/4 + (1/2 - 1/4)/4 = 5/16$. Raising the odd miss to $1/2$ sends $a \to 0$ with all $\varepsilon_t > 0$, collapsing capacity discontinuously to $0$. At $\alpha_t \equiv 1/10$, the corresponding net capacities are $39/160$ and $-1/10$.
+
+\section{Clockless Finite-State Penalty With and Without Risk Slack}
+\label{sec:recall}
+
+To isolate the value of clock access from memory size, \texttt{Capacity/Automaton.lean}, \texttt{Recall.lean}, and \texttt{Slack.lean} analyze a fixed two-review calendar with constant underlying observation stream (\texttt{Unit} per day) and baseline miss $0 \le b \le \delta < 1$. Each day offers two audited modes: \emph{full review} (miss probability $b$, gross $b$ offset by unit-cost alarm probability $b$, net $0$) and \emph{fast review} (net $1$, miss probability $b$ on safe dates, and miss probability $1$ on dangerous dates $t \in \bigcup_{k \ge 0} [4^k, 2 \cdot 4^k)$). The attacker sees a constant view.
+
+\begin{theorem}[Zero-slack and positive-slack memory separations]
+\label{thm:recall}
+\label{thm:slack}
+Let $0 \le b \le \delta < 1$ and set $r = (\delta - b)/(1 - b)$.
+\begin{enumerate}
+  \item \textbf{Unary history with one state} (\textnormal{\texttt{Recall.exact\_recall}}, \textnormal{\texttt{Recall.exact\_reader}}). A single-state verifier observing unary history \textnormal{\texttt{List.replicate t ()}} achieves exact capacity $r + (1 - r)/3$ (attained by playing fast review with probability $r$ on dangerous dates and $1$ on safe dates; $1/3$ at $b = \delta$).
+  \item \textbf{Arbitrary finite-state clockless verifier} (\textnormal{\texttt{Recall.all\_finite}}, \textnormal{\texttt{Recall.exact\_clockless}}). Every finite-state verifier reading only current \textnormal{\texttt{Unit}} achieves capacity at most $r$, attained by stationary probability $r$ every day ($0$ at $b = \delta$). The exact clockless penalty is $(1 - \delta)/(3(1 - b))$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Proof mechanisms.}
+Blind strikes cap fast-review probability by $r$ on every dangerous date (\texttt{no\_risky}, \texttt{risky\_bound}). On $[0, n)$, the count of safe dates is at least $n/3$ for all $n \ge 1$ and equals $(2\cdot 4^k + 1)/3$ at $n = 2\cdot 4^k$ (\texttt{Automaton.density}, \texttt{census}), pinning the unary-history optimum at $r + (1-r)/3$. At zero slack ($\delta = b$, $r = 0$), the support of states with positive fast-review probability $n$ steps later evolves by a predecessor map on a finite power set, hence becomes eventually periodic (\texttt{Automaton.period}); because every infinite arithmetic progression intersects some block $[4^k, 2\cdot 4^k)$ (\texttt{intersects}), fast review vanishes identically past a finite date (\texttt{eventual\_zero}). At positive slack ($\delta > b$), let $v_t \in [0,1]^M$ be the vector of fast-review probabilities $t$ steps ahead from each state; $v_{t+1} = P v_t$ for a stochastic matrix $P$, which is nonexpansive in $\|\cdot\|_\infty$. Extracting a convergent subsequence of $v_{4^j}$ in the compact cube $[0,1]^M$: for any $\eta > 0$, fix $i$ such that arbitrarily late terms $v_{4^j}$ satisfy $\|v_{4^j} - v_{4^i}\|_\infty \le \eta$. For every $k \ge 0$, pick such a $j$ with $4^j > k$; then $4^j + k \in [4^j, 2\cdot 4^j)$ is dangerous, so $(v_{4^i + k})_{\mathrm{start}} \le (v_{4^j + k})_{\mathrm{start}} + \eta \le r + \eta$ uniformly in $k$ (\texttt{Slack.transfer}), forcing upper average at most $r$.
+
+\section{General Shared-Row Polynomial Feasibility Dual}
+\label{sec:dual}
+
+For an arbitrary finite-branching \texttt{ConcreteOversightGame} $G$, \texttt{Capacity/Finite.lean}, \texttt{Certificate.lean}, and \texttt{Capacity.lean} characterize the exact rate cut without assuming calendar structure or convexity of the feasible controller set.
+
+\paragraph{Step 1: Key-indexed attack purification (\texttt{Capacity/Finite.lean}).}
+Index each finite-horizon attacker decision by a \texttt{Key} recording remaining rounds, past views, and current view, and represent a deterministic attack by a finite association list \texttt{Docket} defaulting to \emph{wait}. Because remaining rounds strictly decrease along every trajectory, a key may appear across many hidden histories at the same round but can never recur along a single path. Consequently, for any fixed verifier $\pi$ and deadline $n$, the risk is affine in each key's decision distribution (\texttt{risk\_form}), allowing simultaneous replacement of randomized decisions by extremal deterministic atoms across all hidden occurrences of each key without leaking hidden state (\texttt{purify}, \texttt{derandomize}):
+\[
+  \mathrm{Safe}(\pi, \delta) \iff \forall n \in \N,\; \forall b : G.\mathrm{Docket},\quad \mathrm{risk}(\pi, \mathrm{instructions}(b, n)) \le \delta
+  \qquad (\texttt{Finite.finite\_iff}).
+\]
+
+\paragraph{Step 2: Shared-row polynomial compilation and box-facet Positivstellensatz (\texttt{Certificate.lean}, \texttt{Capacity.lean}).}
+Assign one formal indeterminate $X_{(o,m),(d,j)}$ to each verifier transition coordinate. Compiling a finite test yields a real polynomial recording exact coordinate reuse whenever a trajectory revisits $(o, m)$ (\texttt{Test.eval\_poly}). For target rate $c$ and warm-up $N$, let $\mathrm{tickets}(G, \delta, c, N)$ consist of four margin families: both signs of each row normalization $\pm(\sum_a X_{i,a} - 1)$, every finite attack slack $\delta - \mathrm{loss}(n, b)$, and every clean deadline slack $\mathrm{yieldPoly}(T) - c T$ for $T \ge N$. A \texttt{Portfolio} over margin set $S$ is any polynomial generated from $1$ and $S$ by addition, nonnegative scaling, and multiplication by box facets $X_\iota$ or $1 - X_\iota$—equivalently a finite identity
+\[
+  p(X) = \sum_{r=1}^R a_r f_r(X) \prod_{\iota \in I_r} X_\iota \prod_{\iota \in J_r} (1 - X_\iota), \qquad a_r \ge 0,\quad f_r \in S \cup \{1\}.
+\]
+
+\begin{theorem}[Box-facet alternative and universal oversight capacity]
+\label{thm:dual}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{Direct box-facet Positivstellensatz} (\textnormal{\texttt{Capacity.portfolio\_alternative}}). For any index set $I$ (possibly infinite) and any family $S \subseteq \R[X_\iota : \iota \in I]$, there exists a point $x \in [0,1]^I$ satisfying $f(x) \ge 0$ for all $f \in S$ if and only if $-1 \notin \mathrm{Portfolio}(S)$.
+  \item \textbf{Exact rate cut and capacity} (\textnormal{\texttt{ConcreteOversightGame.universal\_oversight\_capacity}}). For every \textnormal{\texttt{ConcreteOversightGame}} $G$ and every $\delta \in \R$,
+  \begin{align*}
+    c \in G.\mathrm{rates}(\delta) &\iff \exists N \in \N,\; -1 \notin \mathrm{Portfolio}\big(G.\mathrm{tickets}(\delta, c, N)\big), \\
+    \mathrm{Sustainable}(G, \delta) &\iff \exists k, N \in \N,\; -1 \notin \mathrm{Portfolio}\big(G.\mathrm{tickets}(\delta, (k+1)^{-1}, N)\big),
+  \end{align*}
+  and $G.\mathrm{capacity}(\delta) = \sup\{c \in \R : \exists N,\; -1 \notin \mathrm{Portfolio}(G.\mathrm{tickets}(\delta, c, N))\}$, with $G.\mathrm{rates}(\delta)$ bounded above by $1$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Proof sketch and noncomputability caveat.}
+Soundness of \texttt{Portfolio} is immediate by evaluation on $[0,1]^I$. For the converse, \texttt{Certificate.lean} gives a self-contained Zorn completion of $\mathrm{Portfolio}(S)$ (omitting $-1$) to a maximal proper cone $K$ closed under the box-facet operations: a refusal of both $p$ and $-p$ places the multiplier inside the ideal $K \cap (-K)$ (\texttt{Box.sign}), closure under positive constant perturbations (\texttt{Box.closed}) pins coordinates $x_\iota = \sup\{r : X_\iota - r \in K\} \in [0,1]$ with $X_\iota - x_\iota \in K \cap (-K)$ (\texttt{readout\_spec}), and polynomial induction shows $f(x) \ge 0$ for all $f \in K$ (\texttt{Box.extract}). As documented in \texttt{LITERATURE.md}, this algebraic alternative is a direct specialization of Schm\"udgen and Sch\"otz (2024, Theorem~3.3 and Corollary~6.2 / eq.~(6.4)).
+
+Crucially, Theorem~\ref{thm:dual} is a mathematical feasibility characterization rather than a terminating decision algorithm: even on computably presented rational calendars, setting $\varepsilon_t = 1/(10(t+1))$ until a bounded Turing simulation halts and $0$ thereafter reduces halting to single-state sustainability by Theorem~\ref{thm:irregular}.
+
+\section{Formal Verification, Limitations, and Scope Boundaries}
+\label{sec:limits}
+
+\paragraph{Verification audit.}
+The Lean~4 library \texttt{Capacity} (24 modules: \texttt{Capacity.lean} and 23 submodules) compiles cleanly in Lean~\textbf{4.33.0} against pinned public Mathlib~\textbf{v4.33.0} (\nolinkurl{db584cd6d46c92f209a44c0f1c829460d327499d}) with \texttt{moreLeanArgs = ["--trust=0"]} in \texttt{lakefile.toml}. Running \texttt{./run.sh} completes all 2,360 Lake jobs and executes \texttt{Audit.lean} under \texttt{--trust=0}, verifying disk-to-import module coverage across all 24 modules, \textbf{1,058 declarations}, \textbf{625 theorem constants} (265 explicit source theorems), \textbf{0 custom axioms}, \textbf{0 forbidden proof markers} (\texttt{sorry}, \texttt{admit}, \texttt{native\_decide}), and transitive axioms strictly within \{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}, alongside explicit \texttt{\#print axioms} checks on all 16 headline theorems.
+
+\paragraph{Modeling boundaries and limitations.}
+\begin{itemize}
+  \item \emph{Pre-booked, single-strike contract.} The verifier commits to its routing mode before the submitter sees the receipt, and waiting leaves honest dynamics intact without active probing, retries after detection, or multi-step cumulative sabotage.
+  \item \emph{Leafwise disclosure.} \texttt{Disclosed} $G$ requires exact audit-bit decoding at every leaf of every clue tree (\texttt{Law.All}), including zero-mass branches, which is strictly stronger than probability-one decoding.
+  \item \emph{Formalization boundary.} Sections~\ref{sec:model}--\ref{sec:tells}, \ref{sec:recall}, and~\ref{sec:dual} are machine-checked in Lean~4; Section~\ref{sec:noisy} (Proposition~\ref{prop:noisy}) and the infinite-path rigidity corollary in Section~\ref{sec:reliability} are mathematical prose proofs.
+  \item \emph{Resource interface.} Memory bounds restrict persistent private state $M$ and stipulated observation inputs \texttt{Obs}; arithmetic precision, table size, compute time, and finite audit wallets are outside this model (the finite-stock control contract is studied in our companion paper \texttt{universal-control-capacity}).
+\end{itemize}
+
+\section*{References}
+{\small
+\begin{list}{}{\leftmargin=1.5em \itemindent=-1.5em \itemsep=2pt \parsep=0pt}
+\item Alignment Forum. Continual learning might make your blocking monitors nearly useless, September 2026. \url{https://www.alignmentforum.org/posts/QnDqGbKehEB3DxJAp/continual-learning-might-make-your-blocking-monitors-nearly}
+\item Anthropic Alignment Science. Sabotage risk report, 2025. \url{https://alignment.anthropic.com/2025/sabotage-risk-report/}
+\item Anthropic Alignment Science. Auditing an overt saboteur, 2026. \url{https://alignment.anthropic.com/2026/auditing-overt-saboteur/}
+\item G.~Ashkenazi-Golan, J.~Flesch, and E.~Solan. Absorbing Blackwell games. arXiv:2208.11425, 2022. \url{https://arxiv.org/pdf/2208.11425}
+\item R.~Avenhaus, B.~von Stengel, and S.~Zamir. Inspection games. In \emph{Handbook of Game Theory}, \S\S3--5, 2002. \url{http://maths.lse.ac.uk/personal/stengel/TEXTE/insp.pdf}
+\item K.~Chatterjee and M.~Chmel\'ik. POMDPs under probabilistic semantics. \emph{Artificial Intelligence}, 221:46--72, 2015. arXiv:1408.2058. \url{https://arxiv.org/pdf/1408.2058}
+\item J.~Duchi and S.~Haque. An information-theoretic lower bound in time-uniform estimation. In \emph{COLT}, PMLR~247, 2024. \url{https://proceedings.mlr.press/v247/duchi24a.html}
+\item N.~Gardner-Challis, J.~Bostock, G.~Kozhevnikov, M.~Sinclaire, J.~Velja, A.~Abate, and C.~Griffin. When can we trust untrusted monitoring? A safety case sketch across collusion strategies. arXiv:2602.20628, 2026. \url{https://arxiv.org/pdf/2602.20628}
+\item C.~Ge-Wang, T.~Crosse, B.~Hadad~IV, J.~Schaeffer, R.~Potham, and T.~Tracy. Attack selection in agentic AI control evaluations meaningfully decreases safety. arXiv:2606.06529, 2026. \url{https://arxiv.org/pdf/2606.06529}
+\item R.~Greenblatt, B.~Shlegeris, K.~Sachan, and F.~Roger. AI control: Improving safety despite intentional subversion. In \emph{ICML}, PMLR~235, 2024. \url{https://proceedings.mlr.press/v235/greenblatt24a.html}
+\item C.~Griffin, L.~Thomson, B.~Shlegeris, and A.~Abate. Games for AI control: Models of safety evaluations of AI deployment protocols. arXiv:2409.07985 (revised May 2026), 2024. \url{https://arxiv.org/pdf/2409.07985}
+\item S.~R.~Howard, A.~Ramdas, J.~McAuliffe, and J.~Sekhon. Time-uniform Chernoff bounds via nonnegative supermartingales. \emph{Probability Surveys}, 17:257--317, 2020. arXiv:1808.03204. \url{https://arxiv.org/abs/1808.03204}
+\item N.~Jansen, S.~Junges, and J.-P.~Katoen. Parameter synthesis in Markov models: A survey. arXiv:2207.06801, 2022. \url{https://arxiv.org/abs/2207.06801}
+\item S.~Junges, N.~Jansen, R.~Wimmer, T.~Quatmann, L.~Winterer, J.-P.~Katoen, and B.~Becker. Finite-state controllers of POMDPs using parameter synthesis. In \emph{UAI}, 2018. \url{https://proceedings.mlr.press/r16/junges18a.html}
+\item J.~Kwon, C.~Wan, and B.~Ziliotto. Blackwell approachability in absorbing games. arXiv:2303.04956 (2024 revision), 2024. \url{https://arxiv.org/pdf/2303.04956}
+\item M.~Laurent and Z.~Sun. Handelman's hierarchy for the maximum stable set problem. Optimization Online, 2013. \url{https://optimization-online.org/wp-content/uploads/2013/05/3899.pdf}
+\item K.~Y.~Lin. Optimal patrol of a perimeter. arXiv:1905.03600, 2019. \url{https://arxiv.org/pdf/1905.03600}
+\item D.~Lindner, C.~Griffin, T.~Korbak, R.~S.~Zimmermann, G.~Irving, S.~Farquhar, and A.~Cooney. Practical challenges of control monitoring in frontier AI deployments. arXiv:2512.22154, 2025. \url{https://arxiv.org/abs/2512.22154}
+\item W.~Overman and M.~Bayati. The oversight game: Learning to cooperatively balance an AI agent's safety and autonomy. In \emph{ICML}, PMLR~306, 2026. \url{https://proceedings.mlr.press/v306/overman26a.html}
+\item A.~Pramod, M.~Khoriaty, J.~Lucassen, and A.~Kaufman. Interrogation protocols for AI control. arXiv:2611.30583, 2026. \url{https://arxiv.org/pdf/2611.30583}
+\item A.~Ramdas, P.~Gr\"unwald, V.~Vovk, and G.~Shafer. Game-theoretic statistics and safe anytime-valid inference. \emph{Statistical Science}, 38(4):576--601, 2023. arXiv:2210.01948. \url{https://arxiv.org/pdf/2210.01948}
+\item A.~Ramdas, J.~Ruf, M.~Larsson, and W.~Koolen. Admissible anytime-valid sequential inference must rely on nonnegative martingales. arXiv:2009.03167, 2020. \url{https://arxiv.org/abs/2009.03167}
+\item B.~Rodr\'iguez-G\'alvez, R.~Thobaben, and M.~Skoglund. More PAC-Bayes bounds: From bounded losses, to losses with general tail behaviors, to anytime validity. \emph{JMLR}, 25(110):1--43, 2024. \url{https://jmlr.org/papers/volume25/23-1360/23-1360.pdf}
+\item Scaling Laws for Scalable Oversight. In \emph{NeurIPS}, 2025. \url{https://papers.neurips.cc/paper_files/paper/2025/file/8c3caae2f725c8e2a55ecd600563d172-Paper-Conference.pdf}
+\item K.~Schm\"udgen and M.~Sch\"otz. Positivstellens\"atze for semirings. \emph{Mathematische Annalen}, 389:947--985, 2024. arXiv:2207.02748. \url{https://arxiv.org/pdf/2207.02748}
+\item Seinari Research. When to retry a suspicious action: Exact frontiers for shared-stock AI control, adaptive composition, and finite verification games. Companion paper and Lean~4 library (\texttt{universal-control-capacity}), 2026.
+\item E.~O.~Taga, S.~Oymak, and S.~Shekhar. Learning to bet for horizon-aware anytime-valid testing. In \emph{ICML}, PMLR~306, 2026. \url{https://proceedings.mlr.press/v306/taga26a.html}
+\item UK AI Security Institute. How to evaluate control measures for AI agents, 2025. \url{https://www.aisi.gov.uk/blog/how-to-evaluate-control-measures-for-ai-agents}
+\item UK AI Security Institute. How our new control red team is stress-testing frontier monitors, 2026. \url{https://www.aisi.gov.uk/blog/how-our-new-control-red-team-is-stress-testing-frontier-monitors}
+\item B.~von Stengel. Recursive inspection games. \emph{Operations Research}, 64(4):970--980, 2016. arXiv:1412.0129. \url{https://arxiv.org/pdf/1412.0129}
+\item Y.~Vorobeychik, B.~An, and M.~Tambe. Adversarial patrolling games. In \emph{AAMAS}, p.~2, 2012. \url{https://personal.ntu.edu.sg/boan/papers/aamas12-apg.pdf}
+\item B.~Ziliotto. Mertens conjectures in absorbing games with incomplete information. arXiv:2106.09405, 2021. \url{https://arxiv.org/pdf/2106.09405}
+\end{list}}
+
+\end{document}

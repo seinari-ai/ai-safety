@@ -1,0 +1,618 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Bounded Linear-Observation Certification of Switched Readouts},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{example}{Example}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cP}{\mathcal{P}}
+\DeclareMathOperator{\rk}{rank}
+\DeclareMathOperator{\codim}{codim}
+\DeclareMathOperator{\risk}{risk}
+\DeclareMathOperator{\cl}{cl}
+\DeclareMathOperator{\Cut}{Cut}
+\DeclareMathOperator{\relu}{ReLU}
+
+\title{Bounded Linear-Observation Certification of Switched Readouts}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+How many observations of a hidden weight file suffice to certify that a switched two-bank safety specification has zero failure score at every legal input? We study an architecture in which two unknown linear readouts $a_x(w) = A_x w_1$ and $b_x(w) = B_x w_2$ of public features are gated by a single unknown, global, input-independent scalar bias $r \in \R$: positive $r$ enforces a pointwise margin constraint $d^+_x(w) \le m^+_x$, negative $r$ enforces $d^-_x(w) \le m^-_x$, and $r=0$ renders every weight file safe. An adaptive deterministic inspector pays for up to $p$ exact forward traces $(r, a_x(w), b_x(w))$ at legal inputs $x \in X$ and up to $q$ scalar linear functionals $f(r,w)$ across the entire weight file, including arbitrary mixtures of the bias and both banks, with unlimited offline computation and branching.
+
+We establish five main theorems and four structural propositions, all machine-checked in Lean~4.33.0 under \texttt{--trust=0} using only standard axioms: (1) an exact first-disclosure dichotomy characterizing unbounded certifiability at budget $(p,q)$ via a finite nuisance-flat cut test, with a tilted-prefix and dormant-plane converse showing that mixing the router and bank weights never circumvents the first-disclosure price; (2) paired-observation matroid-intersection accounting and a slack-bounded synthesis reduction yielding polynomial-time certification synthesis on explicit rational tables at fixed paired-capacity slack, even when the nuisance-flat lattice is exponential; (3) a minimax theorem showing that on a single branch, every adaptive tree and base file leave $\max(0,\rho(p)-q)$ uninspected inputs jointly assignable to arbitrary real signed gaps, attained uniformly by a fixed slate with Gaussian elimination; (4) an exact characterization of an explicit polynomial-size ReLU key family separating adaptive mixed inspection, fixed-slate trace inspection, and score-only oracles, together with a general $2p-1$ adaptive-to-fixed trace conversion for unbounded files and a support-dominance collapse theorem; (5) a bounded-file, unit-violation-gap theorem on the key family proving that a finite-message monitor exporting a ternary sign, 1-bit coordinate comparisons, and 12-symbol trace packets attains the exact lower bound proved against arbitrary adaptive exact real linear probes, while eliminating the unbounded support discontinuity for $0 \le \varepsilon \le 1/2$; and (6) a dense ReLU family with doubled gains on the same box and unit-gap promise where $2p+q \ge 2k+1$ ($p>0$) is exact, logarithmic-bit readings ($10 + 2\lceil\log_2(k+2)\rceil$ bits per value) achieve the threshold, and at equality every trace on the clean $(1,0)$ path of any robust exact adaptive tree is forced onto the proper nuisance flat $b=0$.
+\end{abstract}
+
+\section{Introduction}
+
+Evaluating whether a hidden parameter file satisfies a safety specification across an exponentially large legal input domain raises a pure information-cost question that is distinct from both computational verification complexity and statistical sampling error. Even when offline computation is free and the inspector can request arbitrary linear projections of internal parameters alongside full forward activation traces, a single global mode switch creates a nonconvex safety boundary and forces an explicit choice on the first informative observation.
+
+We analyze this information cost in a clean, fully formalized model of switched linear readouts over public features. Fix a finite legal input set $X$, public feature maps producing two signed readouts $a_x(w) = A_x w_1$ and $b_x(w) = B_x w_2$ from independent weight banks $w = (w_1, w_2) \in \R^L \times \R^R$, and a single mutable global router bias $r \in \R$. For each polarity $s \in \{+,-\}$, a public safety specification prescribes linear gap combinations $d^s_x(w) = u^s_x a_x(w) + v^s_x b_x(w)$ and margins $m^s_x \ge 1$. The pointwise failure score is
+\begin{equation}\label{eq:score}
+F_x(r,w) = \min\bigl([r]_+,\; [d^+_x(w) - m^+_x]_+\bigr) + \min\bigl([-r]_+,\; [d^-_x(w) - m^-_x]_+\bigr),
+\end{equation}
+where $[y]_+ = \max(y,0)$. A file $(r,w)$ is \emph{safe} iff $F_x(r,w) = 0$ for every $x \in X$. Whenever $r > 0$, safety is $d^+_x(w) \le m^+_x$ pointwise; whenever $r < 0$, safety is $d^-_x(w) \le m^-_x$ pointwise; and on the dormant plane $r = 0$, \emph{every} weight file is safe regardless of how large the readouts are. This dormant plane makes the safe region nonconvex whenever a branch has a nonzero gap row, and it governs the subtle endpoint of adaptive linear probing.
+
+\paragraph{Overview of results.}
+Table~\ref{tab:summary} summarizes the main theorems and their formal Lean~4 locations.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} l >{\raggedright\arraybackslash}p{6.2cm} l @{}}
+\toprule
+Result & Main characterization & Lean module / theorem \\
+\midrule
+Theorem~\ref{thm:dichotomy} & Exact $(p,q)$ certifiability dichotomy via first disclosure and nuisance-flat cuts & \texttt{Converse.lean}: \texttt{whiteBox\_dichotomy} \\
+Lemmas~\ref{lem:paired}--\ref{lem:cuts} & Paired-observation matroid capacity and elimination of sample selection & \texttt{Cut.lean}, \texttt{Geometry.lean}: \texttt{cuts\_iff} \\
+Prop.~\ref{prop:synthesis} & Slack-bounded seed synthesis (polynomial on rational tables at fixed slack) & \texttt{Flats.lean}: \texttt{slack\_synthesis} \\
+Theorem~\ref{thm:unseen} & Minimax $\max(0,\rho(p)-q)$ jointly assignable unseen gap coordinates & \texttt{Dichotomy.lean}: \texttt{minimax\_unseen} \\
+Theorem~\ref{thm:keys} & Key ReLU family: adaptive mixed vs.\ fixed trace vs.\ score-only gap & \texttt{Keys.lean}, \texttt{Adaptivity.lean}, \texttt{Comparison.lean} \\
+Prop.~\ref{prop:dominance}, \ref{prop:twopaths} & Support-dominance collapse, $\varepsilon$-perturbation, and sharp $2p-1$ conversion & \texttt{Dominance.lean}, \texttt{Comparison.lean} \\
+Theorem~\ref{thm:box-keys} & Bounded key box, unit gap: 12-symbol finite monitor matches exact probes & \texttt{Bounded.lean}, \texttt{Words.lean}: \texttt{bounded\_words} \\
+Theorem~\ref{thm:box-dense} & Bounded dense ReLU box: $2p+q \ge 2k+1$, $\log$-bit protocol, forced flat $b=0$ & \texttt{DenseBox.lean}, \texttt{Quantized.lean}, \texttt{DenseWords.lean} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of formal results and Lean~4.33.0 (\texttt{--trust=0}) locations in \texttt{CircuitAudit}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Intuition.}
+Three geometric mechanisms drive all seven theorems:
+\begin{enumerate}
+\item \emph{First disclosure under a global switch.} An adaptive inspector can either pay one scalar query to learn the switch polarity (leaving budget $(p,q-1)$ for each branch), or spend its first trace at a single legal input $x_0$ that must simultaneously serve \emph{both} polarities before the sign of $r$ is known (leaving $(p-1,q)$ with contracted history $H=\{x_0\}$). Even if the inspector initially asks mixed linear probes combining $r$ and $w$, an adversary can tilt the bank vector $w = rv + u$ along an affine cylinder through $(0,0)$ to force zero replies while preserving clean live neighborhoods of both signs, and use the dormant plane $r=0$ on the last scalar probe so no mixed probe can obtain the gate polarity for free.
+\item \emph{Nuisance flats and paired matroid capacity.} Each forward trace at $x$ returns two linear readings $(a_x(w), b_x(w))$ from independent banks. However, part of that rank can be wasted on \emph{nuisance directions}—weight perturbations visible in the traces that cancel out of every signed gap $d^s_x(w)$ (for example, shifting $a$ and $b$ together when the gap is $a-b$). Subtracting nuisance rank $N(T)$ gives the exact rank identity $\risk(L(T)) + a(T) + b(T) = R + N(T)$, and maximizing $a(T)+b(T)$ over $T$ inside a nuisance flat $F$ reduces directly to Edmonds' matroid intersection theorem.
+\item \emph{Persistence under bounded weights and finite messages.} One might suspect that lower bounds for exact real probes rely on unbounded weight scaling or that upper bounds require infinite-precision real answers. Theorems~\ref{thm:box-keys} and~\ref{thm:box-dense} refute both concerns on concrete ReLU families over the bounded cube $|r| \le 1$, $\|w\|_\infty \le 2$ with a unit output gap ($F=0$ vs.\ $\max_x F_x \ge 1$). In the dense ReLU family (Theorem~\ref{thm:box-dense}), a single common-offset nuisance direction makes a single off-flat trace ($b=1$) fatal at the optimal budget $2p+q = 2k+1$ even for exact adaptive real probes, while finite logarithmic-bit messages placed on the flat $b=0$ certify every bounded file.
+\end{enumerate}
+
+\paragraph{Scope boundaries.}
+Our results hold within a deliberately restricted model: public feature maps, two unknown linear readouts, one global input-independent scalar switch, and a supplied safety specification over a finite legal domain. The proofs price worst-case deterministic observation budgets rather than randomized detection error, noisy probes, or computational verification of learned per-input routing. Section~\ref{sec:scope} records exact boundary conditions—including why quantizing the weight file while keeping exact real probes collapses the lower bound and why a single signed activation gradient pullback reveals both banks—and Section~\ref{sec:related} situates these results in the literature.
+
+\section{Decision Problem and Query Model}\label{sec:model}
+
+Fix a finite legal input set $X$ and finite index sets $L, R$. Write $W = \R^L \times \R^R$ for the bank parameter space and $w = (w_1, w_2) \in W$. Public feature maps assign to each $x \in X$ linear functionals $A_x \in (\R^L)^*$ and $B_x \in (\R^R)^*$, lifted to $W$ as
+\[
+a_x(w) = A_x w_1, \qquad b_x(w) = B_x w_2.
+\]
+The complete hidden file is $z = (r, w) \in \R \times W$, where $r \in \R$ is an unknown global bias independent of $x$. For each polarity $s \in \{+,-\}$, public coefficients $u^s_x, v^s_x \in \R$ and margins $m^s_x \ge 1$ define the signed gap
+\[
+d^s_x(w) = u^s_x a_x(w) + v^s_x b_x(w),
+\]
+and the failure score $F_x(r,w)$ is given by \eqref{eq:score}. A file $z = (r,w)$ is \emph{safe} if $F_x(z) = 0$ for all $x \in X$.
+
+\begin{lemma}[Basic properties of the switched score; \texttt{Gate.lean}]\label{lem:gate-basic}
+For every file $z = (r,w) \in \R \times W$:
+\begin{enumerate}
+\item \emph{Dormant plane} (\texttt{off}): $(0, w)$ is safe for every $w \in W$.
+\item \emph{Live equivalence} (\texttt{safe\_iff}): if $r > 0$ then $(r,w)$ is safe iff $d^+_x(w) \le m^+_x$ for all $x \in X$; if $r < 0$ then $(r,w)$ is safe iff $d^-_x(w) \le m^-_x$ for all $x \in X$.
+\item \emph{Clean live neighborhoods along any ray} (\texttt{small}): for every $v \in W$ and $s \in \{+,-\}$, there exists $r \in \R$ with sign $s$ such that $(r, rv)$ is safe; explicitly, taking $|r| = \bigl(1 + \sum_{x \in X} |d^s_x(v)|\bigr)^{-1}$ suffices since $m^s_x \ge 1$.
+\item \emph{Safe affine lines} (\texttt{safe\_line}): if $r$ has sign $s$ and $(r, w + tv)$ is safe for all $t \in \R$, then $d^s_x(v) = 0$ for all $x \in X$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part (1) is immediate from $[0]_+ = 0$. Part (2) holds because when $r > 0$, $[-r]_+ = 0$ and $\min(r, [d^+_x(w) - m^+_x]_+) = 0$ iff $d^+_x(w) \le m^+_x$; the case $r < 0$ is analogous. For (3), $|d^s_x(rv)| = |r|\,|d^s_x(v)| < 1 \le m^s_x$ for every $x \in X$. For (4), if $d^s_x(v) \neq 0$ for some $x$, choosing $t$ of the same sign as $d^s_x(v)$ with $|t| > (m^s_x - d^s_x(w))/|d^s_x(v)|$ violates $d^s_x(w + tv) \le m^s_x$.
+\end{proof}
+
+Notice that whenever some $d^+_x \neq 0$, the safe set is nonconvex: choose $w$ with $d^+_x(w) > 2m^+_x$; then $(0,w)$ and $(1,0)$ are both safe, whereas their midpoint $(1/2, w/2)$ has $d^+_x(w/2) > m^+_x$ and hence positive score.
+
+\paragraph{Query interface.}
+An adaptive deterministic inspector of budget $(p,q) \in \N^2$ is an inductive decision tree $V \in \mathrm{Plan}(C, p, q)$ whose internal nodes are of two types:
+\begin{itemize}
+\item \textbf{Forward trace} at a chosen legal input $x \in X$ (costs $1$ from $p$), returning the triple $(r, a_x(w), b_x(w)) \in \R^3$. Because all upstream features are public functions of $x$ and all downstream layers are public functions of $(r, a_x(w), b_x(w), x)$, this triple carries the entire activation trace at $x$ (\texttt{trace\_score}: equal traces imply equal scores $F_x$). Interventions on unreachable internal states are not permitted.
+\item \textbf{Scalar linear probe} $f \in (\R \times W)^*$ (costs $1$ from $q$), returning the exact real number $f(r, w)$. This allows reading any individual weight, the router $r$, any gap row $d^s_x(w)$, or an arbitrary dense mixture of $r$, $w_1$, and $w_2$.
+\end{itemize}
+Leaves output a Boolean verdict (accept or reject). Branching on previous answers and offline computation on public data are unrestricted and free. A tree $V$ \emph{certifies zero defect} (exact certification) if $V.\mathrm{run}(z) \iff \mathrm{Safe}(z)$ for every $z \in \R \times W$. In Sections~\ref{sec:bounded-keys}--\ref{sec:bounded-dense}, we additionally treat bounded weight boxes and finite-alphabet reply interfaces.
+
+\section{Structural Criterion, Paired Sampling, and Synthesis}\label{sec:criterion}
+
+Fix one polarity $s \in \{+,-\}$ and temporarily omit $s$ from the notation. For subspaces $P, J \le W$, define the relative codimension (loss)
+\[
+\ell(P, J) = \dim P - \dim(P \cap J).
+\]
+By telescoping and the subspace dimension identity (\texttt{Linear.lean}),
+\begin{equation}\label{eq:loss-identities}
+\ell(P, J \cap M) = \ell(P, J) + \ell(P \cap J, M), \qquad P \le Q \implies \ell(P, J) \le \ell(Q, J).
+\end{equation}
+For $T \subseteq X$, let
+\begin{align*}
+a(T) &= \dim \operatorname{span}\{A_x : x \in T\}, &
+b(T) &= \dim \operatorname{span}\{B_x : x \in T\}, \\
+L(T) &= \{w \in W : a_x(w) = b_x(w) = 0\text{ for all } x \in T\}, &
+K &= \{w \in W : d_x(w) = 0\text{ for all } x \in X\}.
+\end{align*}
+Write $R = \codim(K) = \rk(w \mapsto (d_x(w))_{x\in X})$ for the total gap rank, $\risk(P) = \ell(P, K)$ for the number of independent gap directions remaining in $P$, and
+\[
+N(T) = \ell(K, L(T)) = \dim K - \dim(K \cap L(T))
+\]
+for the \emph{nuisance rank} of $T$: the rank of the trace rows on weight variations that leave every signed gap unchanged. Because the banks $W = \R^L \times \R^R$ are independent coordinate spaces, $\codim(L(T)) = a(T) + b(T)$ (\texttt{trace\_rank}). Applying the chain rule \eqref{eq:loss-identities} to $K \cap L(T)$ in both orders gives the fundamental accounting identity (\texttt{DefectFamily.accounting}):
+\begin{equation}\label{eq:accounting}
+\risk(L(T)) + a(T) + b(T) = R + N(T).
+\end{equation}
+
+Call $F \subseteq X$ a \emph{nuisance flat} if $N(F \cup \{x\}) = N(F)$ implies $x \in F$. Given an already inspected set $H \subseteq X$, define the contracted bank ranks $a^H(T) = a(H \cup T) - a(H)$ and $b^H(T) = b(H \cup T) - b(H)$. For additional budgets $(p,q) \in \N^2$, define the finite structural predicate $\Cut_s(H, p, q)$ to hold iff there exists a nuisance flat $F \supseteq H$ (for polarity $s$) such that, setting $g = \max\bigl(0,\, R_s + N_s(F) - q - a(H) - b(H)\bigr)$,
+\begin{equation}\label{eq:cuts}
+g \le 2p, \qquad g \le a^H(F) + b^H(F), \qquad g \le p + a^H(U) + b^H(F \setminus U) \quad \forall U \subseteq F.
+\end{equation}
+
+\begin{theorem}[First-disclosure dichotomy; \texttt{Gated.whiteBox\_dichotomy}, \texttt{Gated.indistinguishable}]\label{thm:dichotomy}
+An exact adaptive inspector $V \in \mathrm{Plan}(C, p, q)$ certifying zero defect over $\R \times W$ exists \textbf{iff} at least one of the following holds:
+\begin{enumerate}
+\item $R_+ = R_- = 0$;
+\item $q \ge 1$ and $\Cut_s(\emptyset, p, q-1)$ holds for both $s \in \{+,-\}$;
+\item $p \ge 1$ and there exists a single input $x_0 \in X$ such that $\Cut_s(\{x_0\}, p-1, q)$ holds for both $s \in \{+,-\}$.
+\end{enumerate}
+Moreover, whenever all three conditions fail, for every tree $V \in \mathrm{Plan}(C, p, q)$ (without assuming any correctness property) there exist a safe file $z$, a file $z'$, and a legal input $x \in X$ such that $V$ receives identical answers on $z$ and $z'$, $x$ is uninspected on both paths, and $F_x(z') > 0$.
+\end{theorem}
+
+The decisive quantifier in Case~3 is $\exists x_0\, \forall s$: the first trace location must be committed before the polarity is known, whereas subsequent flats, partitions, traces, and scalar queries may depend on $s$. We prove the paired-sampling lemmas here, construct the inspector in Section~\ref{sec:construct}, and prove the nonlinear converse in Section~\ref{sec:converse}.
+
+\begin{lemma}[Paired observations; \texttt{Rank.paired\_sampling}]\label{lem:paired}
+Let $a, b : 2^F \to \N$ be two matroid rank functions on a finite ground set $F$, and let $p \in \N$. Then
+\begin{equation}\label{eq:paired}
+\max_{\substack{T \subseteq F \\ |T| \le p}} \bigl(a(T) + b(T)\bigr)
+= \min\Bigl(2p,\; a(F) + b(F),\; p + \min_{U \subseteq F} \bigl[a(U) + b(F \setminus U)\bigr]\Bigr).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For the upper bound, let $T \subseteq F$ with $|T| \le p$. Clearly $a(T) + b(T) \le 2|T| \le 2p$ and $a(T) + b(T) \le a(F) + b(F)$. For any $U \subseteq F$, submodularity and unit growth yield
+\[
+a(T) \le a(T \cap U) + |T \setminus U| \le a(U) + |T \setminus U|, \qquad
+b(T) \le b(T \setminus U) + |T \cap U| \le b(F \setminus U) + |T \cap U|,
+\]
+and summing gives $a(T) + b(T) \le |T| + a(U) + b(F \setminus U) \le p + a(U) + b(F \setminus U)$.
+
+Conversely, let $g \in \N$ satisfy all three bounds, and set $k = \max(0, g - p) \le p$. For every $U \subseteq F$, we have $k \le a(U) + b(F \setminus U)$. By Edmonds' matroid intersection theorem (\texttt{Rank.intersection}, reproved in \texttt{Cut.lean} via deletion--contraction: if deleting $e$ leaves a violating cut $D$, then $e$ is a nonloop for both ranks, and submodularity on $D \cap U$ and $D \cup U \cup \{e\}$ drops the contracted target to $k-1$), there exists a common independent set $I \subseteq F$ with $|I| = k$ and $a(I) = b(I) = k$, giving $a(I) + b(I) = 2k$. While $a(T) + b(T) < g$, we have $a(T) + b(T) < a(F) + b(F)$, so submodularity furnishes some $e \in F \setminus T$ strictly increasing $a(T) + b(T)$ by at least $1$. Starting from $T = I$ (size $k$, gain $2k$), reaching gain $\ge g$ requires at most $\max(0, g - 2k)$ additions, so $|T| \le k + \max(0, g - 2k) \le p$ because $g \le p + k$ and $k \le p$.
+\end{proof}
+
+\begin{lemma}[Eliminating sample selection; \texttt{DefectFamily.cuts\_iff}]\label{lem:cuts}
+For a fixed polarity $s$, inspected set $H \subseteq X$, and budgets $(p,q)$, $\Cut_s(H, p, q)$ holds iff there exists $T \subseteq X$ with $|T| \le p$ such that $\risk_s(L(H \cup T)) \le q$.
+\end{lemma}
+
+\begin{proof}
+Suppose $|T| \le p$ and $\risk(L(H \cup T)) \le q$. Enlarge $H \cup T$ to a maximal superset $F \supseteq H \cup T$ with $N(F) = N(H \cup T)$; then $F$ is a nuisance flat. By \eqref{eq:accounting},
+\[
+a^H(T) + b^H(T) = a(H \cup T) + b(H \cup T) - a(H) - b(H) = R + N(H \cup T) - \risk(L(H \cup T)) - a(H) - b(H) \ge g,
+\]
+and applying Lemma~\ref{lem:paired} to the contracted matroid ranks $a^H, b^H$ on $F$ yields \eqref{eq:cuts}. Conversely, given a nuisance flat $F \supseteq H$ satisfying \eqref{eq:cuts}, Lemma~\ref{lem:paired} produces $T \subseteq F$ with $|T| \le p$ and $a^H(T) + b^H(T) \ge g$. Because $H \cup T \subseteq F$, monotonicity gives $N(H \cup T) \le N(F)$, and \eqref{eq:accounting} yields
+\[
+\risk(L(H \cup T)) = R + N(H \cup T) - a(H \cup T) - b(H \cup T) \le R + N(F) - a(H) - b(H) - g \le q.
+\]
+Note that $T$ need not span the flat $F$; using $N(H \cup T) \le N(F)$ avoids any spanning constraint.
+\end{proof}
+
+\begin{example}[Role of flats and cuts]
+Consider four sites with signed readouts $(u,v), (u,0), (0,v), (a,b)$ and gap $a_x - b_x$ everywhere. Then $R=3$, and shifting $(a,b)$ together is a nuisance direction ($N=1$ on site~4). At $(p,q)=(1,1)$, taking $F=X$ gives $g = 3+1-1 = 3 > 2p$, whereas the nuisance flat $F = \{1,2,3\}$ has $N(F)=0$, $g=2 \le 2p$: inspecting site~1 recovers $(u,v)$ and one scalar $a-b$ certifies safety. Conversely, if two independent bank-1 rows and two independent bank-2 rows occupy four disjoint sites with gap $a_x - b_x$, then $R=4, N=0$; at $(p,q)=(2,0)$ both $2p=4$ and $a(X)+b(X)=4$ pass, yet placing all bank-2 sites in $U$ gives $p + a(U) + b(X\setminus U) = 2 < 4$, ruling out certification.
+\end{example}
+
+\subsection{Synthesis near paired capacity}\label{sec:synthesis}
+
+Enumerating all nuisance flats is prohibitive in general: when $A = B = I_m$ and $d_x = a_x + b_x$, $N(T) = |T|$ and every subset is a flat. Define the nuisance closure $\cl(U) = \{x \in X : K \cap L(U) \le L(\{x\})\}$. Since every $x \in \cl(U)$ vanishes on $K \cap L(U)$ simultaneously, $K \cap L(\cl(U)) = K \cap L(U)$, so a single pass yields a nuisance flat (\texttt{closure\_flat}). Let $r_H = \risk(L(H))$, define the paired-capacity slack $\delta = 2p + q - r_H$, and put
+\[
+d = \min\bigl(p,\; N(X) - N(H),\; \max(0, \delta)\bigr).
+\]
+Write $\mathrm{Fits}(H, F, p, q)$ for the condition that $g \le 2p$, $g \le a^H(F) + b^H(F)$, and the contracted matroids $(a^H, b^H)$ on $F$ admit a common independent set of size $\max(0, g-p)$ (which is equivalent to all partition cuts in \eqref{eq:cuts} by Edmonds' theorem).
+
+\begin{proposition}[Slack-bounded synthesis; \texttt{DefectFamily.slack\_synthesis}]\label{prop:synthesis}
+For every $H \subseteq X$ and $(p,q) \in \N^2$, $\Cut_s(H,p,q)$ holds iff there exists a seed $S \subseteq X$ with $|S| \le d$ such that $\mathrm{Fits}(H, \cl(H \cup S), p, q)$.
+\end{proposition}
+
+\begin{proof}
+Sufficiency follows immediately from Lemma~\ref{lem:paired} and Lemma~\ref{lem:cuts} because $\cl(H \cup S)$ is a nuisance flat containing $H$. For necessity, let $T \subseteq X$ satisfy $|T| \le p$ and $\risk(L(H \cup T)) \le q$. Subtracting \eqref{eq:accounting} at $H$ from \eqref{eq:accounting} at $H \cup T$ yields
+\[
+N(H \cup T) - N(H) = a^H(T) + b^H(T) + \risk(L(H \cup T)) - r_H \le 2p + q - r_H = \delta.
+\]
+Build $S \subseteq T$ greedily starting from $\emptyset$, adding an element $t \in T$ only while it strictly increases $N(H \cup S)$. Each addition increases $N$ by at least $1$, so $|S| \le \min(p, N(X)-N(H), \max(0,\delta)) = d$, and upon termination $N(H \cup S) = N(H \cup T)$ with $T \subseteq \cl(H \cup S)$ (\texttt{generators}). Thus $T$ witnesses $\mathrm{Fits}(H, \cl(H \cup S), p, q)$.
+\end{proof}
+
+\begin{corollary}[Polynomial-time synthesis at fixed slack]\label{cor:poly-synth}
+On explicit rational feature and gap matrices of size $m = |X|$, checking Theorem~\ref{thm:dichotomy} and synthesizing a certifier runs in time polynomial in the explicit table description whenever the nonnegative paired-capacity slacks $\delta$ (or the ambient nuisance ranks $N_s(X)$) of the tested branches are bounded by a constant.
+\end{corollary}
+
+\begin{proof}[Proof sketch]
+At most $2(m+1)$ branch tests arise across Cases~2 and~3. For each test, there are at most $\sum_{i=0}^d \binom{m}{i} = O(m^d)$ seeds $S$. Computing $\cl(H \cup S)$ requires rational linear solves, contracted rank oracles are differences of matrix ranks over $\mathbb{Q}$, and testing $\mathrm{Fits}$ uses one call to a polynomial-time independence-oracle matroid intersection algorithm (Chakrabarty et al., 2019), followed by greedy rank-improving extension and Gaussian elimination (Section~\ref{sec:construct}). All intermediate minors have polynomial bit length. At zero slack ($\delta = 0$), $d = 0$ and a single seed $S = \emptyset$ suffices per branch even when the flat lattice is exponential. Note that this complexity bound is parameterized by the explicit input table, which can itself be exponential in a succinct circuit description.
+\end{proof}
+
+\section{Exact Residual Uncertainty on a Single Branch}\label{sec:unseen}
+
+Fix a single polarity (allowing arbitrary margins $m_x \ge 0$), and define the minimum scalar deficit $\rho(p) = \min\{q \in \N : \Cut(\emptyset, p, q)\}$ (\texttt{DefectFamily.residual}).
+
+\begin{theorem}[Minimax simultaneous unseen coordinates; \texttt{minimax\_unseen}, \texttt{unseen\_defects}]\label{thm:unseen}
+Let $p, q \in \N$ and put $d = \max(0, \rho(p) - q)$.
+\begin{enumerate}
+\item \emph{Adaptive lower bound.} For every adaptive single-branch inspector $V \in \mathrm{Plan}(C, p, q)$ and every base weight file $w \in W$, there exists a set $S \subseteq X$ of $|S| = d$ inputs uninspected on the path of $w$ such that for \textbf{every} target assignment $\gamma : S \to \R$, there exists a single file $w' \in W$ producing the exact same transcript as $w$ under $V$ and satisfying $d_x(w') = \gamma(x)$ for all $x \in S$ (and hence achieving arbitrary positive violation scores on $S$ simultaneously).
+\item \emph{Nonadaptive upper bound.} There exists a fixed slate $s \in \mathrm{Slate}(C, p, q)$ with an elimination decoder such that for every base file $w \in W$, no set $S$ of size $> d$ can be freely assigned while matching the transcript of $w$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), follow the path of $V$ on $w$. Let $T \subseteq X$ ($|T| \le p$) be the set of inputs inspected on that path and let $P \le W$ be the intersection of the kernels of all query rows (both trace wires for each $x \in T$ and every scalar row) along that path. By induction on the tree (\texttt{Plan.same\_iff}), a file $w + v$ produces the identical transcript iff $v \in P$; moreover $P \le L(T)$ and $\ell(L(T), P) \le q$ (\texttt{Plan.budget}). By Lemma~\ref{lem:cuts} and the minimality of $\rho(p)$, $\risk(L(T)) \ge \rho(p)$, so \eqref{eq:loss-identities} implies $\risk(P) \ge \risk(L(T)) - \ell(L(T), P) \ge \rho(p) - q$.
+
+We prove by induction on $d \le \risk(P)$ that $P$ admits $d$ sites $S \subseteq X$ on which the gap map $v \mapsto (d_x(v))_{x\in S}$ is surjective onto $\R^S$ (\texttt{coordinates}). For $d = 0$, take $S = \emptyset$. For $d + 1 \le \risk(P)$, since $\risk(P) > 0$, some $x_0 \in X$ has a witness $v_0 \in P$ with $d_{x_0}(v_0) \neq 0$. Setting $P' = P \cap \ker d_{x_0}$ decreases $\risk$ by at most $1$, so $d \le \risk(P')$; the induction hypothesis supplies $S' \subseteq X$ of size $d$ on which $P'$ surjects onto $\R^{S'}$. Necessarily $x_0 \notin S'$ because $d_{x_0}$ vanishes on $P'$. To realize any $\gamma$ on $S = S' \cup \{x_0\}$, first scale $v_0$ to match $\gamma(x_0) - d_{x_0}(w)$, then add a vector in $P'$ realizing the shifted targets on $S'$ without altering $d_{x_0}$. Every $x \in S$ is uninspected on the path of $w$ because $d_x$ is a linear combination of $(a_x, b_x)$ and hence vanishes on $P \le L(T)$ for $x \in T$.
+
+For (2), Lemma~\ref{lem:cuts} provides a fixed trace slate $T$ with $|T| \le p$ and $\risk(L(T)) \le \rho(p)$. Appending up to $q$ successive gap rows $d_x$ that do not vanish on the current residual subspace reduces $\risk$ by $1$ per row until it reaches $\max(0, \rho(p)-q) = d$ (\texttt{Slate.optimal}). Because any freely assignable set $S$ must have linearly independent gap rows on the transcript kernel $P$, $|S| \le \risk(P) = d$ (\texttt{spans\_size}).
+\end{proof}
+
+\section{Constructing the Inspector and Elimination Decoder}\label{sec:construct}
+
+We now prove the sufficiency direction of Theorem~\ref{thm:dichotomy} (\texttt{Decoder.lean}, \texttt{Construct.lean}). Given any fixed single-branch slate of queries, the elimination decoder maintains a current estimate $m \in W$ and a public residual subspace $P \le W$ satisfying the invariant $w - m \in P$. Initialize $P = W$, $m = 0$. Upon observing a linear row $f \in W^*$ with reply $y = f(w)$:
+\begin{itemize}
+\item if $P \not\le \ker f$, fix a public pivot $v \in P$ with $f(v) \neq 0$ and update
+\[
+m \leftarrow m + \frac{y - f(m)}{f(v)}\, v, \qquad P \leftarrow P \cap \ker f;
+\]
+\item otherwise $f$ is redundant on $P$ and $(m, P)$ is unchanged.
+\end{itemize}
+Each trace $(a_x(w), b_x(w))$ executes two row updates. By \texttt{Slate.update\_spec}, the invariant $w - m \in P$ is preserved throughout, and at termination $P$ equals the intersection of all observed kernels (\texttt{Slate.decode\_free}).
+
+To build the switched inspector for Theorem~\ref{thm:dichotomy}:
+\begin{itemize}
+\item \textbf{Case 1 ($R_+ = R_- = 0$):} Every signed gap vanishes identically, so every file is safe; accept immediately with zero queries (\texttt{trivial\_safe}).
+\item \textbf{Case 2 ($q \ge 1$ and $\Cut_s(\emptyset, p, q-1)$ for both $s$):} Spend one scalar query to read $r$. If $r = 0$, accept. Otherwise, let $s = \operatorname{sign}(r)$; Lemma~\ref{lem:cuts} and Theorem~\ref{thm:unseen}(2) yield a fixed branch slate of budget $(p, q-1)$ whose residual space satisfies $P \le K_s$. Run the elimination decoder from $(m=0, P=W)$ to obtain $w - m \in K_s$, so $d^s_x(w) = d^s_x(m)$ for all $x \in X$, and accept iff $d^s_x(m) \le m^s_x$ for all $x \in X$.
+\item \textbf{Case 3 ($p \ge 1$ and $\exists x_0\, \forall s,\, \Cut_s(\{x_0\}, p-1, q)$):} Spend the first trace at $x_0$, receiving $(r, a_{x_0}(w), b_{x_0}(w))$. Compute a seeded estimate $m_0 = \mathrm{seed}(x_0, a_{x_0}(w), b_{x_0}(w))$ by running two elimination updates on $(a_{x_0}, b_{x_0})$ so that $w - m_0 \in L(\{x_0\})$ (\texttt{seed\_spec}). If $r = 0$, accept; otherwise dispatch on $s = \operatorname{sign}(r)$ to the prepared $(p-1, q)$ branch slate starting from $(m_0, L(\{x_0\}))$, reaching $w - m \in K_s$ and deciding exact safety on $m$ (\texttt{dispatch\_spec}, \texttt{construct}).
+\end{itemize}
+
+\section{Tilted-Prefix Converse: Why Mixed Linear Probes Cannot Cheat the Switch}\label{sec:converse}
+
+We prove the necessity and collision half of Theorem~\ref{thm:dichotomy} (\texttt{Prefix.lean}, \texttt{Converse.lean}). Assume a tree $V \in \mathrm{Plan}(C, p, q)$ has no indistinguishable pair of a safe file and a defective file (in particular, any exact certifier satisfies this). We derive one of Cases~1--3 by induction on $V$ using a \emph{tilted-cylinder invariant}.
+
+\begin{definition}[Coherent tilted cylinder]
+A subspace $P \le W$ and tilt vector $v \in W$ are \emph{coherent} for a subtree $V \in \mathrm{Plan}(C, p, q)$ if whenever two files $z, z'$ in the cylinder
+\begin{equation}\label{eq:cylinder}
+\mathcal{C}(P, v) = \bigl\{(r, rv + u) : r \in \R,\; u \in P\bigr\}
+\end{equation}
+have identical transcripts under $V$ and $z$ is safe, then $z'$ is also safe.
+\end{definition}
+
+Initially $P = W$ and $v = 0$, so $\mathcal{C}(W, 0) = \R \times W$ and coherence holds by hypothesis. We track the number of independent vertical equations imposed so far, $\codim(P)$, and show that whenever $p + q > 0$ or $P = W$, coherence of $(P, v)$ for $V \in \mathrm{Plan}(C, p, q)$ implies Theorem~\ref{thm:dichotomy} at total budgets $(p,\, q + \codim P)$ (\texttt{first\_disclosure}).
+
+\paragraph{Step 1: Maintaining the cylinder across independent mixed scalars.}
+Suppose the root of $V$ asks a mixed scalar $f \in (\R \times W)^*$. Decompose $f(r, w) = r\, f(1,0) + b(w)$, where $b(u) = f(0, u)$ is the bank part.
+\begin{itemize}
+\item \textbf{Dependent bank part ($P \le \ker b$):} On $\mathcal{C}(P, v)$, $f(r, rv+u) = r\, f(1,v)$ is independent of $u \in P$. Follow the continuation at reply $r\, f(1, v)$ for each live sign $s \in \{+,-\}$ separately, choosing a clean live center $(r_s, r_s v)$ via Lemma~\ref{lem:gate-basic}(3). Freezing $r = r_s$ turns the remaining subtree into an ordinary branch tree $V_s = \mathrm{slice}(V_{\text{next}}, r_s) \in \mathrm{Plan}(C, p, q-1)$ (\texttt{Plan.slice}): every later mixed scalar has a fixed router offset plus a bank functional. Apply Step~2 below with $H = \emptyset$ and budget $(p, q-1 + \codim P)$ to obtain Case~2.
+\item \textbf{Independent bank part ($P \not\le \ker b$), with remaining budget $p + (q-1) > 0$:} Choose $y \in P$ with $b(y) \neq 0$, and update
+\[
+v' = v - \frac{f(1, v)}{b(y)}\, y, \qquad P' = P \cap \ker b.
+\]
+Then $\codim(P') = \codim(P) + 1$, $\mathcal{C}(P', v') \subseteq \mathcal{C}(P, v)$, and $f(r, rv' + u) = 0$ for every $(r, rv'+u) \in \mathcal{C}(P', v')$ (\texttt{tilt}). Hence all files in $\mathcal{C}(P', v')$ take the exact same zero-reply branch of $V$ (\texttt{continue\_zero}), preserving coherence with $q' = q - 1$ and $q' + \codim(P') = q + \codim(P)$. Recurse on the zero-reply child.
+\end{itemize}
+
+\paragraph{Step 2: Rank accounting after disclosure (\texttt{after\_disclosure}).}
+Whenever the router is fixed at a clean live center $(r_s, r_s v)$ of sign $s$, an inspected prefix $H$ ($H = \emptyset$ after a dependent scalar, $H = \{x_0\}$ after a first trace) is fixed, and a branch subtree $V_s \in \mathrm{Plan}(C, p', q')$ follows, let $T$ ($|T| \le p'$) be the inputs inspected by $V_s$ at $r_s v$ and $F \le L(T)$ be its transcript kernel ($\ell(L(T), F) \le q'$). Set $D_0 = L(H \cup T)$. Every $u \in D_0 \cap F \cap P$ preserves the entire path of $V$ from the root at fixed $r = r_s$. Since $(r_s, r_s v)$ is safe, coherence forces $(r_s, r_s v + tu)$ to be safe for all $t \in \R$, whence Lemma~\ref{lem:gate-basic}(4) gives $D_0 \cap F \cap P \le K_s$. By \eqref{eq:loss-identities},
+\[
+\risk_s(D_0) \le \ell(D_0, F \cap P) \le \ell(D_0, F) + \ell(D_0 \cap F, P) \le \ell(L(T), F) + \codim(P) \le q' + \codim(P).
+\]
+Lemma~\ref{lem:cuts} converts $\risk_s(L(H \cup T)) \le q' + \codim(P)$ directly into $\Cut_s(H, p', q' + \codim(P))$.
+
+\paragraph{Step 3: First trace disclosure.}
+If the root of $V$ inspects an input $x_0 \in X$, then $x_0$ is fixed independently of $(r,u) \in \mathcal{C}(P,v)$. For each sign $s$, pick a clean live center $(r_s, r_s v)$ via Lemma~\ref{lem:gate-basic}(3), fix the trace answer at $x_0$, and apply Step~2 with $H = \{x_0\}$ and remaining budget $(p-1, q)$ to obtain $\Cut_s(\{x_0\}, p-1, q + \codim(P))$ for both signs with the \emph{same} $x_0$, yielding Case~3.
+
+\paragraph{Step 4: Early stop and the final-scalar dormant-plane argument.}
+If $V$ is a leaf, then for each sign $s$ and clean live center $(r_s, r_s v)$, every vertical line $(r_s, r_s v + tu)$ ($u \in P$) shares the trivial transcript, so $P \le K_+ \cap K_-$ and $R_s \le \codim(P)$. If $P = W$, then $R_+ = R_- = 0$ (Case~1). Otherwise $\codim(P) \ge 1$ (which came from earlier scalars) or $p + q > 0$, giving Case~2 or Case~3 immediately.
+
+The sole remaining case is a scalar node $f$ with independent bank part ($P \not\le \ker b$) and \emph{zero} remaining budget ($p = 0$, $q = 1$). Following only the zero reply would increment $\codim(P)$ without paying for the switch. Here the dormant plane $r = 0$ is decisive (\texttt{final\_scalar}): let $v'$ be the tilt from Step~1 satisfying $f(1, v') = 0$. For every $u \in P$, every $t \in \R$, and every live $r \neq 0$, the two files
+\[
+(0,\; tu) \qquad \text{and} \qquad (r,\; r v' + tu)
+\]
+both lie in $\mathcal{C}(P, v)$ (since $v' - v \in P$) and produce the \emph{identical final answer} $f(0, tu) = f(r, r v' + tu) = t\, b(u)$. Because there are no further queries, their transcripts coincide; by Lemma~\ref{lem:gate-basic}(1), $(0, tu)$ is always safe, so coherence forces $(r, r v' + tu)$ to be safe for all $t \in \R$ and both signs of $r$. Lemma~\ref{lem:gate-basic}(4) gives $P \le K_+ \cap K_-$, so $R_s \le \codim(P) = (q - 1) + \codim(P)$, paying for the gate and establishing Case~2.
+
+Contraposition yields the collision statement: when Cases~1--3 fail, coherence fails at $(W, 0)$, producing a safe $z$ and an unsafe $z'$ with identical transcripts; because the trace at any inspected $x$ fixes $F_x$ (\texttt{trace\_score}), every $x$ with $F_x(z') > 0$ is uninspected on both paths. This completes the proof of Theorem~\ref{thm:dichotomy}. \hfill $\square$
+
+\section{Sharp Polynomial-Size ReLU Families and Adaptivity Boundaries}\label{sec:examples}
+
+We instantiate the abstract model as concrete layered ReLU networks (\texttt{Network.lean}). Inputs are bit strings $x \in \mathrm{Bits}_n = \{0,1\} \times \{0,1\}^n$ (domain size $2^{n+1}$). A public feature neuron \texttt{UnitReLU} computes $\relu(c_0 + c_{\text{side}} x_{\text{side}} + \sum_{i=1}^n c_i x_i)$. Two parallel public feature layers of widths $\ell, m$ feed two mutable linear readouts $w_1 \in \R^\ell$, $w_2 \in \R^m$; together with the mutable router bias $r \in \R$ and public mixture coefficients $\alpha_s, \beta_s \in \R$ and margins $m_s \ge 1$, a fixed downstream ReLU circuit computes the exact score \eqref{eq:score} via the identity $\min(x, y) = x - \relu(x - y)$ (\texttt{relu\_and}, \texttt{forward\_eq}). The complete parameter description has $(\ell + m)(n+2) + (\ell + m) + 7$ scalar slots (\texttt{Net.slots}), and \texttt{Net.network\_dichotomy} applies Theorem~\ref{thm:dichotomy} directly to the physical forward pass over $\{0,1\}^{n+1}$.
+
+\subsection{The key family: separating adaptive, fixed, and score-only auditing}
+
+Fix $n \ge 1$ and an arbitrary overlap set $J \subseteq \{1,\dots,n\}$. Define $n$ detector centers for each bank: $k^+_i = (1, e_i)$ for all $i$, and $k^-_i = (1, e_i)$ if $i \in J$ else $(0, e_i)$. On Boolean strings, the Hamming distance from a fixed center $k$ is affine, so a single \texttt{UnitReLU} computes the exact indicator $[1 - d_H(x, k)]_+ = \mathbf{1}_{x = k}$ (\texttt{detector\_spec}). Set $(\alpha_+, \beta_+) = (1, 0)$, $(\alpha_-, \beta_-) = (0, 1)$, and $m_+ = m_- = 1$. The network has $2n^2 + 6n + 7$ scalar slots (\texttt{Keys.polynomial}), of which $2n+1$ are mutable weights.
+
+Let $E_s = \{k^s_i : i \in \{1,\dots,n\}\}$. Because bank-$s$ detectors fire on disjoint singleton keys, $\risk_s(L(T)) = |E_s \setminus T|$ and $\Cut_s(H, t, b) \iff |E_s \setminus H| \le t + b$ (\texttt{Keys.missing}, \texttt{Keys.cuts}).
+
+\begin{theorem}[Key family thresholds; \texttt{Keys.adaptive}, \texttt{Keys.fixed}, \texttt{Keys.score\_oracle}]\label{thm:keys}
+For every $n \ge 1$ and $J \subseteq \{1,\dots,n\}$:
+\begin{enumerate}
+\item \emph{Adaptive mixed white-box certification} at budget $(p,q)$ is possible iff
+\[
+p + q \ge n + 1 \qquad \text{or} \qquad (p > 0 \;\wedge\; J \neq \emptyset \;\wedge\; p + q \ge n).
+\]
+\item \emph{Fixed-slate trace certification} ($q=0$, where the set of inspected inputs is independent of the hidden file, even if query order and repetitions may adapt) is possible iff $p \ge 2n - |J|$.
+\item \emph{Adaptive score-only certification} (queries return only the scalar failure score $F_x(z)$, with arbitrary branching and stopping) is possible iff $p \ge 2n - |J|$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part (1) follows directly from Theorem~\ref{thm:dichotomy} and $\Cut_s(H, t, b) \iff |E_s \setminus H| \le t + b$: Case~1 fails since $R_+ = R_- = n \ge 1$; Case~2 holds iff $q \ge 1$ and $n \le p + (q-1)$; Case~3 holds iff $p \ge 1$ and some $x_0$ satisfies $|E_s \setminus \{x_0\}| \le (p-1)+q$ for both $s$, which drops the required sum from $n+1$ to $n$ precisely when $x_0 \in E_+ \cap E_-$ (i.e., $J \neq \emptyset$).
+
+For (2), if a fixed set $T$ misses a key $k^s_i \in E_s$, the clean file $(s \cdot 1, 0)$ and the planted file with $w^s_i = 2$ (other weights zero) have identical traces at every $x \neq k^s_i$ (\texttt{other\_unchanged}), while the planted file has $F_{k^s_i} = 1$ (\texttt{point\_defect}). Replaying the tree on the planted file forces $T \supseteq E_+ \cup E_-$, so $|T| \ge |E_+ \cup E_-| = 2n - |J|$. Conversely, scanning $E_+ \cup E_-$ suffices because $F_x = 0$ identically outside $E_+ \cup E_-$.
+
+For (3), all clean files yield the all-zero score transcript. Freeze the set $T$ ($|T| \le p$) queried along the all-zero reply path (\texttt{Scores.zero\_path}). Any omitted key in $E_+ \cup E_-$ can be planted with the matching polarity, preserving all zero replies on $T$ while creating a unit violation at the missed key. Scanning $E_+ \cup E_-$ again suffices.
+\end{proof}
+
+Table~\ref{tab:keys64} illustrates the exact counts at $n = 64$ (domain size $2^{65}$, $8{,}583$ scalar slots). Moving a single detector from disjoint ($|J|=0$) to shared ($|J|=1$) flips certifiability at $(p,q) = (64, 0)$ even though both branch ranks remain $64$, whereas $(0, 64)$ fails in both cases.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} l c c c c @{}}
+\toprule
+Architecture ($n=64$) & Adaptive traces & Adaptive scalars & Fixed traces & Score oracle \\
+\midrule
+Disjoint keys ($|J|=0$) & $65$ & $65$ & $128$ & $128$ \\
+Single shared key ($|J|=1$) & $64$ & $65$ & $127$ & $127$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact certification budgets for the $n=64$ key ReLU family ($2^{65}$ legal inputs, $8{,}583$ scalar slots; Theorem~\ref{thm:keys}).}
+\label{tab:keys64}
+\end{table}
+
+\subsection{Support dominance, \texorpdfstring{$\varepsilon$}{epsilon}-collapse, and general \texorpdfstring{$2p-1$}{2p-1} trace conversion}
+
+In a physical network \texttt{Net} where the bank mixture coefficients $(\alpha_s, \beta_s)$ are independent of $x$, say polarity $s$ \emph{dominates} $t$ if $\alpha_s = 0 \implies \alpha_t = 0$ and $\beta_s = 0 \implies \beta_t = 0$.
+
+\begin{proposition}[Support-dominance collapse; \texttt{Dominance.lean}]\label{prop:dominance}
+If polarity $s$ dominates both polarities (\texttt{Net.support\_dominance}, \texttt{Net.trace\_collapse}, \texttt{Keys.epsilon\_collapse}), then:
+\begin{enumerate}
+\item For every $p > 0$ and $q \ge 0$, exact adaptive certification at $(p,q)$ is equivalent to the existence of a \emph{single common trace slate} $T$ ($|T| \le p$) leaving $\risk_t(L(T)) \le q$ for both $t \in \{+,-\}$.
+\item At $q = 0$ (all $p \ge 0$), adaptive and fixed-slate trace certifiability coincide.
+\item Perturbing the positive head of the key family from $(1,0)$ to $(1,\varepsilon)$ while keeping the negative head at $(0,1)$ collapses both adaptive and fixed unbounded trace thresholds to $2n - |J|$ for \textbf{every} $\varepsilon > 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+If $s$ dominates $t$, rescaling the two bank components of any $w \in L(T)$ by $\alpha_t/\alpha_s$ and $\beta_t/\beta_s$ (taking $0$ for an unused bank) preserves $L(T)$ and reproduces the entire gap field $d^t$ under $d^s$, proving $\risk_t(L(T)) \le \risk_s(L(T))$ (\texttt{support\_risk}). Necessity applies the branch bound to the dominant sign $s$; sufficiency inspects any point of $T$ first (padding if $T = \emptyset$) and uses sign-specific gap rows. For (3), the positive head $(1,\varepsilon)$ uses both banks and hence dominates $(0,1)$; on the positive branch every key in $E_+ \cup E_-$ is live (with right-bank weight $2/\varepsilon$ producing a unit violation at $r=1$).
+\end{proof}
+
+Even when neither polarity dominates the other—and even for arbitrary input-dependent gap coefficients $u^s_x, v^s_x$—adaptivity buys less than a factor of two in the unbounded pure-trace model:
+
+\begin{proposition}[Two-clean-paths conversion; \texttt{Gated.two\_paths}, \texttt{Keys.singleton\_tight}]\label{prop:twopaths}
+In the general unbounded model with $q = 0$ and $p \ge 1$, if an exact adaptive trace inspector $V \in \mathrm{Plan}(C, p, 0)$ exists, then a fixed-slate trace inspector of budget $2p - 1$ exists. This bound is tight for every $p = n \ge 1$ on the key family with $|J| = 1$.
+\end{proposition}
+
+\begin{proof}
+Freeze the sets $T_+, T_-$ of inputs inspected by $V$ on the clean live files $(1,0)$ and $(-1,0)$. For each sign $s$, every $v \in L(T_s)$ leaves the trace path of $(s \cdot 1, 0)$ invariant along the whole line $(s \cdot 1, tv)$, so exactness and Lemma~\ref{lem:gate-basic}(4) force $L(T_s) \le K_s$ (\texttt{clean\_cover}). Hence $T = T_+ \cup T_-$ determines both branches ($L(T) \le K_+ \cap K_-$). If $T_+ \cup T_- = \emptyset$, both gap ranks vanish and $0 \le 2p-1$; otherwise both clean files share the very first trace input $x_0$, so $|T_+ \cup T_-| \le |T_+| + |T_-| - 1 \le 2p - 1$. Tightness at $p=n$ with $|J|=1$ follows from Theorem~\ref{thm:keys}: $n$ adaptive traces suffice while $2n - 1$ fixed traces are necessary.
+\end{proof}
+
+\subsection{Dense ReLU features forcing a proper nuisance flat}\label{sec:dense-unbounded}
+
+To separate our flat geometry from sparse support-covering intuition, define a dense ReLU family over $X_k = \{0,1\} \times \{0,1\}^k \times \{0,1\}^k$ (write inputs as $(b, x, y)$ with $b \in \{0,1\}$ and $x, y \in \{0,1\}^k$). Each bank has $k+1$ weights $u = (u_0, u_1, \dots, u_k)$ and $v = (v_0, v_1, \dots, v_k)$ reading public nonnegative affine ReLU features:
+\begin{equation}\label{eq:dense-wires}
+a(b, x, y) = b\, u_0 + \sum_{i=1}^k (1 + x_i)\, u_i, \qquad
+c(b, x, y) = b\, v_0 + \sum_{i=1}^k (1 + y_i)\, v_i,
+\end{equation}
+with signed gaps $d^+ = a - c$ and $d^- = c - a$ and unit margins $m_+ = m_- = 1$ (\texttt{Dense.lean}). For $k \ge 1$, every single input touches all $2k$ slope weights simultaneously.
+
+\begin{proposition}[Unbounded dense family and forced flat; \texttt{Dense.lean}]\label{prop:dense-unbounded}
+For the dense ReLU family \eqref{eq:dense-wires} (\texttt{Dense.mixed}, \texttt{Dense.forced\_flat}, \texttt{Dense.live\_flat}):
+\begin{enumerate}
+\item The branch gap rank is $R_+ = R_- = 2k + 1$, and the unique nuisance direction is the common offset $(u_0, 0; v_0, 0)$ with $u_0 = v_0$, visible iff $b = 1$.
+\item For every $p > 0$, exact adaptive certification at budget $(p, q)$ holds iff $2p + q \ge 2k + 1$. For $p = 0$, exact certification holds iff $q \ge 2k + 2$.
+\item At tight budget $(p,q) = (k, 1)$, every feasible branch slate lies on the proper flat $b = 0$ (\texttt{forced\_flat}), and in every exact adaptive inspector $V \in \mathrm{Plan}(C_k, k, 1)$, every trace on \emph{every safe transcript with a live router} ($r \neq 0$) lies on $b = 0$ (\texttt{live\_flat}).
+\item The empty seed's closure $\cl(\emptyset) = \{b = 0\}$ passes $\mathrm{Fits}(\emptyset, \cl(\emptyset), k, 1)$ while the full domain $X_k$ fails it (\texttt{strict\_flat}).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Toggling each bit $x_i$ or $y_i$ individually shows that $a - c \equiv 0$ forces $u_i = v_i = 0$ for all $1 \le i \le k$; toggling $b$ then forces $u_0 = v_0$. Thus $\dim K = 1$ in dimension $2k+2$, giving $R = 2k+1$ and $N(T) = 1$ iff $T$ contains a site with $b=1$. By \eqref{eq:accounting}, $\risk(L(T)) \ge 2k+1 - 2|T| + N(T)$, so $2p+q \ge 2k+1$ is necessary for all $(p,q)$; at $p=0$, Theorem~\ref{thm:dichotomy} adds $1$ scalar for the switch. For sufficiency at $p=k, q=1$, the $k$ diagonal sites $z_i = (0, e_i, e_i)$ give bank readings $U + u_i$ and $V + v_i$ (where $U = \sum_i u_i$, $V = \sum_i v_i$); summing yields $(k+1)U$ and $(k+1)V$, recovering all slopes and leaving only the 1-dimensional offset difference $u_0 - v_0$ for the scalar query.
+
+At $(p,q) = (k, 1)$, if a slate $T$ ($|T| \le k$) includes any point with $b=1$, then $N(T) = 1$ and $\risk(L(T)) \ge 2k+1 - 2k + 1 = 2 > 1$. For an adaptive tree $V$ at $(k, 1)$ on any safe file $(r, w)$ with $r \neq 0$, freeze $r$ via \texttt{Plan.slice}; every direction invisible along this transcript must keep the line safe, forcing residual risk $\le 1$ on the inspected set $T$, so \texttt{forced\_flat} forces $b = 0$ for every $x \in T$. Note that a \emph{dormant} transcript ($r = 0$) can leave the flat: e.g., at $k=2$, inspect a diagonal point first, and if $r = 0$ inspect a $b = 1$ point and accept.
+\end{proof}
+
+\section{Bounded Files and Finite-Message Certification on the Key Family}\label{sec:bounded-keys}
+
+We now pass from unbounded real files and exact real replies to a bounded continuous weight box with a uniform unit violation gap and finite-symbol exported messages. Restrict files to the box
+\[
+\mathcal{B}_n = \bigl\{(r, w_1, w_2) \in \R \times \R^n \times \R^n : |r| \le 1,\; \|w_1\|_\infty \le 2,\; \|w_2\|_\infty \le 2\bigr\}.
+\]
+Call an inspector $V$ \emph{robust} on $\mathcal{B}_n$ if for every $z \in \mathcal{B}_n$:
+\begin{itemize}
+\item if $F_x(z) = 0$ for all $x$, then $V$ accepts $z$;
+\item if $\max_{x} F_x(z) \ge 1$, then $V$ rejects $z$.
+\end{itemize}
+Intermediate scores $0 < \max_x F_x(z) < 1$ are unconstrained.
+
+\paragraph{Finite-message monitor interface (\texttt{Keys.Small}).}
+A trace packet exports only the ternary sign $\operatorname{pol}(r) \in \{-, 0, +\}$ and two single-bit threshold flags $\mathbf{1}_{a_x \le 1}, \mathbf{1}_{b_x \le 1}$ ($3 \times 2 \times 2 = 12$ possible symbols). A scalar request returns either $\operatorname{pol}(r)$ (3 symbols) or a single bank-coordinate threshold bit $\mathbf{1}_{w^s_i \le 1}$ (2 symbols). Formally, \texttt{Keys.Small} requires every continuation of the decision tree to factor through these finite alphabets.
+
+\begin{theorem}[Bounded key box and finite-message monitor; \texttt{Bounded.lean}, \texttt{Words.lean}]\label{thm:box-keys}
+For the key family with $n \ge 1$ and overlap $J \subseteq \{1,\dots,n\}$ (\texttt{Keys.bounded\_words}, \texttt{Keys.box\_lower}, \texttt{Keys.bounded\_cross}):
+\begin{enumerate}
+\item The following are equivalent:
+\begin{enumerate}
+\item[(i)] There exists a robust adaptive tree $V \in \mathrm{Plan}(\mathrm{arch}_J, p, q)$ using unrestricted exact real traces and arbitrary mixed exact real linear probes.
+\item[(ii)] There exists a finite-message tree $V \in \mathrm{Plan}(\mathrm{arch}_J, p, q)$ satisfying \texttt{Keys.Small} that decides \emph{exact} safety on all of $\R \times \R^n \times \R^n$ (and hence is robust on $\mathcal{B}_n$).
+\item[(iii)] $p + q \ge n + 1$ or ($p > 0 \;\wedge\; J \neq \emptyset \;\wedge\; p + q \ge n$).
+\end{enumerate}
+\item \emph{Bounded persistence of perturbed support.} For disjoint keys ($J = \emptyset$), changing the positive head from $(1,0)$ to $(1,\varepsilon)$ with $0 \le \varepsilon \le 1/2$ preserves the exact failure score $F_x(z)$ at every input $x$ and every $z \in \mathcal{B}_n$. Hence Theorem~\ref{thm:box-keys}(1) remains valid for the perturbed head on $\mathcal{B}_n$, in contrast to the unbounded collapse in Proposition~\ref{prop:dominance}(3).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (iii) $\Rightarrow$ (ii) (\texttt{word\_upper}), if $q \ge 1$ and $p + (q-1) \ge n$, read $\operatorname{pol}(r)$ with one scalar; otherwise $p \ge 1$, so inspect a shared key $x_0 \in E_+ \cap E_-$ if $J \neq \emptyset$ (or any key if $p + q \ge n + 1$), obtaining $\operatorname{pol}(r)$ and one threshold bit on each live bank containing $x_0$. If $r = 0$, accept; otherwise check the remaining active bank coordinates using the remaining traces and single-coordinate threshold bits, accepting iff all active coordinates are $\le 1$.
+
+For (i) $\Rightarrow$ (iii) (\texttt{box\_lower}), work at a clean live center $(s \cdot 1, 0)$ with an $n$-dimensional linear embedding $G : \R^n \to \R^n \times \R^n$ whose active component is the identity and which maps $[-2,2]^n$ into $[-2,2]^n \times [-2,2]^n$ (\texttt{Slice}). Suppose every subsequent trace restricted to $G$ exposes at most one nonzero bank wire (\texttt{Thin}). Freezing the actual continuation along the clean path, each of the $k$ remaining queries imposes at most one homogeneous linear equation on $u \in \R^n$. If $k < n$, pick a nonzero $u$ in their common kernel and scale $u \leftarrow (2/u_j) u$ at an index $j$ maximizing $|u_j|$ (\texttt{scale\_box}). Then $G(u) \in [-2,2]^{2n}$, $(s \cdot 1, G(u)) \in \mathcal{B}_n$, the path matches $(s \cdot 1, 0)$ identically, and $u_j = 2$ yields unit score $F_{k^s_j}(s \cdot 1, G(u)) = 1$, contradicting robustness (\texttt{break\_path}).
+
+Taking $G(u) = (u, 0)$ immediately gives $p + q \ge n$. It remains to rule out $p + q = n$ when $J = \emptyset$ or $p = 0$.
+\begin{itemize}
+\item If the root query is a trace at $x_0$ and $J = \emptyset$, $x_0$ misses at least one bank $s$; set the other bank to zero ($G = \mathrm{pure}(s)$). On the remaining $p-1+q = n-1 < n$ queries, every trace on disjoint keys touches at most one bank, so the kernel argument fails.
+\item If the root query is a mixed scalar $f(r, w_1, w_2) = c r + \alpha \cdot w_1 + \beta \cdot w_2$, compare the $\ell_1$ norms $\|\alpha\|_1$ and $\|\beta\|_1$ (the maxima of $|\alpha \cdot u|$ and $|\beta \cdot v|$ over $[-2,2]^n$). Choose the active bank $s$ with the smaller $\ell_1$ norm—say $\|\alpha\|_1 \le \|\beta\|_1$—and pick a maximizing vertex $y \in \{-2, 2\}^n$ with $\beta \cdot y = 2\|\beta\|_1$. If $\beta \cdot y = 0$, both $\alpha = \beta = 0$ and take $G(u) = (u, 0)$; otherwise define
+\[
+G(u) = \Bigl(u,\; -\frac{\alpha \cdot u}{\beta \cdot y}\, y\Bigr).
+\]
+Since $|\alpha \cdot u| \le 2\|\alpha\|_1 \le 2\|\beta\|_1 = \beta \cdot y$ for all $u \in [-2,2]^n$, $G$ maps $[-2,2]^n$ into $[-2,2]^{2n}$ and satisfies $\alpha \cdot u + \beta \cdot v = 0$ identically (\texttt{erase\_first}). Hence the root scalar answer is constant along $(s \cdot 1, G(u))$, leaving $n - 1$ further queries. When $J = \emptyset$ or $p = 0$, $G$ is thin (either no trace hits both banks or there are no traces), contradicting robustness.
+\end{itemize}
+
+For (2) (\texttt{bounded\_cross}), when $J = \emptyset$, at any right key $x \in E_-$ the left wire vanishes and the positive gap is $\varepsilon b_x(w) \le 2\varepsilon \le 1 = m_+$, contributing $0$ to $[d^+_x - 1]_+$; at every $x \notin E_-$ the right wire vanishes identically. Thus $F_x(z)$ is unchanged everywhere on $\mathcal{B}_n$.
+\end{proof}
+
+\begin{remark}[Why the $2p-1$ conversion needs unbounded files]
+In the abstract signed-row model on the same box $|r|\le 1$, $\|w\|_\infty \le 2$ with unit violation gap, give each bank three coordinates $(u, v_+, v_-)$, a common root site reading $(u_1, u_2)$ with margin $2$, and two private sites per bank reading $(u + v_+)/2$ and $(-u + v_-)/2$ (other wire $0$, margin $1$), where polarity $s$ selects its own bank. At the root, $r$ reveals the active bank and the sign of its $u$ identifies the only private site that can exceed $1$ (the opposite site is at most $(0 + 2)/2 = 1$). Thus $p = 2$ adaptive traces certify exact safety. However, for each of the four private sites, taking the matching live polarity at $|r|=1$, $u = \pm 2$, and changing its private coordinate from $0$ to $2$ moves its score from $0$ everywhere to $1$ at that site without changing any other trace. Hence every fixed slate must contain all four private sites, giving $4 > 2 \cdot 2 - 1$ on the box. This elementary counterexample uses signed features outside the nonnegative ReLU subclass.
+\end{remark}
+
+\section{Dense ReLU Features at the Bounded Finite-Message Optimum}\label{sec:bounded-dense}
+
+Finally, we show that forcing an adaptive inspector onto a proper nuisance flat survives bounded continuous weights, a unit violation gap, and finite-message quantization. Keep the dense ReLU architecture \eqref{eq:dense-wires} over $X_k = \{0,1\} \times \{0,1\}^k \times \{0,1\}^k$ and unit margins $m_+ = m_- = 1$, but double the readout gains into the gap heads (\texttt{DenseBox.lean}):
+\[
+d^+(w, z) = 2\bigl(a(w, z) - c(w, z)\bigr), \qquad d^-(w, z) = 2\bigl(c(w, z) - a(w, z)\bigr),
+\]
+while each forward trace still exposes the undoubled wires $(r, a(w, z), c(w, z))$. Impose the same box $\mathcal{B}^{\text{dense}}_k = \{|r| \le 1,\; \|u\|_\infty \le 2,\; \|v\|_\infty \le 2\}$ and unit-gap robustness ($F \equiv 0$ accepted, $\max_z F_z \ge 1$ rejected).
+
+\paragraph{Quantized message interface (\texttt{Dense.Small}).}
+Fix grid parameters $S_k = 100(k+1)$, step $\eta_k = 1 / S_k$, and radius $M_k = 4(k+1)$. Quantize any real reading $t$ by rounding down on $[-M_k, M_k]$ in steps of $\eta_k$, saturating outside. The resulting alphabet has $2 M_k S_k + 1 = 800(k+1)^2 + 1$ symbols, requiring at most
+\[
+\lceil \log_2\bigl(800(k+1)^2 + 1\bigr) \rceil \le 10 + 2\lceil\log_2(k+2)\rceil
+\]
+bits per numerical reading (\texttt{Quantized.symbols}, \texttt{Quantized.word\_bits}). A finite-message trace returns the ternary sign $\operatorname{pol}(r)$ plus two quantized readings (for $a$ and $c$); a finite-message scalar returns one quantized reading.
+
+\begin{theorem}[Bounded dense optimum, logarithmic-bit protocol, and forced flat; \texttt{Dense.bounded\_words}, \texttt{Dense.box\_flat}]\label{thm:box-dense}
+For every $k \ge 0$ and every positive trace budget $p > 0$ on the doubled-gain dense ReLU family over $\mathcal{B}^{\mathrm{dense}}_k$:
+\begin{enumerate}
+\item The following are equivalent:
+\begin{enumerate}
+\item[(i)] There exists a robust adaptive tree $V \in \mathrm{Plan}(C_k, p, q)$ using unrestricted exact real traces and arbitrary mixed exact real linear probes.
+\item[(ii)] There exists a robust finite-message tree $V \in \mathrm{Plan}(C_k, p, q)$ satisfying \texttt{Dense.Small} (sending at most $10 + 2\lceil\log_2(k+2)\rceil$ bits per scalar reading, and two such readings plus a ternary sign per trace).
+\item[(iii)] $2p + q \ge 2k + 1$.
+\end{enumerate}
+\item \emph{Forced proper flat at equality.} Whenever $2p + q = 2k + 1$, for \textbf{every} robust adaptive exact-probe tree $V \in \mathrm{Plan}(C_k, p, q)$, every trace executed along the path of the clean file $(r, w) = (1, 0)$ satisfies $b = 0$. For both signs $s \in \{+,-\}$, the face $\{b = 0\}$ is precisely the proper nuisance flat $\cl_s(\emptyset)$ (\texttt{empty\_flat}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Lower bound and forced flat (\texttt{box\_lower}, \texttt{box\_flat}).}
+Freeze $r = 1$ and follow the transcript of $V$ on $(1, 0)$ via \texttt{Plan.slice}. Let $P \le \R^{k+1} \times \R^{k+1}$ be the invisible bank subspace along this path; by \texttt{Plan.budget}, $\codim(P) \le 2p + q$ in the $(2k+2)$-dimensional bank space. We prove that both $P \cap \{u_0 = 0\}$ and—if any trace on this path has $b = 1$—$P$ itself are trivial.
+
+Suppose for contradiction that $(u, v)$ is a nonzero vector in the indicated subspace. Scale $(u, v)$ so that $\max(\|u\|_\infty, \|v\|_\infty) = 2$. Then both $(1, u, v)$ and $(1, -u, -v)$ lie in $\mathcal{B}^{\mathrm{dense}}_k$ and replay the exact transcript of $(1, 0)$, so both are accepted. Write $\Delta(z) = a(z) - c(z)$. At $r = 1$, a value $\Delta(z) \ge 1$ gives $d^+(z) = 2\Delta(z) \ge 2$ and hence unit failure score $F_z = \min(1, 2\Delta(z) - 1) = 1$, contradicting robustness. Applying this to both $\pm(u, v)$ forces $|\Delta(z)| < 1$ for every $z \in X_k$.
+
+Let $U = \sum_{i=1}^k u_i$, $V = \sum_{i=1}^k v_i$, $A(x) = \sum_{i=1}^k (1+x_i) u_i$, and $C(y) = \sum_{i=1}^k (1+y_i) v_i$.
+\begin{itemize}
+\item \emph{Slopes:} Toggling a single bit $x_i$ at $b = 0$ changes $\Delta$ by $u_i$, so $|u_i| = |\Delta(0, e_i, 0) - \Delta(0, 0, 0)| < 2$; similarly $|v_i| < 2$ for all $i$.
+\item \emph{Slope totals:} At $(0, \mathbf{1}, \mathbf{0})$ and $(0, \mathbf{0}, \mathbf{1})$, $|\Delta| < 1$ gives $|2U - V| < 1$ and $|U - 2V| < 1$. Hence $3|U| = |2(2U - V) - (U - 2V)| < 3$, so $|U| < 1$ and $|V| < 1$.
+\item \emph{Wire bounds on $b = 0$:} Comparing with the zero address of the opposite bank gives $|A(x) - V| < 1$ and $|U - C(y)| < 1$, whence $|A(x)| < 2$ and $|C(y)| < 2$ for all $x, y \in \{0,1\}^k$.
+\item \emph{Offsets:} In the first case ($u_0 = 0$), toggling $b$ at $x = y = \mathbf{0}$ changes $\Delta$ by $-v_0$, giving $|v_0| < 2$. In the second case, an off-flat trace at $(1, x, y)$ on the path forces $a = c = 0$ on $P$, so $u_0 = -A(x)$ and $v_0 = -C(y)$, giving $|u_0| < 2$ and $|v_0| < 2$.
+\end{itemize}
+In both cases every coordinate of $(u, v)$ has magnitude strictly less than $2$, contradicting normalization $\max(\|u\|_\infty, \|v\|_\infty) = 2$. Therefore $P \cap \{u_0 = 0\} = \{0\}$, forcing $\codim(P) \ge 2k + 1$ and hence $2p + q \ge 2k + 1$. If any trace on the path has $b = 1$, then $P = \{0\}$, forcing $2p + q \ge \codim(P) = 2k + 2$, which is impossible at equality $2p + q = 2k + 1$.
+
+\emph{Quantized upper bound (\texttt{Quantized.lean}, \texttt{DenseWords.lean}).}
+Suppose $p > 0$ and $2p + q \ge 2k + 1$. Let $z_i = (0, e_i, e_i)$ ($i = 1, \dots, k$) be the $k$ diagonal sites and $z_* = (1, \mathbf{0}, \mathbf{0})$ be the anchor.
+\begin{itemize}
+\item If $1 \le p \le k$, perform $p$ diagonal traces at $z_1, \dots, z_p$ (learning $\operatorname{pol}(r)$ and quantized $(a(z_i), c(z_i))$), read the $2(k-p)$ remaining diagonal wire functionals $a(z_i), c(z_i)$ ($i > p$) with scalars, and spend one scalar on the anchor difference $\Delta(z_*) = a(z_*) - c(z_*)$. (At equality $2p+q = 2k+1$, this uses $p \le k$ and odd $q \ge 1$, keeping all traces on $b = 0$.)
+\item If $p > k$, perform all $k$ diagonal traces plus one trace at the anchor $z_*$ (obtaining $\operatorname{pol}(r)$ even when $k = 0$), and subtract the decoded anchor wires to estimate $\Delta(z_*)$.
+\end{itemize}
+On $\mathcal{B}^{\mathrm{dense}}_k$, $|U|, |V| \le 2k$, every diagonal or anchor wire lies in $[-2(k+1), 2(k+1)] \subseteq [-M_k, M_k]$, and $|\Delta(z_*)| \le 4(k+1) = M_k$. Each quantized reading therefore has rounding error at most $\eta_k$ (\texttt{round\_error}), and the anchor difference estimate $\hat{\Delta}_*$ has error at most $2\eta_k$ (at most $\eta_k$ from a scalar, or $2\eta_k$ from subtracting two trace wires).
+
+For each bank, let $\hat{t}_i$ denote the decoded $i$-th diagonal reading ($t_i = U + u_i$), set $\hat{U} = \frac{1}{k+1} \sum_{i=1}^k \hat{t}_i$ (error at most $\frac{k}{k+1}\eta_k \le \eta_k$), and estimate slopes by $\hat{u}_i = \hat{t}_i - \hat{U}$ (error at most $2\eta_k$ each). Estimate the offset difference by $\widehat{u_0 - v_0} = \hat{\Delta}_* - \hat{U} + \hat{V}$ (error at most $2\eta_k + \eta_k + \eta_k = 4\eta_k$). Reconstructing the doubled gap at any $(b, x, y) \in X_k$ yields a uniform estimation error across the entire Boolean cube of at most
+\[
+2\Bigl(4\eta_k + 2\sum_{i=1}^k 2\eta_k + 2\sum_{i=1}^k 2\eta_k\Bigr) = (16k + 8)\eta_k = \frac{16k + 8}{100(k+1)} < \frac{1}{2}
+\]
+(\texttt{Quantized.accurate}; summarized in Table~\ref{tab:quant}). The decoder accepts whenever $\operatorname{pol}(r) = 0$; otherwise, for live sign $s$, it accepts iff the maximum estimated live doubled gap over $X_k$ is at most $3/2$. A safe file has true live doubled gap $\le 1$ everywhere, so its estimate is $< 3/2$ and it is accepted; a unit violation requires true live doubled gap $\ge 2$ somewhere, so its estimate exceeds $3/2$ and it is rejected (\texttt{verdict\_spec}).
+\end{proof}
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} l l c @{}}
+\toprule
+Quantity & Estimator from quantized replies & Worst-case error ($\eta_k = \frac{1}{100(k+1)}$) \\
+\midrule
+Diagonal / anchor wire & Decoded grid point on $[-4(k+1), 4(k+1)]$ & $\le \eta_k$ \\
+Anchor difference $\Delta(z_*)$ & Scalar reading or difference of anchor wires & $\le 2\eta_k$ \\
+Slope total $U = \sum_i u_i$ & $\hat{U} = \frac{1}{k+1}\sum_{i=1}^k \hat{t}_i$ & $\le \eta_k$ \\
+Individual slope $u_i, v_i$ & $\hat{u}_i = \hat{t}_i - \hat{U}$, $\hat{v}_i = \hat{s}_i - \hat{V}$ & $\le 2\eta_k$ \\
+Offset difference $u_0 - v_0$ & $\hat{\Delta}_* - \hat{U} + \hat{V}$ & $\le 4\eta_k$ \\
+Doubled gap $2(a - c)$ on $X_k$ & $2\bigl(b(\widehat{u_0-v_0}) + \sum_i (1+x_i)\hat{u}_i - \sum_i (1+y_i)\hat{v}_i\bigr)$ & $\le (16k+8)\eta_k < 1/2$ \\
+\bottomrule
+\end{tabular}
+\caption{Uniform quantization error budget for Theorem~\ref{thm:box-dense} (\texttt{Quantized.lean}). The alphabet has $800(k+1)^2+1$ symbols ($\le 10 + 2\lceil\log_2(k+2)\rceil$ bits), and threshold $3/2$ separates safe files ($\le 1$) from unit violations ($\ge 2$).}
+\label{tab:quant}
+\end{table}
+
+\section{Boundary Conditions, Scope, and Limitations}\label{sec:scope}
+
+Several sharp modeling boundaries determine when the thresholds above change:
+\begin{enumerate}
+\item \emph{Finite weight grids with exact real probes.} If the hidden weight file is promised to belong to a \emph{finite} set (such as fixed-bit quantized weights) while the inspector still receives exact real linear functionals with unrestricted coefficients, a single real linear probe separates all candidate files by avoiding the finitely many difference hyperplanes (for base-$D$ digits, coefficients $D^i$ encode the whole file in one real number). Theorems~\ref{thm:box-keys} and~\ref{thm:box-dense} avoid this degeneracy by keeping a continuous bounded box for the lower bound while restricting the upper bound to finite-alphabet exported replies.
+\item \emph{Signed activation gradients.} Seeding the two signed readouts $(a_x, b_x)$ with $(1,1)$ produces the linear pullback $(a, b) \mapsto a \cdot w_1 + b \cdot w_2$ on post-feature perturbations. A single reverse-mode vector therefore exposes both weight banks completely by evaluation on basis vectors, and one forward trace supplies $r$ (\texttt{Net.reverse\_disclosure}). This contrasts sharply with differentiating a saturated final failure score, which vanishes on clean neighborhoods.
+\item \emph{Restricted architectural scope.} All theorems assume public feature maps, two unknown linear readouts, one global input-independent scalar switch, and a public safety specification over a finite legal input domain. They do not establish guarantees for learned per-input routing, arbitrary deep nonlinear weight interactions, noisy comparators, or randomized bounded-error auditors.
+\item \emph{Behavioral specification vs.\ intent.} A positive score $F_x(r,w) > 0$ certifies violation of a supplied margin test (such as a shortfall of an evaluated readout relative to a reference readout). It neither defines nor identifies internal intent or training provenance.
+\item \emph{Scalar-only bounded dense threshold.} Theorem~\ref{thm:box-dense} covers every positive trace budget $p > 0$. The scalar-only ($p = 0$) bounded optimum for the doubled-gain dense family lies outside the stated equivalence.
+\end{enumerate}
+
+\section{Related Work}\label{sec:related}
+
+Our inquiry isolates the deterministic \emph{information cost} of certifying a switched specification from a hidden weight file, distinct from offline computational verification complexity and from statistical sampling complexity. Full URLs and section-level comparisons appear in the companion file \texttt{LITERATURE.md}.
+
+\paragraph{Adaptive linear information and probe complexity.}
+Novak and Wo\'zniakowski (2008, \S4.2.1, Theorem~4.4) freeze adaptive linear information at zero replies, bounding the adaptivity advantage by a factor of $2$ in approximation radius for linear problems. Here Proposition~\ref{prop:twopaths} bounds query count ($2p-1$, sharply) for a nonconvex switched membership problem where freezing at zero leaves the switch dormant, necessitating two live centers, the tilted-prefix invariant, and the final-scalar dormant-plane argument. Yao and Rivest (1980) lower-bound linear comparison trees for polyhedral membership; our bounded lower bounds hold against exact real values and therefore cover finite-alphabet comparator trees by refinement. Dvir, Golovnev, and Weinstein (2018) price cell probes into preprocessed linear structures, whereas our scalar queries are fresh adaptive linear functionals of the raw weights. Sun, Woodruff, Yang, and Zhang (2019, \S4.1) highlight how unrestricted real weights encode binary vectors in one product, motivating our continuous-box lower bound paired with finite-alphabet upper bounds.
+
+\paragraph{Backdoors, obfuscation, and evaluation barriers.}
+Goldwasser, Kim, Vaikuntanathan, and Zamir (2022) construct cryptographically undetectable black-box backdoors (and random-Fourier white-box backdoors under computational assumptions and full model access). Barak et al.\ (2001/2010) rule out general virtual-black-box obfuscation under computational notions. Our lower bounds use zero cryptographic or hardness assumptions and grant unlimited offline computation; conversely, giving the entire weight file for free would make certification trivial over our finite domain. Srivastava (2026, Theorem~4.1) proves statistical minimax bounds for black-box evaluation under latent context triggers and sample bounds for noisy probes; here exact deterministic transcript collisions replace distributional proximity.
+
+\paragraph{Verification, mechanistic interpretability, and superposition.}
+Katz et al.\ (2017) verify completely given ReLU networks via SMT (\emph{Reluplex}); our positive constructions interpolate the gap equations before reading the full file, leaving offline verification unrestricted. Hadad, Katz, and Bassan (2026) verify faithfulness of discovered circuits on continuous regions, and Adolfi, Vilas, and Wareham (2025) analyze the complexity of circuit discovery; no subcircuit is extracted here. Wurm (2026, Problem~5.1, Theorem~5.2) classifies neural security decision problems including $\Sigma_2^{\mathrm{P}}$-completeness for universal quantized backdoor triggers and $\exists\R$-/$\forall\R$-completeness for parameter faults; our falsifier is a single legal input, yet even that existential property incurs a sharp observation threshold. Yadav, Moshkovitz, and Chaudhuri (2022) study explanation-based auditing, and He et al.\ (2026, Supplementary Note~3, Theorems~1--2) price statistical certification of neural mechanisms via KL information distance; our setting is deterministic with worst-case integer budgets $(p,q)$ and a continuum of linear probes. Christiano, Cotra, and Xu (2021) frame latent knowledge elicitation around identifying what a reporter means, whereas wire semantics are public here. Elhage et al.\ (2022) and Adler and Shavit (2024) study feature superposition; our nuisance rank $N(T)$ prices linear overlap specifically for certification. van der Weij et al.\ (2025) and Hubinger et al.\ (2024) motivate conditional behavioral failures.
+
+\paragraph{Combinatorial ingredients and companion work.}
+Our self-contained proof of Edmonds' matroid intersection theorem follows the deletion--contraction argument in Vondr\'ak (2010, Theorem~11); an independent Lean formalization exists in \texttt{TauCeti}. Corollary~\ref{cor:poly-synth} invokes the polynomial-time matroid intersection algorithm of Chakrabarty, Lee, Sidford, Singla, and Wong (2019). A companion paper by Seinari Research (2026, \emph{Sparse-Table Testing with Selector Overwrite}) analyzes exact classification of a 58,653-cell public table interface equipped with a mixed selector overwrite (97 adaptive scalars vs.\ $\ge 192$ fixed scalars); the present work is mathematically independent, prohibiting selector overwrites and allowing an unknown global router bias with incompatible branch trace locations.
+
+\section{Formal Verification and Reproducibility}\label{sec:lean}
+
+Every theorem and lemma in Sections~\ref{sec:model}--\ref{sec:bounded-dense}—excluding only the polynomial-time complexity corollary (Corollary~\ref{cor:poly-synth}, which applies Chakrabarty et al., 2019 to the Lean-verified reduction \texttt{slack\_synthesis}) and the elementary signed-row remark in Section~\ref{sec:bounded-keys}—is machine-checked in Lean~4.33.0 (\texttt{leanprover/lean4:v4.33.0}) against public Mathlib~\texttt{v4.33.0} (\texttt{db584cd6d46c92f209a44c0f1c829460d327499d}).
+
+The package enforces \texttt{moreLeanArgs = ["--trust=0", "-j2"]} in \texttt{lakefile.toml}. Running \texttt{./run.sh} builds all 24 modules under \texttt{CircuitAudit} (root plus 23 proof modules) together with the standalone \texttt{Seinari.Audit} module and executes \texttt{Audit.lean} under \texttt{--trust=0}. The audit verifies 1,036 kernel declarations and 615 kernel theorem constants (213 named source theorems), zero proof holes (\texttt{sorry}, \texttt{admit}), zero \texttt{native\_decide}, zero \texttt{unsafe}/\texttt{implemented\_by}/\texttt{extern} escapes, zero custom axioms, and transitive axiom dependency restricted exclusively to the three standard Lean axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} (checked both over the full module closure and via explicit \texttt{\#print axioms} on 25 headline theorems).
+
+\FloatBarrier
+\section*{References}
+\small\raggedright
+\begin{list}{}{\setlength{\leftmargin}{1.5em}\setlength{\itemindent}{-1.5em}\setlength{\itemsep}{3pt}}
+\item M.~Adler and N.~Shavit. On the complexity of neural computation in superposition. arXiv:2409.15318, 2024 (v3, 2026).
+\item F.~Adolfi, M.~G.~Vilas, and T.~Wareham. The computational complexity of circuit discovery for inner interpretability. In \emph{ICLR}, 2025. (arXiv:2410.08025.)
+\item B.~Barak, O.~Goldreich, R.~Impagliazzo, S.~Rudich, A.~Sahai, S.~Vadhan, and K.~Yang. On the (im)possibility of obfuscating programs. \emph{Journal of the ACM}, 59(2):6:1--6:48, 2012 (preliminary version CRYPTO 2001; preprint 2010).
+\item D.~Chakrabarty, Y.~T.~Lee, A.~Sidford, S.~Singla, and S.~C.-w.~Wong. Faster matroid intersection. In \emph{FOCS}, 2019. (arXiv:1911.10765.)
+\item P.~Christiano, A.~Cotra, and M.~Xu. Eliciting latent knowledge: How to tell if your eyes deceive you. Alignment Research Center technical report, December 2021.
+\item Z.~Dvir, A.~Golovnev, and O.~Weinstein. Static data structure lower bounds imply rigidity. In \emph{STOC}, 2019. (arXiv:1811.02725.)
+\item N.~Elhage, T.~Hume, C.~Olsson, N.~Schiefer, T.~Henighan, S.~Kravec, Z.~Hatfield-Dodds, R.~Lasenby, D.~Drain, C.~Chen, R.~Grosse, S.~McCandlish, J.~Kaplan, D.~Amodei, M.~Wattenberg, and C.~Olah. Toy models of superposition. arXiv:2209.10652, 2022.
+\item S.~Goldwasser, M.~P.~Kim, V.~Vaikuntanathan, and O.~Zamir. Planting undetectable backdoors in machine learning models. In \emph{FOCS}, 2022. (arXiv:2204.06974.)
+\item I.~Hadad, G.~Katz, and S.~Bassan. Formal mechanistic interpretability: Automated circuit discovery with provable guarantees. In \emph{ICLR}, 2026. (arXiv:2602.16823.)
+\item D.~He, L.~Wu, X.~Wang, C.~Kong, and H.~Peng. The price of knowing how a network computes. arXiv:2611.08469v3, December 2026.
+\item E.~Hubinger, C.~Denison, J.~Mu, M.~Lambert, M.~Tong, M.~MacDiarmid, T.~Lanham, D.~M.~Ziegler, et al. Sleeper agents: Training deceptive LLMs that persist through safety training. arXiv:2401.05566, 2024.
+\item G.~Katz, C.~Barrett, D.~Dill, K.~Julian, and M.~Kochenderfer. Reluplex: An efficient SMT solver for verifying deep neural networks. In \emph{CAV}, 2017. (arXiv:1702.01135.)
+\item E.~Novak and H.~Wo\'zniakowski. \emph{Tractability of Multivariate Problems, Volume~I: Linear Information}. EMS Tracts in Mathematics, 2008.
+\item Seinari Research. Sparse-table testing with selector overwrite. Companion paper and Lean~4 library (\texttt{whitebox-verification}), December 2026.
+\item V.~Srivastava. Fundamental limits of black-box safety evaluation: Information-theoretic and computational barriers from latent context conditioning. arXiv:2602.16984, February 2026.
+\item X.~Sun, D.~P.~Woodruff, G.~Yang, and J.~Zhang. Querying a matrix through matrix-vector products. In \emph{ICALP}, 2019. (arXiv:1906.05736.)
+\item T.~van der Weij, F.~Hofst\"atter, O.~Jaffe, S.~F.~Brown, and F.~R.~Ward. AI sandbagging: Language models can strategically underperform on evaluations. In \emph{ICLR}, 2025. (arXiv:2406.07358.)
+\item J.~Vondr\'ak. CS~369P: Polyhedral techniques in combinatorial optimization, Lecture~10: Matroid intersection. Stanford University lecture notes, October 2010.
+\item A.~Wurm. Security properties of neural networks as decision problems. arXiv:2609.39768, September 2026.
+\item C.~Yadav, M.~Moshkovitz, and K.~Chaudhuri. XAudit: A theoretical look at auditing with explanations. arXiv:2206.04740, 2022 (v3, 2023).
+\item A.~C.~Yao and R.~L.~Rivest. On the polyhedral decision problem. \emph{SIAM Journal on Computing}, 9(2):366--374, 1980.
+\end{list}
+
+\end{document}

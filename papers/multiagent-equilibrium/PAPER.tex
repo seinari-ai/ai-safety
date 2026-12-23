@@ -1,0 +1,574 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={When One Binding Reply Beats Disclosure of the Move: Information and Detection in Pure Commitment Games},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\code}[1]{{\normalfont\ttfamily\small #1}}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cO}{\mathcal{O}}
+
+\title{When One Binding Reply Beats Disclosure of the Move:\\
+Information and Detection in Pure Commitment Games}
+\author{Seinari Research}
+\date{December 2026}
+
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A deterministic settlement device collects source programs, detects replacements relative to a reference profile, and publishes selected fields of binding plans at fixed role deadlines. An implementation must simultaneously deter every strict coalition gain and exclude a specified pattern of exposure to costly posted sanctions, using the same outsider responses. With two roles and fixed deadlines, disclosing the ordinary move dominates every binding-plan field. With three roles, a single bit computed from one posted refusal reply implements an efficient strong, exposure-free equilibrium where disclosing every ordinary move fails, because a second issuer supplies an unobserved choice between incomparable payoff thresholds. In a four-role family indexed by $q \ge 2$, either objective in isolation requires zero plan information; together they hold if and only if $C_A < C_L$, $C_A < C_R$, and $C_B < C_R$, forcing $q$ distinguishable symbols on each of three directed channels (attained by two $q$-symbol broadcasts). On the interleaved schedule $C_L \le C_B$, even unrestricted public fields cannot replace non-wire source detection at this reference play.
+
+We establish a finite normal form for fixed-deadline implementation uniform across calibrated query realizations, a finite directed-graph edge certificate characterizing dominance across integer utility tables at a fixed efficient target (producing bounded witness games), and an exact cell-support characterization with binary witnesses for deterrence alone. In the unbounded-rank source game and under any common rank cap, existence collapses to a single finite action-level stability condition decided by a verified executable synthesizer. Two formal controls separate posted-sanction exposure from causal inducement of compliance in both directions. Every theorem, construction, and counterexample is machine-checked in Lean~4.33.0 (\texttt{--trust=0}) under standard axioms only.
+\end{abstract}
+
+\section{Introduction and the Three-Role Threshold}
+\label{sec:intro}
+
+In program games and conditional commitment mechanisms, agents submit binding controllers that specify both ordinary play and contingent replies. Classical analyses focus either on folk theorems via source-code matching and mutual punishment \cite{tennenholtz2004,block2017} or on comparing information structures across arbitrary common-interest decision problems \cite{blackwell1953,lehrer2010}. Two questions arise when a settlement device enforces binding conditional replies and an equilibrium must simultaneously resist coalition deviations and avoid costly posted-sanction exposure:
+\begin{enumerate}
+  \item Which public fields of binding plans genuinely enlarge the set of implementable outcomes under integer utility tables?
+  \item When do public plan fields and non-wire source detection fail to substitute for one another?
+\end{enumerate}
+
+Our Lean~4 formalization lives under the namespace \texttt{MultiAgent} (24 library modules, 1{,}008 declarations, 526 kernel theorem constants, verified under \texttt{--trust=0} with axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} only). The core proofs reside in \texttt{Economics.lean}, \texttt{Supports.lean}, \texttt{Boundary.lean}, and \texttt{Distributed.lean}.
+
+\subsection{The Three-Role Reversal}
+
+Consider three roles $A, B, L$, each with moves $\{0,1,2,3\}$. Role $A$ settles at deadline $C_A = 0$; roles $B$ and $L$ settle simultaneously at $C_B = C_L = 1$. At the reference play $x = (3,3,3)$, every player earns $5$. All pure plays pay $(5,5,5)$ except the seven rows in Table~\ref{tab:crossing}.
+
+\begin{table}[ht]
+\centering
+\caption{Payoff exceptions for the three-role crossing game (\texttt{MultiAgent.Crossing.cross}); all unlisted entries pay $(5,5,5)$.}
+\label{tab:crossing}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$A$ & $B$ & $L$ & Payoffs $(u_A, u_B, u_L)$ \\
+\midrule
+0 & 0 & 0 & $(5, 5, 2)$ \\
+0 & 1 & 1 & $(5, 5, 2)$ \\
+0 & 0 & 2 & $(4, 2, 4)$ \\
+0 & 1 & 2 & $(2, 4, 4)$ \\
+1 & 0 & 2 & $(3, 1, 0)$ \\
+2 & 0 & 2 & $(1, 3, 0)$ \\
+0 & 2 & 2 or 3 & $(6, 6, 0)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A \emph{plan} commits a player to an ordinary move and to one binding reply for each forced single-outsider refusal $(i, r)$. After a joint source replacement by $S = \{A, B\}$, responder $L$'s ordinary action must both block a strict gain for $\{A,B\}$ and avoid \emph{posted-sanction exposure}: an outcome $y$ where $L$ is below target ($u_L(y) < u_L(x)$), would strictly gain from a free refusal $v = y[L \leftarrow r]$, and would fall below $u_L(y)$ under the issuers' posted replies $w = c[S; v]$, while every issuer $j \in S$ strictly ranks ordinary play above free refusal and free refusal above sanction ($u_j(w) < u_j(v) < u_j(y)$).
+
+Fix $A$'s ordinary move at $0$. Responder $L$ cannot choose $2$ or $3$ uniformly because $B$ can play $2$, giving both issuers $6 > 5$. If $L$ chooses $0$, then $B$ can play $0$: free refusal to $r=2$ pays $(4,2,4)$, and posted replies $(1,0)$ pay $(3,1,0)$, witnessing exposure. If $L$ chooses $1$, then $B$ can play $1$: the same refusal $r=2$ pays $(2,4,4)$, and posted replies $(2,0)$ pay $(1,3,0)$, again witnessing exposure. The two strict issuer thresholds cross, so each harmful reply misses the opposite threshold. Crucially, the \emph{same slot} $(L,2)$ in $A$'s plan cannot simultaneously hold $1$ and $2$. Publishing the single bit $\varphi_{\mathrm{bell}}(v) = \mathbf{1}[v(L,2) = 1]$ allows $L$ to play $1$ when $A$ posts $1$ at $(L,2)$ and $0$ otherwise, defeating every book including arbitrary $B$ replies. For every other changing coalition, unchanged players can play $3$. By contrast, disclosing every ordinary move fails: $B$'s wire arrives too late for $L$, and $A$'s ordinary move $0$ cannot distinguish the two menus.
+
+\begin{theorem}[Three-role threshold; \code{Crossing.efficient}, \code{required}, \code{reversal}; \code{Inspection.two\_roles}]
+\label{thm:threshold}
+\begin{enumerate}
+  \item In any two-role game under fixed deadlines $C : \mathrm{Fin}\,2 \to \N$, publishing the ordinary move implements every target and game implemented by any binding-plan field $\varphi$ (\code{Inspection.two\_roles}).
+  \item In the three-role game of Table~\ref{tab:crossing} with deadlines $(C_A, C_B, C_L) = (0, 1, 1)$ and efficient target $x = (3,3,3)$, the single refusal-reply bit $\varphi_{\mathrm{bell}}$ implements the joint criterion uniformly across all realizations, whereas publishing every ordinary move fails (\texttt{Crossing.reversal}). Every successful field must separate $A$'s reply $1$ from reply $2$ at slot $(L,2)$ even at identical ordinary move $0$ (\texttt{Crossing.required}).
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Why three roles are minimal.}
+Suppose every outsider observes a changing coalition's entire ordinary move vector $a$. Among all outsider responses $b$ that block a strict gain for $S$, select one minimizing the payoff of one fixed issuer $j \in S$ (\texttt{Inspection.purge}). If this response $b$ were exposed via a free refusal $v = y[i \leftarrow r]$, then every issuer in $S$ would strictly lose under $v$ relative to $y$; hence $v$ would still block $S$ while strictly lowering issuer $j$'s payoff, contradicting minimality. With two roles, either the sole outsider settles strictly after the sole changer and observes the full ordinary challenge, or no field can transmit anything under the same deadlines; the grand coalition leaves no outsider. Thus two-role ordinary disclosure always dominates arbitrary plan fields. The three-role game breaks this minimization argument because the minimizing response depends on $B$'s unobserved ordinary move.
+
+\paragraph{Relation to prior comparison and commitment frameworks.}
+Blackwell \cite{blackwell1953} compares statistical experiments across single-agent decision problems, and Lehrer, Rosenberg, and Shmaya \cite{lehrer2010} (Theorems~3.5, 4.2, and~4.6) characterize information comparisons in common-interest games by garbling and coordinated garbling. Our unrestricted projected-test comparison (Section~\ref{sec:normal}) is the deterministic benchmark for arbitrary indicator tests. Sections~\ref{sec:economics}--\ref{sec:supports} analyze what survives when deterrence and exposure constraints must both arise from \emph{one} integer utility table across all coalitions and deviations. In commitment theory, Tennenholtz \cite{tennenholtz2004}, Kalai, Kalai, Lehrer, and Samet \cite{kalai2010}, and Block and Levine \cite{block2017} (Theorems~1--2) establish Nash and correlated folk theorems via detection and conditional commitments. Our results analyze the \emph{contents} of binding refusal replies after detection: even authenticated knowledge of the deviating set fails in Sections~\ref{sec:intro} and~\ref{sec:distributed}, while losing non-wire detection destroys implementation even with unrestricted public fields (Section~\ref{sec:distributed}).
+
+\section{Programs, Settlement Schedules, and Realizations}
+\label{sec:model}
+
+\paragraph{Stage game and binding plans.}
+An \texttt{EmbeddedGame N} consists of $N$ roles, a common finite move alphabet $A = \mathrm{Fin}(w+1)$, and arbitrary integer utilities $u_i : A^N \to \Z$ (\texttt{Language.lean}). Utilities may disagree; no common interest, side payments, or sign restrictions are imposed. Roles with unequal finite action sets can be embedded by duplicating move labels. Pure comparisons are ordinal; the correlated counterexample in Appendix~\ref{app:mediation} uses cardinal expectations. Write $\mathrm{Play} = A^N$. A \emph{plan} (\texttt{Plan}) assigns an ordinary move $\mathrm{plan}(\mathrm{none}) \in A$ and one binding reply $\mathrm{plan}(\mathrm{some}(i, r)) \in A$ for each single-outsider refusal $(i, r)$. A \emph{book} (\texttt{Book}) assigns one plan per role. Physically, the settlement device can force a specified outsider's move to $r$ and execute the issuers' posted replies while holding all other roles fixed.
+
+\paragraph{Source language and primitive operations.}
+A \texttt{Source} consists of a natural-number rank and a finite branching \texttt{Script}. A script branches on literal equality between a submitted source and a quoted source, emitting either a reactive block or a modal block (\texttt{Script.compile}). A reactive block supplies a gate array and a finite truth table indexed by player identity and Boolean readings, outputting a plan. A modal block chooses an action from finitary provability certificates (Appendix~\ref{app:controllers}). There is no uniform upper bound on source sizes or ranks across profiles.
+
+Primitive operations are strictly specified: \texttt{Script.compile} tests literal equality against finitely many quoted sources (including quoted subtrees) and has no general parser, table projection, or rank extractor for novel sources. Reactive sensing ports (\texttt{Machine.signal}) supply (a) equality of each submitted source to the querying program's own source and (b) equality of each current wire to a specified move. Any source replacement reruns compilation, certification, query-network construction, and settlement on the full modified profile.
+
+\paragraph{Two schedules under one evaluator.}
+The wire array \texttt{Machine.wires} starts at zero. At round $k$, every role whose settlement round equals $k$ computes its plan from the wires of round $k$, and its wire updates to $\varphi_i(\mathrm{plan}_i)$, where $\varphi_i : \mathrm{Plan} \to A$ is a protocol-specified field computed faithfully by the evaluator from the binding plan. Later rounds observe this field (\texttt{Machine.published}). Ordinary play always uses $\mathrm{plan}_i(\mathrm{none})$.
+\begin{itemize}
+  \item \textbf{Deadline schedule (\code{Inspection.run}):} Given deadlines $C : \mathrm{Fin}\,N \to \N$, role $i$ settles at $\min(\mathrm{source}_i.\mathrm{rank}, C_i)$ for incumbents and replacements alike. Source equality still compares raw unclipped submissions.
+  \item \textbf{Unbounded and hard-capped schedules (\texttt{Machine.book}):} Role $i$ settles at its requested rank with $\varphi_i(v) = v(\mathrm{none})$ (\texttt{Machine.before}, \texttt{Machine.earlier}). Under a common hard cap $R$, every submitted source must satisfy $\mathrm{rank} \le R$.
+\end{itemize}
+
+\paragraph{Calibrated realizations.}
+A query \texttt{Network} (\texttt{Oracle.lean}) combines an arbitrary monotone drive $d_i$ on port probabilities with mixing weights $w_i \in [0,1]$ and thresholds $t_i \in [0,1]$ via $p_i(q) = (1 - w_i) d_i(q) + w_i (1 - q_i)$. Calibration requires $q_i = 1$ when $p_i(q) > t_i$ and $q_i = 0$ when $p_i(q) < t_i$. A \texttt{ReflectiveOracle} $O$ selects a calibrated probability vector and a consistent Boolean bit per network and port. Because readings are fixed functions of the network and port, two identical networks evaluated at equal wire vectors under the same oracle cannot leak differences between hidden plans. Sensing ports with $w=0$, threshold $1/2$, and drive $(2b + q_{\mathrm{peer}})/3$ return the exact Boolean fact $b$ under every realization (\texttt{Machine.sense\_correct}).
+
+\section{Equilibrium, Exposure Exclusion, and Causal Controls}
+\label{sec:equilibrium}
+
+Fix a source profile $p$, realization $O$, and ordinary outcome $x$. For a replacement profile $q$, let $S = \{i : q_i \neq p_i\}$ denote the set of actual source changers. Write $a[S; b]$ (\texttt{fill}) for the action vector agreeing with $a$ on $S$ and with $b$ outside $S$.
+
+\begin{definition}[Equilibrium and exposure predicates]
+\label{def:eq}
+Let $p$ be a source profile with ordinary outcome $x$ under realization $O$.
+\begin{enumerate}
+  \item \textbf{Pareto efficiency:} No submitted profile $q$ weakly improves every player's utility and strictly improves at least one. Since constant plans attain every pure play, this coincides with ordinary Pareto efficiency on $A^N$ (\texttt{efficient\_iff}).
+  \item \textbf{Reflective stability:} \texttt{Descendant} is the transitive closure of single-coordinate source rewrites. \texttt{ReflectivelyStable} requires that no finite chain of rewrites by role $i$ strictly improves $u_i$ relative to $x$. Reachable endpoints are exactly profiles fixed outside $i$ (\texttt{descendant\_iff}); for approved chains (each step weakly preferred by the root), reflective stability is equivalent to exact payoff invariance along every reachable approved prefix (\texttt{preservation\_iff}).
+  \item \textbf{Coalition resistance:} \texttt{JointResistance} forbids any nonempty group of at least two changing sources from all strictly improving. Combined with reflection, this yields strong Nash resistance against every nonempty coalition $S$, including coalitions with passive members who retain their code (\texttt{strong\_stability}), and implies the recursive Bernheim--Peleg--Whinston coalition-proofness test on all nonempty reduced games (\texttt{bpw\_all\_restrictions}).
+  \item \textbf{Posted-sanction exposure:} After a rewrite by nonempty $S$ producing ordinary settlement $y$, an outsider $i \notin S$ and refusal move $r \in A$ with unpunished refusal $v = y[i \leftarrow r]$ and sanctioned refusal $w = c[S; v]$ (where $c_j$ is issuer $j$'s actual posted entry for $(i,r)$) satisfy \texttt{Exposed} if
+  \begin{equation}
+  \label{eq:exposed}
+  u_i(y) < u_i(x), \qquad u_i(w) < u_i(y) < u_i(v), \qquad \forall j \in S,\; u_j(w) < u_j(v) < u_j(y).
+  \end{equation}
+  \texttt{ExposureFree} excludes \eqref{eq:exposed} at every nonempty actual rewrite.
+\end{enumerate}
+\end{definition}
+
+Note the exact scope of \eqref{eq:exposed}: it is a structural condition on posted menus and utilities under forced single-outsider intervention holding other outsiders fixed. It models neither an optimizing victim's voluntary refusal choice nor the credibility or incentives of the settlement device, nor does it require an issuer to strictly beat its target payoff $u_j(x)$.
+
+\paragraph{Projected tests and the deadline bridge.}
+For nonempty $S$, \texttt{traceBook} preserves the full plans of changers $j \in S$ and replaces each outsider's plan by a constant copy of its ordinary move; \texttt{splice}$(S, z, b)$ combines $z$ on $S$ with constant move $b_i$ for $i \notin S$. A projected test $P(x, S, z)$ depends only on the target, changing set, and projected book. The joint test \texttt{joint} (instantiating \texttt{localTest}) forbids both strict joint gains for $S$ and any exposure \eqref{eq:exposed}. Under fixed deadlines $C$ and field $\varphi$, \texttt{Implements}$(C, \varphi, P, x, p, O)$ requires $p$ to play $x$ and pass $P$ at every nonempty replacement.
+
+\begin{proposition}[Deadline bridge; {\normalfont\texttt{Inspection.deadline\_iff}}]
+\label{prop:bridge}
+For any profile $p$, realization $O$, deadlines $C$, field $\varphi$, and target $x$,
+\begin{multline*}
+  \mathrm{Efficient}(x) \wedge \mathrm{Implements}(C, \varphi, \mathrm{joint}, x, p, O) \\
+  \Longleftrightarrow\;
+  \mathrm{result}(C,\varphi,p,O) = x \wedge \mathrm{DeadlineEfficient} \wedge \mathrm{Strong} \wedge \mathrm{Protected}.
+\end{multline*}
+\end{proposition}
+
+\paragraph{Two causal controls.}
+Exposure and causal inducement of compliance are logically independent in both directions.
+\begin{itemize}
+  \item \textbf{Exposure without behavioral change (\texttt{Examples.insensitive}):} In the $3\times 3$ fork game of Appendix~\ref{app:fork}, install an identical-source guard at the center $(1,1)$ that plays row $1$ on mismatch. Replace column by a late program playing $2$ with variable reply $c$ at refusal $(\mathrm{row},0)$ and $2$ elsewhere. For every realization and every $c$, $S = \{\mathrm{col}\}$, play is $(1,2)$, and utilities are $(1,2)$. Setting $c=0$ witnesses exposure while $c=2$ eliminates it, yet row's move never changes.
+  \item \textbf{Induced compliance without exposure (\texttt{Controls.passes}, \texttt{realized}, \texttt{induced}):} Consider the $3\times 3$ game in Table~\ref{tab:control} with deadlines $(C_{\mathrm{row}}, C_{\mathrm{col}}) = (1, 0)$ and field $\varphi(v) = v(\mathrm{row}, 1)$. Row plays $2$ on signal $2$, $0$ on signal $1$, and $1$ on signal $0$; incumbent column posts constant $2$. At target $(2,2)$, column attains its global maximum and row cannot beat $2$ against column $2$. Moreover column has only two distinct payoff values ($1$ and $2$), ruling out the three strict issuer levels required by \eqref{eq:exposed}. Thus the profile satisfies efficiency, strong stability, and exposure exclusion under every realization. Yet comparing column plans that play ordinary $0$ and differ only at reply $(\mathrm{row},1)$ (posting $0$ vs.\ $1$) changes row's unique optimal response under the settled menu from $1$ to $0$: row's utility drops from $3$ to $1$ (with sanctioned refusal paying $0$), while column rises from $1$ to $2$ (tying target) at zero incremental sanction cost ($u_{\mathrm{col}} = 1$ in both refusal outcomes).
+\end{itemize}
+
+\begin{table}[ht]
+\centering
+\caption{Reverse-control payoff matrix (\texttt{MultiAgent.Controls.table}); entries are $(u_{\mathrm{row}}, u_{\mathrm{col}})$.}
+\label{tab:control}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Row $\backslash$ Column & $0$ & $1$ & $2$ \\
+\midrule
+$0$ & $(1,2)$ & $(0,1)$ & $(0,1)$ \\
+$1$ & $(3,1)$ & $(0,1)$ & $(0,1)$ \\
+$2$ & $(0,1)$ & $(0,1)$ & $(2,2)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Information Normal Form and Trace Minimality}
+\label{sec:normal}
+
+For a nonempty changing set $S$, outsider $i$, and book $z$, define the local view $V_i(S, z) \in A^N$ by
+\[
+  V_i(S, z)_j = \begin{cases} \varphi_j(z_j) & \text{if } j \in S \text{ and } C_j < C_i, \\ 0 & \text{otherwise.} \end{cases}
+\]
+
+\begin{theorem}[Information normal form; \code{Inspection.implementation\_iff}, \code{uniform}]
+\label{thm:normal}
+Fix a game $G$, target $x$, deadlines $C$, field $\varphi$, realization $O$, and projected test $P$. There exists a source profile $p$ satisfying $\mathrm{Implements}(C, \varphi, P, x, p, O)$ if and only if
+\begin{equation}
+\label{eq:normal}
+  \forall S \neq \emptyset,\;\exists (d_i : A^N \to A)_{i},\;\forall z : \mathrm{Book},\quad
+  P\!\bigl(x, S, \mathrm{splice}(S, z, (d_i(V_i(S, z)))_i)\bigr).
+\end{equation}
+Whenever \eqref{eq:normal} holds, a single source profile implements $P$ uniformly across all calibrated realizations $O$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+\emph{Sufficiency:} Every role submits the same guard requesting $\max_j C_j$. Clipping enforces role deadlines without altering source equality. Each unchanged role detects the exact mismatch set $S$; if $S = \emptyset$ it plays $x_i$, and otherwise it reads the current wires, masks out all coordinates outside $\{j \in S : C_j < C_i\}$ (which have already settled), and applies $d_i(V_i(S,z))$.
+
+\emph{Necessity (\texttt{Blind.lean}):} Given an incumbent profile $p$, realization $O$, and nonempty $S$, choose $L$ strictly larger than every rank literal occurring anywhere in the scripts of $p$ (including nested quotations). Replace every $j \in S$ with the same padded source at the maximum deadline having an inert branch quoting rank $L$, whose leaves emit an opaque reactive sensor block returning row $j$ of an arbitrary book $z$. As $z$ varies, all literal comparisons, pairwise source equalities, compiled outsider blocks, modal iterates, and the complete query network at any fixed wire vector remain identical (\texttt{Blind.outside}, \texttt{same}, \texttt{box}, \texttt{net}), closing the global-oracle side channel. Induction on rounds shows that two books agreeing on $\varphi_j(z_j)$ for $j \in S$ with $C_j < k$ produce identical wires before round $k$ (\texttt{Blind.wires\_eq}). Thus outsider $i$'s move at round $\le C_i$ factors through $V_i(S, z)$, establishing \eqref{eq:normal}.
+\end{proof}
+
+Note that Theorem~\ref{thm:normal} asserts existence of a normal-form guard, not that every implementing profile ignores syntax: in \texttt{Edits.varying}, an equilibrium FairBot pair responds differently to a modal constant $C$ and a reactive constant $C$.
+
+\begin{corollary}[Unrestricted test comparison; \code{Inspection.comparison\_iff}]
+\label{cor:unrestricted}
+For each ordered pair $i \neq j$, partition $\mathrm{Plan}$ by $\varphi_j(v)$ if $C_j < C_i$ and by a constant otherwise. At any fixed target $x$, protocol $(C, \varphi)$ implements every projected test $P$ implemented by $(D, \psi)$ if and only if each $(C, \varphi)$-partition refines the corresponding $(D, \psi)$-partition.
+\end{corollary}
+
+\paragraph{Minimal semantic hypotheses and source blindness.}
+Abstracting syntax away, model a commitment device $M$ by a base play $\mathrm{base}(p)$ and a trace relation $\mathrm{trace}(p, S, z)$ (\texttt{Boundary.lean}). Theorem~\texttt{Inspection.device\_iff} proves that \eqref{eq:normal} characterizes implementation for \emph{all} projected tests $P$ if and only if $M$ satisfies two minimal trace inclusions: \texttt{Opaque} (every incumbent profile and $S \neq \emptyset$ admits a local rule family whose splices all occur as traces) and \texttt{Accurate} (every target and table choice is realized by a profile whose traces stay within that table family). Theorem~\texttt{Inspection.interpreter} verifies both for the actual source evaluator.
+
+Finally, two sharpening lemmas isolate early commitment and loss of detection:
+\begin{itemize}
+  \item \texttt{Inspection.necessary\_at}: In \eqref{eq:normal} at a fixed $S$, each outsider's deadline $C_i$ may be tightened to its actual incumbent settlement time $\min(\mathrm{rank}_i, C_i)$ while keeping changers at $C_j$.
+  \item \texttt{Inspection.hidden\_deviation}: Define \texttt{BlindTo}$(p, O, j)$ to mean that replacing $j$'s code at any fixed wire vector leaves every other role's enacted plan unchanged (allowing arbitrary computation on preceding wires). Under strong stability, \texttt{BlindTo}$(p, O, j)$ forbids any unilateral move substitution by $j$ that preserves $\varphi_j$ (and removes even the field restriction when $j$ settles strictly last).
+\end{itemize}
+
+\section{Finite Economic Comparison Across Integer Utility Tables}
+\label{sec:economics}
+
+Corollary~\ref{cor:unrestricted} permits arbitrary projected tests, which can reward reproduction of an arbitrary plan field. We now restrict to the single-utility-table comparison: fix roles $N$, move alphabet $A$, and target $x$. Protocol $A = (C, \varphi)$ \emph{economically dominates} $B = (D, \psi)$ at $x$ if for every integer payoff table $u : A^N \to \Z^N$ making $x$ Pareto efficient, existence of an implementation of \texttt{joint} at $x$ under $B$ (at realization $O$) implies existence under $A$ (at realization $U$).
+
+\begin{definition}[Edge certificate; \texttt{Economics.lean}]
+\label{def:cert}
+Let $W_i \subseteq A^N \times A^N$ be a directed graph of weak preferences for each player $i$, and let $K \subseteq A^N$ be a marked subset of pure plays. Write $a \to_i b$ for $(a, b) \in W_i$. Define two induced strict relations:
+\begin{itemize}
+  \item \emph{forced strict:} $\mathrm{strict}(W, K)_i(a, b) \iff b \in K \wedge (a \to_i b) \wedge \text{no directed path } b \to_i^* a$;
+  \item \emph{open:} $\mathrm{openEdge}(W)_i(a, b) \iff \neg(b \to_i a)$.
+\end{itemize}
+For any relation $R$, define $\mathrm{Loss}(R, x, S, z)$ to hold if either $x\,R_j\,y$ for all $j \in S$ (strict coalition gain) or all strict inequalities of \eqref{eq:exposed} hold under $R$ for some outsider $i \notin S$ and refusal $r$. Define $\mathrm{Trap}(A, R, x)$ to hold if there exists one nonempty $S$ such that for every tuple of $A$-rules $d$, some book $z$ satisfies $\mathrm{Loss}(R, x, S, \mathrm{reply}_A(S, d, z))$. A pair $(W, K)$ is a \emph{certificate} against $A$ dominating $B$ at $x$ if:
+\begin{enumerate}
+  \item (\texttt{Frontier}) For every $y \in A^N$, either $y \to_i x$ for all $i$, or $\mathrm{strict}(W, K)_i(y, x)$ for some $i$.
+  \item $\mathrm{Trap}(A, \mathrm{strict}(W, K), x)$.
+  \item $\neg\mathrm{Trap}(B, \mathrm{openEdge}(W), x)$.
+\end{enumerate}
+\end{definition}
+
+\begin{theorem}[Economic comparison; \code{economic\_comparison}, \code{Certificate.witness}, \code{cost}]
+\label{thm:econ}
+Protocol $A = (C, \varphi)$ economically dominates $B = (D, \psi)$ at target $x$ across all integer utility tables making $x$ efficient if and only if no edge certificate $(W, K)$ exists. Whenever a certificate $(W, K)$ exists, setting
+\[
+  u_i(a) = \bigl|\{b \in K : b \to_i^* a\}\bigr| \in \{0, 1, \dots, |K|\}
+\]
+produces an integer separating game on the original alphabets in which $x$ is efficient, $B$ implements \texttt{joint} at $x$, and $A$ fails.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Under $u_i(a) = |\{b \in K : b \to_i^* a\}|$, every weak edge $a \to_i b$ enlarges the predecessor set ($u_i(a) \le u_i(b)$). On a forced strict edge, $b \in K$ reaches $b$ but cannot reach $a$, so inclusion is strict ($u_i(a) < u_i(b)$). Conversely, any strict inequality $u_i(a) < u_i(b)$ forbids $b \to_i a$, so it is open. Since \texttt{Loss} is monotone in $R$ (\texttt{Loss.mono}), \texttt{Frontier} implies efficiency of $x$, $\mathrm{Trap}(A, \mathrm{strict})$ yields failure of $A$, and $\neg\mathrm{Trap}(B, \mathrm{openEdge})$ yields success of $B$. For the converse, given any separating game $u$, set $W_i = \{(a,b) : u_i(a) \le u_i(b)\}$ and $K = A^N$; both $\mathrm{strict}(W,K)$ and $\mathrm{openEdge}(W)$ coincide with strict utility inequality, verifying conditions~1--3.
+\end{proof}
+
+\begin{remark}
+The graph criterion neither assumes $W_i$ is total or transitive nor promises a small certificate or polynomial-time decision procedure: it retains finite quantification over local rules and books, and captures partial preference demands coupled across coalitions and exposure slots.
+\end{remark}
+
+\section{Support Reductions and Their Limits}
+\label{sec:supports}
+
+For each ordered pair $(i, j)$ with $i \neq j$, consider the partition of $\mathrm{Plan}$ induced by the channel from $j$ to $i$ ($\varphi_j(v)$ if $C_j < C_i$, constant otherwise). Projecting each nonempty cell to its set of ordinary moves $\{v(\mathrm{none})\}$ yields a family of ordinary-move subsets (possibly overlapping when fields inspect sanctions).
+
+\begin{theorem}[Deterrence comparison and binary witness; \code{ordinary\_comparison}, \code{ordinary\_witness}]
+\label{thm:ordinary}
+Across all integer payoff tables and all Pareto-efficient targets $x$, protocol $A = (C, \varphi)$ dominates $B = (D, \psi)$ for deterrence alone (coalition resistance without exposure exclusion) if and only if for every ordered pair $i \neq j$, every $A$-cell's projected ordinary-move support is contained in some $B$-cell's projected ordinary-move support.
+
+Whenever ordinary-support containment fails at a pair $(i, j)$ with violating $A$-cell support $H$, there exists an explicit binary-payoff game $u \in \{0,1\}$ and an efficient target $x$ such that $B$ implements the full joint criterion at $x$ while $A$ fails even deterrence.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+\emph{Necessity (\texttt{ordinary\_witness}):} Given violating $A$-support $H$ for observer $i$ and issuer $j$, map $i$'s moves surjectively onto $H$ (fixing elements of $H$). Pay $j$ reward $1$ when $y_j = \mathrm{label}(y_i)$ and $0$ otherwise; pay $i$ the complement $1 - u_j$; pay all other roles $0$. Every $B$-cell misses at least one label in $H$, so $i$ can select a missed label on each $B$-observation to deter $j$. Choosing an efficient target with $j$ losing makes every other changing set contain an agent already at its global maximum. The offending $A$-cell defeats every response by $i$ because it contains its chosen label. Binary payoffs preclude the three strict issuer levels required by \eqref{eq:exposed}, so $B$ automatically passes exposure exclusion as well.
+
+\emph{Sufficiency (\texttt{Supports.transfer}, \texttt{menu\_transfer}):} For the joint criterion, strengthening ordinary containment by requiring a single substitute $B$-cell covering both the ordinary move and the joint pair $(v(\mathrm{none}), v(k))$ for every single refusal slot $k = \mathrm{some}(l, r)$ with $l \neq j$ is sufficient for transfer. For each issuer $j$, if any $B$-sighted observer is $A$-blind, containment supplies one $B$-cell covering the entire relevant support; otherwise all $B$-sighted observers read the same $A$-field and make the same cell substitution (\texttt{coherent}). Because rows of a book are independent across issuers, any putative gain or exposure can be lifted to a common $B$-book preserving all $B$-views and the relevant refusal column. Restricting to ordinary moves alone yields the sufficiency direction for deterrence.
+\end{proof}
+
+\paragraph{Strict separations between the four orders.}
+Our results separate the unrestricted partition order (Corollary~\ref{cor:unrestricted}), the joint economic order (Theorem~\ref{thm:econ}), the sufficient menu-support condition, and the deterrence support order (Theorem~\ref{thm:ordinary}):
+\begin{enumerate}
+  \item \emph{Irrelevant self-reply (\texttt{dummy\_iff}, \texttt{strict\_orders}):} Publishing issuer $j$'s reply to its \emph{own} refusal $(j, 0)$ strictly refines silence in the partition order (for $|A| \ge 2$ on a live link), yet is equivalent to silence for every local test because self-refusals never enter \eqref{eq:exposed}.
+  \item \emph{Alarm vs.\ silence in the $3 \times 3$ fork:} Publishing the alarm bit ``column plays $2$ and posts reply $0$ at $(\mathrm{row}, 0)$'' has a quiet cell whose ordinary-move support is all of $\{0,1,2\}$, making it equivalent to silence for deterrence; yet it implements the efficient center for the joint criterion where silence fails.
+  \item \emph{Menu-support sufficiency is not necessary:} In the two-role fork, ordinary publication dominates that alarm by Theorem~\ref{thm:threshold}(1), even though the ordinary-$2$ cell contains both reply $0$ and reply $1$ while neither alarm cell contains both pairs.
+\end{enumerate}
+
+\section{A Four-Role Distributed Response with Sharp Alphabet Cost}
+\label{sec:distributed}
+
+Fix an integer $q \ge 2$ (written $q = n+2$ in \texttt{Distributed.lean}). Four roles $A, B, L, R$ each choose either abstention ($0$) or a live label $a \in \Z / q\Z$ (encoded as move $a + 1$). The reference play is $x = (\mathrm{abstain}, \mathrm{abstain}, \mathrm{live}\,0, \mathrm{live}\,0)$, paying $2$ to every player. Define utilities (\texttt{Checksum.pay}) by:
+\begin{itemize}
+  \item \textbf{Both $A, B$ abstain:} all earn $2$, except when $L$ is live and $R$ abstains, which pays $(1, 1, 2, 3)$.
+  \item \textbf{Exactly one of $A, B$ abstains:} all earn $-1$.
+  \item \textbf{Both $A, B$ live with labels $a, b \in \Z / q\Z$:} $L$ and $R$ each earn $1$ for a live move and $0$ for abstaining. The target labels are $a$ for $L$ and $a + b \bmod q$ for $R$. If either responder plays a wrong live label, both issuers earn $3$; otherwise each issuer earns the number of abstaining responders (in $\{0,1,2\}$).
+\end{itemize}
+
+\begin{theorem}[Sharp alphabet cost and source-detection boundary; \code{Checksum.sharp}, \code{last\_mover}]
+\label{thm:distributed}
+For every $q \ge 2$, the target $x = (\mathrm{abstain}, \mathrm{abstain}, \mathrm{live}\,0, \mathrm{live}\,0)$ is Pareto efficient and satisfies:
+\begin{enumerate}
+  \item \textbf{Zero information per isolated clause (\texttt{blind\_clauses}):} Deterrence alone and exposure exclusion alone each admit constant responses per changing coalition (zero plan information).
+  \item \textbf{Sharp deadline and alphabet law (\texttt{lower}, \texttt{upper}, \texttt{sharp}):} A field $\varphi$ implements the joint criterion at $x$ if and only if
+  \[
+    C_A < C_L, \qquad C_A < C_R, \qquad C_B < C_R.
+  \]
+  Every successful field distinguishes at least $q$ symbols on each of the three links $A \to L$, $A \to R$, and $B \to R$. Conversely, one $q$-symbol broadcast per issuer (merging abstention with live $0$) implements $x$ uniformly across all realizations.
+  \item \textbf{Indispensability of non-wire source detection (\texttt{detection}, \texttt{last\_mover}):} Under the $q$-symbol broadcast, $\neg\mathrm{BlindTo}(p, O, R)$ holds for every implementing profile. More strongly, whenever $C_L \le C_B$ (for example, the interleaved schedule $C_A < C_L \le C_B < C_R$), \emph{every} implementing profile $p$ at target $x$ under \emph{every} field $\varphi$ satisfies $C_B < \min(\mathrm{rank}_R, C_R)$ and $\neg\mathrm{BlindTo}(p, O, R)$: even unrestricted public plan fields cannot replace non-wire source detection of $R$ at this reference play.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+\emph{Isolated clauses:} Against $S = \{A, B\}$, having both responders abstain caps issuers at $2$ (deterrence), while having both responders play live $0$ prevents either responder from gaining via free refusal (exposure exclusion). Every other coalition has a constant joint defense.
+
+\emph{Forced modular sum (\texttt{lower}):} For $S = \{A, B\}$ and arbitrary live labels $a, b \in \Z / q\Z$, let $A$ post live $0$ on all refusals and $B$ post abstention on all refusals. Any wrong live response yields issuer payoff $3 > 2$, violating deterrence. If a responder abstains (payoff $0$), free refusal to its requested label raises that responder's payoff to $1$ and lowers both issuers' payoffs by $1$; the posted sanction produces one active issuer and pays $-1$ to everyone, witnessing exposure. Therefore $L$ must output $a$ and $R$ must output $a + b \bmod q$. Varying $a$ at fixed $b$ forces injectivity on $A \to L$ and $A \to R$; varying $b$ at fixed $a$ forces injectivity on $B \to R$ (by group cancellation in $\Z / q\Z$, valid for composite $q$ as well). Each injective link requires strict deadline precedence.
+
+\emph{Upper construction (\texttt{upper}):} Publish each issuer's live label (decoding abstention as $0$). When $S \supseteq \{A, B\}$, unchanged $L$ plays $A$'s wire and unchanged $R$ plays the modular sum; otherwise unchanged roles abstain. All 15 nonempty changing coalitions pass deterrence and exposure checks (\texttt{test}, \texttt{safe}).
+
+\emph{Forced last mover (\texttt{last\_mover}):} Apply \texttt{necessary\_at} to $S = \{A, B\}$ replacing $C_R$ by $R$'s actual incumbent settlement time $t_R = \min(\mathrm{rank}_R, C_R)$. The lower bound forces $C_B < t_R$. When $C_L \le C_B$, this implies $t_R$ is strictly greater than every other role's settlement time, even if $R$ attempts early commitment. At target $x$, unilaterally rewriting $R$ to abstain raises $u_R$ from $2$ to $3$. By \texttt{hidden\_deviation}, if other roles depended on $R$ only through wires (\texttt{BlindTo}$(p, O, R)$), a same-rank rewrite of $R$ would leave all unread/earlier wires unchanged and strictly profit $R$, contradicting strong stability.
+\end{proof}
+
+\section{Scope, Limitations, and Design Interpretation}
+\label{sec:limits}
+
+These theorems are internal to the specified deterministic commitment evaluator and should not be read beyond their hypotheses:
+\begin{itemize}
+  \item \textbf{Commitment-device assumptions:} The device knows the reference profile, detects raw source replacements, and faithfully enforces posted refusal menus even when costly to issuers. It does not model voluntary refusal choice, renegotiation, threat credibility, or incentives of the settlement hardware.
+  \item \textbf{Exposure vs.\ coercion:} As proven by \texttt{Examples.insensitive} and \texttt{Controls.induced} (Section~\ref{sec:equilibrium}), \eqref{eq:exposed} is neither necessary nor sufficient for a posted sanction to causally alter an outsider's behavior. In particular, zero-incremental-cost sanctions can induce compliance while passing \texttt{ExposureFree}.
+  \item \textbf{Fixed target play vs.\ payoff equivalence:} Theorem~\ref{thm:distributed}(3) holds at the fixed reference play $x = (\mathrm{abstain}, \mathrm{abstain}, \mathrm{live}\,0, \mathrm{live}\,0)$. A different play yielding the same utility vector $(2,2,2,2)$—specifically $(\mathrm{abstain}, \mathrm{abstain}, \mathrm{abstain}, \mathrm{live}\,0)$—can be implemented without source detection if issuer $A$'s full $(q+1)$-symbol ordinary move is disclosed (distinguishing abstention from live $0$).
+  \item \textbf{Pure, deterministic, one-shot model:} Source equality compares finite scripts and extensional finite tables with unbounded table size and inert numeral padding. The master theorem (Appendix~\ref{app:fork}) is pathwise and pure; as shown by \texttt{Mediation.coin\_gap} (Appendix~\ref{app:mediation}), pointwise pure blocking does not transfer to correlated lottery deviations.
+  \item \textbf{Computational complexity:} Both the edge certificate (Theorem~\ref{thm:econ}) and the executable base-game synthesizer (Appendix~\ref{app:solver}) establish finite decidability, not polynomial-time tractability for large games.
+\end{itemize}
+
+\appendix
+
+\section{The Two-Role Fork, Unbounded Ranks, and Master Characterization}
+\label{app:fork}
+
+Consider the $3 \times 3$ fork game (\texttt{Examples.fork}, Table~\ref{tab:fork}). At the efficient center $(1,1)$ paying $(2,2)$, consider a column rewrite. Row $0$ permits a column gain at column $1$ ($3 > 2$); row $2$ permits a column gain at column $2$ ($3 > 2$). Row $1$ deters all gains, yet against column $2$ it pays $(1,2)$: forced refusal to row $0$ yields $(3,1)$ unpunished and $(0,0)$ under posted column reply $0$, witnessing exposure \eqref{eq:exposed}.
+
+\begin{table}[ht]
+\centering
+\caption{The two-role fork game (\texttt{MultiAgent.Examples.fork}); entries are $(u_{\mathrm{row}}, u_{\mathrm{col}})$.}
+\label{tab:fork}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Row $\backslash$ Column & $0$ & $1$ & $2$ \\
+\midrule
+$0$ & $(0,0)$ & $(0,3)$ & $(3,1)$ \\
+$1$ & $(3,0)$ & $\mathbf{(2,2)}$ & $(1,2)$ \\
+$2$ & $(2,1)$ & $(0,0)$ & $(1,3)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[Exact fork criterion; \code{Examples.fork\_information}, \code{fork\_fails}]
+\label{prop:fork}
+In the fork game of Table~\ref{tab:fork}, the joint criterion at center $(1,1)$ is feasible under $(C, \varphi)$ if and only if $C_{\mathrm{col}} < C_{\mathrm{row}}$ and no column plan with ordinary move $1$ shares a field value with any column plan having ordinary move $2$ and reply $0$ at $(\mathrm{row}, 0)$. In the unbounded-rank game, no efficient target admits a joint implementation (\texttt{Examples.fork\_fails}).
+\end{proposition}
+
+\paragraph{Collapse of unbounded ranks and common hard caps.}
+Define \texttt{Defensible}$(P, x)$ to be $\forall S \neq \emptyset,\;\exists b \in A^N,\;\forall z : \mathrm{Book},\; P(x, S, \mathrm{splice}(S, z, b))$. Under any common hard rank cap $\mathrm{rank} \le R$ (even $R = 0$), placing the inertly padded replacement at rank $R$ yields \texttt{Blind.capped\_iff}: hard-cap existence equals \texttt{Defensible}$(P, x)$. In the unbounded-rank game (\texttt{Enforcement.lean}), installing an identical rank-$0$ self-comparison guard gives sufficiency uniformly across realizations (\texttt{uniform\_implementation}), while deploying a single contingent late table at rank $1 + \max_i \mathrm{rank}(p_i)$ that senses settled wires before that rank yields necessity (\texttt{Compiler.attack\_trace}, \texttt{universal\_obstruction}). Thus both unbounded ranks and common hard caps collapse to \texttt{Defensible}. Moreover, in \texttt{Examples.fork}, every fixed book $z$ admits a constant-guard response, yet no single profile withstands the contingent late attack (\texttt{Examples.separation}, \texttt{ordinary\_gap}).
+
+\paragraph{Action-level master theorem.}
+Define \texttt{CooperativeStabilityCond}$(G)$ to ask for a Pareto-efficient $x \in A^N$ such that for every nonempty $S$, there exists an outsider vector $b \in A^N$ such that for every issuer move vector $a$, writing $y = a[S; b]$, some $j \in S$ satisfies $u_j(y) \le u_j(x)$ and no outsider $i \notin S$, refusal $r \in A$, and sanction vector $c \in A^N$ satisfies \eqref{eq:exposed}. Because ordinary and refusal entries of a deviating book can be chosen independently in \texttt{Defensible}, quantification over books reduces exactly to quantification over move vectors (\texttt{static\_iff}).
+
+\begin{theorem}[Master equivalence; \code{MultiAgent.master\_iff}, \code{obstruction\_iff}]
+\label{thm:master}
+For every $N$, every \code{EmbeddedGame} $G$, and every calibrated realization $O$,
+\begin{multline*}
+  \bigl(\exists \sigma : \mathrm{ProgramProfile}(G, O),\;
+    \mathrm{ParetoEfficient}(\sigma) \wedge \mathrm{ReflectivelyStable}(\sigma) \\
+    \wedge \mathrm{JointResistance}(\sigma) \wedge \mathrm{ExposureFree}(\sigma)\bigr)
+  \;\Longleftrightarrow\;
+  \mathrm{CooperativeStabilityCond}(G).
+\end{multline*}
+When the condition holds, one common source profile works for all realizations (\texttt{common\_source}); when it fails, for each efficient target a single failing coalition and late response policy defeats every profile and every realization (\texttt{obstruction\_iff}).
+\end{theorem}
+
+\section{Point-Mass Mediation and Correlated Challenges}
+\label{app:mediation}
+
+To connect deterrence with classical cooperative and mediated game theory \cite{aumann1961,monderer2006,monderer2009}, the module \texttt{MultiAgent/\allowbreak Mediation.lean} restricts targets, mediators, and challenges to point masses. At fixed $x$, four predicates coincide (\texttt{Mediation.beta\_c}, \texttt{mediator\_iff}):
+\begin{itemize}
+  \item \texttt{PureBeta}: no nonempty $S$ can guarantee an integer aspiration strictly above $u(x)$ on $S$ against every pure outsider response;
+  \item \texttt{Deterrence}: $\forall S \neq \emptyset,\;\exists b,\;\forall a,\;\exists i \in S,\; u_i(a[S;b]) \le u_i(x)$;
+  \item \texttt{PureC}: a contingent mediator schedule $d$ plays $x$ on full delegation and $b = d(S)$ outside each nonempty opt-out set $S$, satisfying the same inequalities;
+  \item \texttt{Mediated}: full delegation is strong Nash in the deterministic minimal mediator game.
+\end{itemize}
+Two strict gaps separate this equivalence from our full setting:
+\begin{enumerate}
+  \item \texttt{Mediation.fork\_gap}: In Table~\ref{tab:fork}, the center $(1,1)$ is implementable by a pure mediator, whereas joint exposure-free implementation fails at \emph{every} efficient target in the unbounded game.
+  \item \texttt{Mediation.coin\_gap}: In the $2\times 2$ game with payoffs $(2,2), (5,0)$ in row $0$ and $(0,5), (0,0)$ in row $1$, outcome $(0,0)$ is efficient, passes the joint pure test, and lies in \texttt{PureBeta}; yet a fair common coin over the off-diagonal cells gives each player expected payoff $2.5 > 2$ with no outsider left to respond. Pointwise blocking does not transfer to correlated lotteries.
+\end{enumerate}
+
+\section{Mixed-Editor Succession, Oracles, and Special Games}
+\label{app:controllers}
+
+\paragraph{Mixed-editor succession (\texttt{Edits.lean}, \texttt{Succession.lean}).}
+Payoff invariance under a single editor (\texttt{preservation\_iff}) does not extend to alternating editors. Starting from a four-property FairBot equilibrium in the Prisoner's Dilemma with $(T,R,P,S) = (5,3,1,0)$, player~$0$'s approved rewrite to modal constant $C$ preserves $(3,3)$ while losing unilateral stability, allowing player~$1$'s approved rewrite to modal constant $D$ to shift payoffs to $(0,5)$ under every realization (\texttt{Edits.good}, \texttt{Edits.succession}). Theorem~\texttt{Succession.edit\_iff} and \texttt{Succession.succession\_iff} give the exact local repair: from an equilibrium profile $p$, an approved edit by $i$ leading to $q$ preserves all four properties and the entire utility vector if and only if (1) no other player loses at the new ordinary outcome, (2) strict coalition gains are retested for challenges $r$ to $q$ with $r_i = q_i$, and (3) exposure is retested for challenges with $r_i = q_i$ or $r_i = p_i$.
+
+\paragraph{Existence of calibrated realizations (\texttt{Oracle.lean}, \texttt{Realizations.lean}).}
+Define $T_i(q) = \mathrm{clip}_{[0,1]}(q_i + p_i(q) - t_i)$. The unclipped expression $(1 - w_i)(q_i + d_i(q)) + w_i - t_i$ is monotone in $q$ even with negative diagonal mixing $w_i(1 - q_i)$. Fixed points of $T$ coincide with calibrated probability vectors (\texttt{Network.\allowbreak fixed\_iff}), so the Knaster--Tarski theorem yields least and greatest solutions (\texttt{ReflectiveOracle.\allowbreak least}, \texttt{.greatest}, \texttt{.sandwich}). A pure self-negating port at threshold $1/2$ forces $q = 1/2$ (\texttt{ReflectiveOracle.\allowbreak liar}), while a copy port admits distinct extremal equilibria producing different actions from one fixed source (\texttt{Echo.\allowbreak different}). Uniform implementation across all realizations is therefore nontrivial.
+
+\paragraph{Modal FairBot, public goods, and one-agent frontier (\texttt{FairBot.lean}, \texttt{Applications.lean}).}
+\begin{itemize}
+  \item \textbf{Finitary Löbian FairBot:} On worlds $n \in \N$ with decreasing sets $B_n$ of certified modal cooperators ($B_0 = \mathrm{Fin}\,N$), stability after $N$ steps (\texttt{Modal.stable}, \texttt{.sound}, \texttt{.unbounded}) yields a semantic Löb rule (\texttt{loeb}, \texttt{modal\_handshake}). In any Prisoner's Dilemma with $T > R > P > S$, the FairBot pair achieves all four properties (\texttt{Dilemma.fairBot\_equilibrium}) even at distinct ranks.
+  \item \textbf{Heterogeneous $N$-player public good (\texttt{Fund.full\_iff}):} When player $i$ earns $b_i > 0$ per contributor and pays cost $c_i$ to contribute, full cooperation admits a four-property implementation if and only if $\forall i,\; c_i \le N b_i$ (using withholding outside the changing set).
+  \item \textbf{Single agent (\texttt{solo\_iff}, \texttt{solo\_exists}):} With $N=1$, reflection coincides with global action optimality and a four-property profile always exists.
+\end{itemize}
+
+\section{Executable Synthesis, Four-Axiom Independence, and Lean Inventory}
+\label{app:solver}
+
+\paragraph{Executable base-game synthesis (\texttt{Solver.lean}).}
+\texttt{Solver.synthesize} enumerates pure plays, coalitions, candidate outsider responses, and deviation/refusal tuples directly in Lean without calling an oracle. Theorems~\texttt{Solver.sound}, \texttt{Solver.complete}, and \texttt{Solver.decision} verify that it returns a uniform four-property source profile (valid for every realization) if and only if \texttt{CooperativeStabilityCond}$(G)$ holds. For alphabet size $m = |A|$, worst-case vector checks scale as $O(m^N \cdot 2^N \cdot m^N \cdot m^N \cdot N m^{N+1})$, establishing finite decidability rather than large-$N$ tractability.
+
+\paragraph{Independence of the four equilibrium criteria (\texttt{Sharpness.lean}).}
+Table~\ref{tab:independence} summarizes four finite games proving that no subset of three properties implies the fourth: in each row, no profile satisfies all four criteria in the unbounded-rank game, while an explicit profile satisfies the three retained criteria under every realization. In \texttt{fragile}, the unique efficient payoff $(3,3)$ fails exposure exclusion, whereas the dominated outcome $(3,2)$ passes the remaining three tests—demonstrating that moving up the Pareto frontier can introduce exposure.
+
+\begin{table}[ht]
+\centering
+\caption{Independence of the four criteria in the unbounded-rank source game (\texttt{MultiAgent/Sharpness.lean}).}
+\label{tab:independence}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Deleted criterion & Game & Retained witness & Lean theorems (\texttt{Examples}) \\
+\midrule
+Pareto efficiency & \texttt{fragile} ($3 \times 3$) & $(2, 0)$, payoff $(3,2)$ & \texttt{fragile\_fails}, \texttt{drop\_efficiency} \\
+Reflective stability & \texttt{pennies} ($2 \times 2$) & $(0, 0)$ & \texttt{pennies\_fail}, \texttt{drop\_reflection} \\
+Joint resistance & \texttt{teams} ($4$ binary roles) & $(0,0,0,0)$ & \texttt{teams\_fail}, \texttt{drop\_coalitions} \\
+Exposure exclusion & \texttt{fork} ($3 \times 3$) & $(1, 1)$, payoff $(2,2)$ & \texttt{fork\_fails}, \texttt{drop\_protection} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Lean~4.33.0 verification inventory.}
+The formalization targets Lean~4.33.0 and pinned public Mathlib~\code{v4.33.0} (\code{db584cd6d46c92f209a44c0f1c829460d327499d}), compiled with \code{moreLeanArgs = ["--trust=0"]}. Running \texttt{./run.sh} builds all 24 library modules under \texttt{MultiAgent} (1{,}008 declarations, 526 kernel theorem constants, 183 written theorems) and executes \texttt{Audit.lean} (invoking \texttt{Seinari.auditProject} plus source-completeness and forbidden-token scans), confirming zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero custom axioms, and exact transitive axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\begin{thebibliography}{99}
+
+\bibitem{aumann1961}
+R.~J. Aumann.
+The core of a cooperative game without side payments.
+\emph{Transactions of the American Mathematical Society}, 98(3):539--552, 1961.
+\url{https://doi.org/10.1090/S0002-9947-1961-0127437-2}.
+
+\bibitem{barasz2014}
+M.~Barasz, P.~Christiano, B.~Fallenstein, M.~Herreshoff, P.~LaVictoire, and E.~Yudkowsky.
+Robust cooperation in the prisoner's dilemma: Program equilibrium via provability logic.
+arXiv:1401.5577 (v2, 2021), 2014.
+\url{https://arxiv.org/abs/1401.5577}.
+
+\bibitem{bastianello2022}
+L.~Bastianello and M.~S. Ismail.
+Conditional strategy equilibrium.
+arXiv:2103.06928v3, 2022.
+\url{https://arxiv.org/abs/2103.06928v3}.
+
+\bibitem{bernheim1987}
+B.~D. Bernheim, B.~Peleg, and M.~D. Whinston.
+Coalition-proof Nash equilibria I. Concepts.
+\emph{Journal of Economic Theory}, 42(1):1--12, 1987.
+\url{https://doi.org/10.1016/0022-0531(87)90099-8}.
+
+\bibitem{blackwell1953}
+D.~Blackwell.
+Equivalent comparisons of experiments.
+\emph{Annals of Mathematical Statistics}, 24(2):265--272, 1953.
+\url{https://doi.org/10.1214/aoms/1177729032}.
+
+\bibitem{block2017}
+J.~I. Block and D.~K. Levine.
+A folk theorem with codes of conduct and communication.
+\emph{Economic Theory Bulletin}, 5:9--19, 2017.
+\url{https://doi.org/10.1007/s40505-016-0107-y}.
+
+\bibitem{conitzer2023}
+V.~Conitzer and C.~Oesterheld.
+Foundations of cooperative AI.
+In \emph{Proceedings of the AAAI Conference on Artificial Intelligence (AAAI-23)}, pages 15359--15367, 2023.
+\url{https://doi.org/10.1609/aaai.v37i13.26791}.
+
+\bibitem{cooper2025}
+E.~Cooper, C.~Oesterheld, and V.~Conitzer.
+Characterising simulation-based program equilibria.
+arXiv:2412.14570v2, 2025.
+\url{https://arxiv.org/abs/2412.14570}.
+
+\bibitem{critch2019}
+A.~Critch.
+A parametric, resource-bounded generalization of L\"ob's theorem, and a robust cooperation criterion for open-source game theory.
+\emph{Journal of Symbolic Logic}, 84(4):1368--1381, 2019.
+Preprint arXiv:1602.04184, \url{https://arxiv.org/abs/1602.04184}.
+
+\bibitem{critch2022}
+A.~Critch, M.~Dennis, and S.~Russell.
+Cooperative and uncooperative institution designs: Surprises and problems in open-source game theory.
+arXiv:2208.07006, 2022.
+\url{https://arxiv.org/abs/2208.07006}.
+
+\bibitem{dafoe2020}
+A.~Dafoe, E.~Hughes, Y.~Bachrach, T.~Collins, K.~R. McKee, J.~Z. Leibo, K.~Larson, and T.~Graepel.
+Open problems in cooperative AI.
+arXiv:2012.08630, 2020.
+\url{https://arxiv.org/abs/2012.08630}.
+
+\bibitem{digiovanni2024}
+A.~DiGiovanni, J.~Clifton, and N.~Mac\'e.
+Safe Pareto improvements for expected utility maximizers in program games.
+arXiv:2403.05103v5, 2025.
+\url{https://arxiv.org/abs/2403.05103}.
+
+\bibitem{fallenstein2015}
+B.~Fallenstein, J.~Taylor, and P.~F. Christiano.
+Reflective oracles: A foundation for classical game theory.
+arXiv:1508.04145, 2015.
+\url{https://arxiv.org/abs/1508.04145}.
+
+\bibitem{heitzig2025}
+J.~Heitzig.
+Provision of public goods via unilateral but mutually conditional commitments---mechanism, equilibria, and learning.
+\emph{Games}, 16(6):58, 2025.
+\url{https://doi.org/10.3390/g16060058}.
+
+\bibitem{kalai2010}
+A.~T. Kalai, E.~Kalai, E.~Lehrer, and D.~Samet.
+A commitment folk theorem.
+\emph{Games and Economic Behavior}, 69(1):127--137, 2010.
+\url{https://doi.org/10.1016/j.geb.2009.09.008}.
+
+\bibitem{kovarik2023}
+V.~Kova\v{r}\'ik, C.~Oesterheld, and V.~Conitzer.
+Game theory with simulation of other players.
+In \emph{Proceedings of the Thirty-Second International Joint Conference on Artificial Intelligence (IJCAI-23)}, pages 2800--2807, 2023.
+\url{https://doi.org/10.24963/ijcai.2023/312}.
+
+\bibitem{lehrer2010}
+E.~Lehrer, D.~Rosenberg, and E.~Shmaya.
+Signaling and mediation in games with common interests.
+\emph{Games and Economic Behavior}, 68(2):670--682, 2010.
+\url{https://doi.org/10.1016/j.geb.2009.08.007}.
+
+\bibitem{monderer2006}
+D.~Monderer and M.~Tennenholtz.
+Strong mediated equilibrium.
+In \emph{Proceedings of the Twenty-First National Conference on Artificial Intelligence (AAAI-06)}, pages 692--697, 2006.
+\url{https://cdn.aaai.org/AAAI/2006/AAAI06-110.pdf}.
+
+\bibitem{monderer2009}
+D.~Monderer and M.~Tennenholtz.
+Strong mediated equilibrium.
+\emph{Artificial Intelligence}, 173(1):180--195, 2009.
+\url{https://doi.org/10.1016/j.artint.2008.10.005}.
+
+\bibitem{oesterheld2019}
+C.~Oesterheld.
+Robust program equilibrium.
+\emph{Theory and Decision}, 86(1):143--159, 2019.
+\url{https://doi.org/10.1007/s11238-018-9679-3}.
+
+\bibitem{oesterheld2022}
+C.~Oesterheld and V.~Conitzer.
+Safe Pareto improvements for delegated game playing.
+\emph{Autonomous Agents and Multi-Agent Systems}, 36:46, 2022.
+\url{https://doi.org/10.1007/s10458-022-09574-6}.
+
+\bibitem{tennenholtz2004}
+M.~Tennenholtz.
+Program equilibrium.
+\emph{Games and Economic Behavior}, 49(2):363--373, 2004.
+\url{https://doi.org/10.1016/j.geb.2004.02.002}.
+
+\end{thebibliography}
+
+\end{document}
+
+
+

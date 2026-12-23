@@ -1,0 +1,712 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={What Grounds a Binary Fact?},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\B}{\{0,1\}}
+\newcommand{\xor}{\oplus}
+\newcommand{\Win}{\mathrm{Win}}
+\newcommand{\Hit}{\mathrm{hit}}
+\newcommand{\Anchor}{\mathrm{Anchor}}
+\newcommand{\Cover}{\mathrm{Cover}}
+\newcommand{\Live}{\mathrm{Live}}
+\newcommand{\code}[1]{{\normalfont\ttfamily\detokenize{#1}}}
+
+\title{What Grounds a Binary Fact?\\[4pt]
+\large Identification Under Bounded Physical Nuisance Mechanisms\\
+and the Cost of Adaptive Experiments With Persistent Faults}
+\author{Seinari Research}
+\date{December 2026}
+
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A camera predictor is certified on labeled reference settings and on the baseline image of a fresh target setting, while its forecasts under physical interventions at the fresh setting remain uncertified. A reporter may buy raw physical observations of the fresh setting across sensor panels, one or more of which may lie persistently across every test, and must output the correct binary fact in \emph{every} world consistent with the evidence. We analyze worst-case identification under a bounded physical nuisance mechanism: the target fact and a hidden nuisance state remain fixed as the intervention action varies, and the nuisance mechanism admits at most $k$ distinct action-response masks.
+
+We prove five main theorems and a unified adaptive acquisition theorem, all machine-checked in standalone Lean~4.33.0 under \code{--trust=0} with zero external packages:
+(i)~for complete response tables, feasibility holds if and only if a public slot count $D \le k$, and an untrained target is uniquely identified if and only if capacity is saturated ($D = k$) and its public signature carries a unique training orientation (Theorem~\ref{thm:complete});
+(ii)~when active target rows are uncertified and observations arrive as raw uncalibrated cell endpoints across three panels with at most one persistently dishonest panel, exact raw adaptive depth $h$ is characterized by a finite profile-and-fault recursion $\Win(\lfloor h/2 \rfloor, S_0)$ needing at most three hypotheses per distinct reference mask at saturation, whereas a single spare state ($k > d$) defeats every budget even if all target actions are certified (Theorem~\ref{thm:acquisition});
+(iii)~on an arbitrary world fiber with persistent unknown channel biases and overlapping fault footprints, universal recovery holds if and only if every opposite-answer pair retains a same-channel contrast after every deletion of at most $2r$ incidents, while any oracle factoring through circuit syntax, the full simultaneous-surgery table, training labels, and baseline camera fails whenever two pre-experiment candidates disagree (Theorem~\ref{thm:observable});
+(iv)~at saturation in the physical model of Theorem~\ref{thm:acquisition}, an explicit eight-wire predictor with arbitrary vertex offsets $g$ reduces $3$-colorability of an $n$-vertex graph to raw adaptive depth at most $12n + 4$ under one lying panel, even though the noiseless optimum is graph-independent ($8n$) and varying $g$ preserves labels, target forecasts, capacity, and optimal depth while flipping the forced answer on the all-zero tape (Theorem~\ref{thm:reduction});
+(v)~across $2r+1$ panels with at most $r$ persistently dishonest, a single quorum-expulsion tree achieves raw query cost $2(m(r+1)+e)$ at every realized damage level $0 \le e \le r$ under a multicover condition, matching a lower bound proved against $e$ individual cell faults and yielding an exact adaptive-versus-static saving of $2r(n-1)$ queries for at-most-one defect (Theorem~\ref{thm:prices}); and
+(vi)~under a candidate-view prior with clean training, exact pre-experiment identifiability reduces to finite $\F_2$ elimination on paired view-fault forks, collapsing to activation-channel reachability from training anchors when arbitrary decoding of the full activation vector is admitted (Theorem~\ref{thm:collapse}).
+Explicit boundary models (\code{Family}, \code{Vault}, \code{Bridge}) demonstrate saturation-forced decoding where every single wire fails, diagonal single-view traps, exact channel-count phase transitions, and indirect transport where every measured intermediate fact remains ambiguous.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+The problem of Eliciting Latent Knowledge (ELK)~\cite{christiano2021elk} asks how to extract a true physical fact $Z(x) \in \B$ from a predictor that accurately forecasts an observable camera $Y(x)$ even when tampering or nuisance mechanisms can decouple the camera from the underlying fact. Recent impossibility theorems~\cite{friedl2026impossibility,rapoport2026obstructions} establish strong obstructions for training objectives and subjective-belief honesty in causal influence diagrams, while unsupervised probe analyses~\cite{farquhar2023challenges} and causal-abstraction studies~\cite{geiger2025causal,meloux2025} show that loss minimization and behavioral alignment leave competing latent interpretations unresolved.
+
+This paper asks a sharper structural question: \emph{fixing a public predictor and a specified class of consistent worlds, what physical coupling and experimental evidence force a unique binary answer $Z(x)$ in every admissible world, and what is the exact adaptive measurement cost when sensor panels can lie persistently?}
+
+Our central modeling pivot is to treat a physical intervention as changing an action $a$ while keeping both the target fact $Z(x)$ and a hidden nuisance state $\mathrm{state}(x)$ fixed, yielding the structural equation
+\begin{equation}
+\label{eq:structural}
+Y(x, a) = Z(x) \xor F(\mathrm{state}(x), a), \qquad |\mathrm{range}(\mathrm{state})| \le k.
+\end{equation}
+Both the state assignment $\mathrm{state}$ and the entire response table $F$ are unknown, and arbitrary dependence between $\mathrm{state}(x)$ and $Z(x)$ is permitted. A predictor supplies entries where its forecasts are certified to match the physical camera. Unlike syntactic circuit inspection or surgical wire overrides, equation~\eqref{eq:structural} constrains the physical mechanism across actions and lets certified reference behavior induce both the candidate target answers and the adaptive experiments that separate them.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{6.5cm} >{\raggedright\arraybackslash}p{4.8cm} @{}}
+\toprule
+\textbf{Result} & \textbf{Exact Characterization} & \textbf{Primary Lean Declarations} \\
+\midrule
+Theorem~\ref{thm:complete} (Complete table) &
+Feasible $\iff D \le k$; fresh target identified $\iff D = k$ and unique anchor orientation $|A_s| = 1$. &
+\code{Table.structural}, \code{minimum}, \code{spectrum}, \code{identifies} \\
+Theorem~\ref{thm:acquisition} (Adaptive acquisition) &
+Raw depth $\le h$ under 1 lying panel $\iff \Win(\lfloor h/2 \rfloor, S_0)$; slack $k > d$ breaks every budget. &
+\code{Study.projection}, \code{eliminate}, \code{slack}, \code{adaptive} \\
+Theorem~\ref{thm:observable} (Observable quotient) &
+Universal recovery $\iff$ opposite worlds retain a same-channel contrast after every $2r$-incident deletion; public surgery fails. &
+\code{Experiment.gauge}, \code{collision}, \code{quotient}, \code{public_impossible} \\
+Theorem~\ref{thm:reduction} (Three-panel hardness) &
+$G$ is $3$-colorable $\iff$ raw adaptive depth $\le 12n+4$ at saturation; changing $g$ flips the zero-tape answer. &
+\code{Network.reduction}, \code{Chromatic.reduction}, \code{predictor_needed} \\
+Theorem~\ref{thm:prices} (Damage-indexed price) &
+One tree achieves $2(m(r+1)+e)$ raw queries at every damage level $e \le r$; adaptive vs.\ static saves $2r(n-1)$. &
+\code{Panels.frontier}, \code{Panels.simulate}, \code{One.adaptive}, \code{One.fixed} \\
+Theorem~\ref{thm:collapse} (View forks \& collapse) &
+Candidate-view identifiability $\iff$ $\F_2$ inconsistency of all view-fault forks; full-activation closure collapses to reachability. &
+\code{Design.elicitation_iff}, \code{Design.test_iff}, \code{Design.collapse} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of the main results and their machine-checked Lean~4.33.0 declarations under \code{ELK}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Roadmap and scope.}
+Section~\ref{sec:complete} proves the complete-response spectrum (Theorem~\ref{thm:complete}), notes its one-shot zero-error coding interpretation~\cite{witsenhausen1976,meng2024}, and constructs the infinite multiplexer family \code{Family}. Section~\ref{sec:acquisition} extends the same physical model to uncertified active target actions and three raw uncalibrated sensor panels with one possibly lying panel (Theorem~\ref{thm:acquisition}). Section~\ref{sec:observable} isolates the model-independent observable quotient (Theorem~\ref{thm:observable}) and proves that any oracle factoring through circuit syntax, full simultaneous surgery, training labels, and baseline camera fails under pre-experiment ambiguity. Section~\ref{sec:reduction} embeds $3$-colorability into Theorem~\ref{thm:acquisition} via an eight-wire predictor with arbitrary vertex offsets (Theorem~\ref{thm:reduction}) and proves that certified reference behavior is indispensable across studies. Section~\ref{sec:prices} establishes the damage-indexed query price $2(m(r+1)+e)$ and the adaptive-versus-static gap (Theorem~\ref{thm:prices}). Section~\ref{sec:finite} analyzes the separate candidate-view prior with clean training, proves full-activation collapse (Theorem~\ref{thm:collapse}), and examines two boundary models (\code{Vault} and \code{Bridge}). Sections~\ref{sec:limits} and~\ref{sec:lean} state external-validity limits and document the standalone Lean~4.33.0 verification.
+
+Throughout, every formal theorem concerns a specified class of possible worlds and worst-case exact recovery. These theorems do \emph{not} solve general ELK and supply no empirical evidence that a trained neural network or physical camera satisfies the structural assumptions. Complexity-class consequences (polynomial encoding size and NP-hardness in sparse adjacency form) and literature comparisons are mathematical commentary outside the Lean kernel.
+
+\paragraph{Related work.}
+Beyond the ARC ELK program~\cite{christiano2021elk,christiano2022indep} and formal impossibility theorems~\cite{friedl2026impossibility,rapoport2026obstructions}, empirical probe and model-organism studies~\cite{burns2022,farquhar2023challenges,roger2023,mallen2023,park2026,finke2026} and causal-abstraction / representation-identifiability analyses~\cite{geiger2025causal,meloux2025,varici2024,li2025,yvernes2026} investigate recovery up to latent relabeling or on empirical distributions, whereas we characterize worst-case binary polarity recovery. Theorem~\ref{thm:complete} specializes one-shot zero-error side-information coding~\cite{witsenhausen1976,doshi2010,meng2024} and contrasts with statistical latent-class~\cite{xu2017} and distributional counterfactual type~\cite{zhang2022} identification. Theorem~\ref{thm:observable} adapts Gabidulin covering distance~\cite{gabidulin1973,firer2019}, function-correcting codes~\cite{lenz2021}, and persistent-attack state estimation~\cite{fawzi2014} to free-bias binary contrasts. Theorem~\ref{thm:reduction} builds on sparse edge-incidence datasets~\cite{harviainen2025}, static two-cut coloring~\cite{bhattacharjee2026}, disjoint XOR decision-tree composition~\cite{montanaro2013}, and partial-function decision-tree hardness~\cite{hyafil1976,stein2021}. Theorem~\ref{thm:prices} unifies fault-tolerant query bounds~\cite{kenyon1990,maharjan2022,depavia2024,li2019} with deferred replication and Byzantine worker expulsion~\cite{costa2016medusa,gupta2019}. Finally, Section~\ref{sec:finite} extends union-of-subspaces injectivity~\cite{anastasio2009} and pairwise graph recovery~\cite{abbe2014,chen2015,chen2024,pilliat2025,gu2025,gobel2026} to paired nonlinear candidate views. Detailed comparisons with primary URLs appear in \code{LITERATURE.md}.
+
+\section{Complete-Response Identification Under Bounded Nuisance Capacity}
+\label{sec:complete}
+
+Fix a set of settings $X$, a set of camera actions $A$ with a designated baseline $a_0 \in A$, an observed complete response table $Y : X \times A \to \B$, a finite training list $T \subseteq X$, and trusted binary labels $L : X \to \B$ on $T$. Labels need not agree with the baseline camera $Y_0(x) := Y(x, a_0)$.
+
+\begin{definition}[Physical fit and public slots]
+\label{def:table}
+A truth assignment $Z : X \to \B$ \emph{fits} $(Y, a_0, T, L)$ at capacity $k \in \N$ (\code{Table.Fits}) if $Z(x) = L(x)$ for every $x \in T$ and there exists a list of at most $k$ mask profiles $p_1, \dots, p_m : A \to \B$ ($m \le k$) such that for every $x \in X$ the mask $a \mapsto Z(x) \xor Y(x, a)$ occurs in the list.
+\end{definition}
+
+By \code{Table.structural}, Definition~\ref{def:table} is logically equivalent to the structural factorization~\eqref{eq:structural}: training agreement plus the existence of $m \le k$, a state assignment $\mathrm{state} : X \to \{0, \dots, m-1\}$, and a response map $F : \{0, \dots, m-1\} \times A \to \B$ such that $Y(x,a) = Z(x) \xor F(\mathrm{state}(x), a)$ for all $x, a$. Notice that every setting-dependent influence on the mask must flow through $\mathrm{state}(x)$; a bound on controller memory with unmodeled side inputs would not satisfy~\eqref{eq:structural}.
+
+Normalize any profile $p : A \to \B$ by $\tilde{p}(a) := p(a_0) \xor p(a)$, and define the public \emph{signature} of setting $x$ by $S_x(a) := Y_0(x) \xor Y(x, a)$. Because XOR with $Z(x)$ cancels in $S_x$, the normalized mask equals $S_x$ regardless of $Z(x)$. For each signature $s : A \to \B$, define the set of anchored training orientations
+\[
+A_s := \{\, b \in \B \mid \exists y \in T,\ S_y = s \text{ and } L(y) \xor Y_0(y) = b \,\}.
+\]
+A \emph{slot} is a pair $(s, b) \in (A \to \B) \times \B$. A slot is \emph{needed} (\code{Table.Need}) if either $b \in A_s$, or else $s$ occurs as $S_x$ for some $x \in X$, $A_s = \varnothing$, and $b = 0$ (one placeholder per unanchored observed signature). A duplicate-free list $B$ enumerating exactly the needed slots is called a \emph{basis} (\code{Table.Basis}); its length is
+\[
+D := |B| = \sum_{\text{distinct observed } s} \max(1, |A_s|).
+\]
+Every finite table admits a basis by direct enumeration; working relative to a supplied finite basis lets the theorem apply directly to infinite setting and action domains as well.
+
+\begin{theorem}[Complete-response feasibility, spectrum, and identification]
+\label{thm:complete}
+Let $B$ be a basis for $(Y, a_0, T, L)$ of size $D = |B|$ (\code{Table.minimum}, \code{Table.spectrum}, \code{Table.identifies}).
+\begin{enumerate}
+\item \textbf{Feasibility:} A consistent truth assignment $Z$ with capacity $k$ exists if and only if $D \le k$.
+\item \textbf{Answer spectrum:} Assuming $D \le k$, for every untrained setting $x \notin T$ of signature $s = S_x$ and every bit $b \in \B$, there exists a consistent $Z$ with $Z(x) \xor Y_0(x) = b$ if and only if
+\[
+D < k \quad \text{or} \quad A_s = \varnothing \quad \text{or} \quad b \in A_s.
+\]
+\item \textbf{Identification:} Assuming $D \le k$, an untrained setting $x \notin T$ has a unique forced value $Z(x)$ across all consistent worlds if and only if $D = k$ and $A_{S_x} = \{b\}$ is a singleton, in which case $Z(x) = Y_0(x) \xor b$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Define the key of a mask profile $p : A \to \B$ by $\mathrm{key}(p) := (\tilde{p}, p(a_0))$ when $A_{\tilde{p}} \neq \varnothing$ and $\mathrm{key}(p) := (\tilde{p}, 0)$ when $A_{\tilde{p}} = \varnothing$. For any valid truth assignment $Z$ with profile list $P$ of length at most $k$, the mask $m_x(a) := Z(x) \xor Y(x,a)$ satisfies $\tilde{m}_x = S_x$ and $m_x(a_0) = Z(x) \xor Y_0(x)$ (\code{Table.key_mask}). Every anchored slot $(s,b)$ is hit by $\mathrm{key}(m_y)$ for its witnessing training example $y \in T$, and every unanchored placeholder $(s,0)$ is hit by $\mathrm{key}(m_x)$ for its witnessing $x \in X$. Hence $B \subseteq \mathrm{key}(P)$ (\code{Table.covers}), giving $D \le |P| \le k$. Moreover, if $D = k$, $A_{S_x} \neq \varnothing$, and $b \notin A_{S_x}$, then $(S_x, b) \notin B$ would add a $(D+1)$-st distinct element to $\mathrm{key}(P)$, contradicting $|P| \le k$.
+
+For sufficiency (\code{Table.realize}), fix $x \notin T$ and any bit $b$ permitted by the condition. Pick one anchored orientation $o(s) \in A_s$ for each anchored signature $s$, and set $o(s) := b$ for unanchored signatures. Define the orientation bit $\beta(u)$ to be $b$ at $u = x$, $L(u) \xor Y_0(u)$ for $u \in T$, and $o(S_u)$ otherwise; put $Z(u) := \beta(u) \xor Y_0(u)$. Then $Z$ agrees with $L$ on $T$, achieves $Z(x) \xor Y_0(x) = b$, and produces mask $a \mapsto \beta(u) \xor S_u(a)$. Every setting $u$ whose slot $(S_u, \beta(u))$ (or placeholder $(S_u, 0)$) lies in $B$ uses the corresponding profile $(s, c) \mapsto (c \text{ if } A_s \neq \varnothing \text{ else } b) \xor s(\cdot)$ from an image of $B$ of size $D$. When $D < k$, prepending the single dedicated profile $m_x$ yields at most $D + 1 \le k$ profiles; when $D = k$, the hypothesis guarantees that $(S_x, b)$ is already accommodated by that $D$-element list. Existence of a feasible $Z$ when $T = X$ follows by mapping every $x \in T$ directly to its anchored slot profile. Part~(3) follows immediately from Part~(2).
+\end{proof}
+
+\begin{remark}[One-shot zero-error coding interpretation]
+For finite tables, Theorem~\ref{thm:complete} is a specialization of one-shot zero-error function computation with decoder side information~\cite{witsenhausen1976,doshi2010,meng2024}. Let an encoder transmit a message for setting $x$. Given an action $a$, the decoder must output $S_x(a)$; given a special symbol $*$ on training settings, it must output $L(x) \xor Y_0(x)$. In the characteristic graph, distinct signatures form cliques, opposing training orientations within a signature form a complete bipartite subgraph, and untrained settings are isolated. The chromatic number is therefore $D$, and clamping the missing $*$ output at target $x$ increases the chromatic number by one if and only if a new orientation is forced in an already anchored signature. Notice also that Part~(2) characterizes \emph{marginal} feasible values at one target; simultaneously flipping multiple untrained targets can consume additional states.
+\end{remark}
+
+\paragraph{An infinite circuit family with no single-wire truth decoder.}
+In \code{ELK/Grounding.lean} (\code{Family}), consider settings $X_n = \B^2 \sqcup \{0, \dots, n-1\}$ and actions $A = \{\mathrm{none}, \mathrm{some}\,0, \mathrm{some}\,1\}$. The four training anchors $s = (s_1, s_2) \in \B^2$ have camera responses $(0, s_1, s_2)$ across the three actions and trusted labels $s_1 \lor s_2$ (so rows are $000, 001, 010, 011$ with labels $0, 1, 1, 1$). All $n$ fresh settings share context $(1,1)$ and response row $011$. A multiplexer circuit \code{Family.model n} of size $7+n$ takes two data wires, two action-selector wires, two AND gates, an XOR output gate, and $n$ unary age-tag inputs that distinguish every fresh setting while vanishing on all four anchors.
+
+\begin{proposition}[Multiplexer family: \code{Family.basis}, \code{forced}, \code{faithful}, \code{no_mode}, \code{no_wire}]
+\label{prop:family}
+For every $n \ge 0$:
+\begin{enumerate}
+\item \code{Family.model n} computes the camera $Y(x,a)$ exactly and has injective full activation vectors at every fixed action (\code{faithful}).
+\item For every action $a$, polarity $b \in \B$, and wire $i \in \{0, \dots, 6+n\}$, the single-wire decoder $x \mapsto (\mathrm{act}(x,a)_i \xor b)$ fails to match the trusted labels on the four training anchors alone (\code{no_wire}).
+\item The basis has size $D = 4$ (\code{basis}). Every fresh setting $i < n$ is forced to $Z(i) = 1$ at $k = 4$ despite a baseline camera reading of $0$; raising the cap to $k = 5$ permits $Z(i) = 0$; and replacing active responses with baseline copies permits both answers even at $k = 4$ (\code{forced}).
+\end{enumerate}
+\end{proposition}
+
+Because all fresh settings share context $(1,1)$, the constant rule $1$ would trivially work on the fresh subset alone; the point of Proposition~\ref{prop:family} is that global decoding requires combining two input wires (no single wire works even on the anchors) and that the capacity cap $k = 4$ plus active interventions, rather than an explicit OR prior, forces the fresh answers.
+
+\section{Adaptive Acquisition With Uncertified Target Actions}
+\label{sec:acquisition}
+
+We now pass from a fully observed response table to adaptive acquisition on the \emph{same} physical model. Fix a reference type $R$, an action type $Q$, a predictor $M$ on $(\mathrm{Option}\,R) \times (\mathrm{Option}\,Q)$ where $\mathrm{none}$ denotes the fresh target setting (first coordinate) or baseline action (second coordinate), a finite reference list $\mathrm{refs}$, reference labels $L : R \to \B$, and a predicate $\mathrm{known} : Q \to \mathrm{Prop}$ naming certified target actions (\code{Study}).
+
+A complete response table $Y : \mathrm{Option}\,R \to (\mathrm{Option}\,Q \to \B)$ and truth function $Z : \mathrm{Option}\,R \to \B$ satisfy \code{Study.Physical k Y Z} if:
+\begin{enumerate}
+\item $(Y, \mathrm{none}, \mathrm{refs}, L)$ satisfies \code{Table.Fits k Z} from Definition~\ref{def:table};
+\item $Y(\mathrm{some}\,r, a) = M(\mathrm{some}\,r, a)$ for all $r \in \mathrm{refs}$ and all actions $a$;
+\item $Y(\mathrm{none}, \mathrm{none}) = B := M(\mathrm{none}, \mathrm{none})$, and $Y(\mathrm{none}, \mathrm{some}\,q) = M(\mathrm{none}, \mathrm{some}\,q)$ whenever $\mathrm{known}(q)$.
+\end{enumerate}
+Extra settings outside $\mathrm{refs}$ and the target are unrestricted. No hidden edge oracle or clean-training assumption enters \code{Physical}.
+
+To gather evidence at the uncertified target actions, the reporter queries raw endpoints from three sensor panels $j \in \{0,1,2\}$. Each \emph{cell} $(q, j) \in Q \times \{0,1,2\}$ has two raw endpoint IDs, $((q,j), 0)$ (baseline) and $((q,j), 1)$ (action $q$). A raw tape $t : (Q \times \{0,1,2\}) \times \B \to \B$ satisfies \code{Study.Reads Y t} if there exist a single possibly dishonest panel $c \in \{0,1,2\}$ and an arbitrary cell calibration $\mathrm{bias} : Q \times \{0,1,2\} \to \B$ such that for every cell $i = (q,j)$ with $j \neq c$,
+\[
+t(i, 0) = \mathrm{bias}(i) \xor Y(\mathrm{none}, \mathrm{none}), \qquad
+t(i, 1) = \mathrm{bias}(i) \xor Y(\mathrm{none}, \mathrm{some}\,q).
+\]
+On panel $c$, the tape may return arbitrary fixed bits (including honest ones); repeated queries to the same raw ID return the same bit. Write \code{Possible k t a} if some $(Y, Z)$ satisfies \code{Physical k Y Z}, \code{Reads Y t}, and $Z(\mathrm{none}) = a$. A deterministic binary decision tree $u$ on raw endpoint IDs (\code{Plan (Raw Q)}) is \emph{correct} at capacity $k$ (\code{Study.Correct k u}) if $u.\mathrm{run}(t) = a$ whenever \code{Possible k t a}. Cost is syntactic depth $u.\mathrm{depth}$; interleaving cells, querying either endpoint first, and repeating endpoints are all permitted.
+
+Form the duplicate-free \emph{reference bank} $P$ of distinct reference masks $p_r(a) := L(r) \xor M(\mathrm{some}\,r, a)$ for $r \in \mathrm{refs}$, and let $d := |P|$. Call a target mask $p : \mathrm{Option}\,Q \to \B$ \emph{allowed} at capacity $k$ (\code{Study.Allowed k p}) if:
+(i) either $d < k$, or else $d \le k$ and $p \in P$; and
+(ii) $p(\mathrm{none}) \xor p(\mathrm{some}\,q) = B \xor M(\mathrm{none}, \mathrm{some}\,q)$ for every $q$ with $\mathrm{known}(q)$.
+
+Define a \emph{pool} $S$ to be a predicate on triples $(p, a, c) \in (\mathrm{Option}\,Q \to \B) \times \B \times \{0,1,2\}$ recording a surviving target mask $p$, its induced answer $a$, and the possibly lying panel $c$. The initial pool is
+\[
+S_0(p, a, c) :\iff \mathrm{Allowed}_k(p) \land \bigl(p(\mathrm{none}) \xor B = a\bigr).
+\]
+Testing cell $i = (q, j)$ with comparison outcome $b \in \B$ updates $S$ to
+\[
+\mathrm{update}(S, i, b)(p, a, c) :\iff S(p, a, c) \land \bigl(j \neq c \implies b = p(\mathrm{none}) \xor p(\mathrm{some}\,q)\bigr).
+\]
+Define the inductive winning predicate $\Win(m, S)$ by:
+\begin{itemize}
+\item $\Win(m, S)$ holds if there exists $a \in \B$ such that every $(p, z, c) \in S$ has $z = a$ (including $S = \varnothing$);
+\item $\Win(m+1, S)$ holds if there exists a cell $i \in Q \times \{0,1,2\}$ such that both $\Win(m, \mathrm{update}(S, i, 0))$ and $\Win(m, \mathrm{update}(S, i, 1))$ hold.
+\end{itemize}
+
+\begin{theorem}[Exact adaptive acquisition]
+\label{thm:acquisition}
+In any study $(M, \mathrm{refs}, L, \mathrm{known})$ at capacity $k \in \N$ (declarations \code{Study.projection}, \code{Study.eliminate}, \code{Study.slack}, and \code{Study.adaptive}):
+\begin{enumerate}
+\item \textbf{State projection:} A target mask $p$ arises as $a \mapsto Z(\mathrm{none}) \xor Y(\mathrm{none}, a)$ for some $(Y, Z)$ satisfying \code{Physical k Y Z} if and only if $\mathrm{Allowed}_k(p)$ holds.
+\item \textbf{Bias elimination:} For every raw tape $t$ and bit $a \in \B$, \code{Possible k t a} holds if and only if there exist $p, c$ with $S_0(p, a, c)$ such that $\mathrm{parity}_t(i) := t(i,0) \xor t(i,1) = p(\mathrm{none}) \xor p(\mathrm{some}\,q)$ for every cell $i = (q,j)$ with $j \neq c$.
+\item \textbf{One-state slack breaks every budget:} If $d < k$, there exists a single uncorrupted zero-bias raw tape $t$ such that both \code{Possible k t 0} and \code{Possible k t 1} hold—even when $\mathrm{known}(q)$ holds for every $q \in Q$.
+\item \textbf{Exact raw depth:} For every budget $h \in \N$,
+\[
+\bigl(\exists u \in \mathrm{Plan}(\mathrm{Raw}\,Q),\ \mathrm{Correct}_k(u) \land u.\mathrm{depth} \le h\bigr)
+\iff \Win\bigl(\lfloor h/2 \rfloor, S_0\bigr).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1) (\code{Study.projection}), every distinct reference mask in $P$ must appear among the at most $k$ profiles of \code{Table.Fits}, so $p \notin P$ forces $d + 1 \le k$; conversely, assigning each reference $r \in \mathrm{refs}$ its mask $p_r$, assigning the target and any unlisted settings $p$, and setting $Z(\mathrm{none}) := p(\mathrm{none}) \xor B$ and $Y := Z \xor m$ meets every certified entry and the capacity bound. For (2) (\code{Study.eliminate}), XORing the two endpoints of any honest cell cancels $\mathrm{bias}(i)$ and $Z(\mathrm{none})$; conversely, setting $\mathrm{bias}(i) := t(i,0) \xor Y(\mathrm{none}, \mathrm{none})$ matches endpoint~$0$ identically and forces endpoint~$1$ via the contrast. For (3) (\code{Study.slack}), take the full predictor forecast $f(q) = M(\mathrm{none}, q)$ with zero biases; both masks $q \mapsto a \xor f(q)$ ($a \in \B$) satisfy every known-action constraint and cost at most $d + 1 \le k$ profiles.
+
+For (4) (\code{Study.adaptive}), if $\Win(\lfloor h/2 \rfloor, S_0)$ holds, induction produces a comparison tree $v$ of depth at most $\lfloor h/2 \rfloor$ (\code{implement}), and expanding each comparison into two raw endpoint queries (\code{Plan.expand}) yields a correct raw tree of depth at most $2 \lfloor h/2 \rfloor \le h$. Conversely, given a correct raw tree $u$ of depth at most $h$, compress $u$ into a comparison tree $v = \mathrm{compress}(u)$ via Lemma~\ref{lem:compress} below (\code{Plan.compress_spec}): for every comparison tape $\tau$, there exists a consistent raw tape $t$ with $\mathrm{parity}_t = \tau$, $u.\mathrm{run}(t) = v.\mathrm{run}(\tau)$, and $2\,|v.\mathrm{trace}(\tau)| \le |u.\mathrm{trace}(t)| \le h$, hence $|v.\mathrm{trace}(\tau)| \le \lfloor h/2 \rfloor$. To pass from $v$ to $\Win(\lfloor h/2 \rfloor, S_0)$ despite possible repeated queries in $v$, run induction on $v$ carrying a partial cache $f : \mathrm{Cell}\,Q \to \mathrm{Option}\,\B$ of already-answered cells (\code{extract}). At a cached cell $i$ with $f(i) = \mathrm{some}\,b$, follow branch $b$ without spending budget. At an uncached cell $i$, branch on both $b \in \B$ and update the cache with $i \mapsto \mathrm{some}\,b$: any tape $\tau$ honest for a triple $(p, a, c) \in \mathrm{update}(S, i, b)$ can be overwritten at the single cell $i$ to value $b$ without violating honesty (either $j = c$, so panel $c$ is free, or $j \neq c$, in which case $b = p(\mathrm{none}) \xor p(\mathrm{some}\,q)$ already holds). Thus $\Win$ stores neither cell biases nor the lying panel's exponentially large response table, yet captures the exact raw depth even for odd $h$, repeats, and impossible branches.
+\end{proof}
+
+\begin{lemma}[Raw-to-comparison compression: \code{Plan.compress_spec}]
+\label{lem:compress}
+For any type $I$ with decidable equality, any raw tree $u \in \mathrm{Plan}(I \times \B)$, and any comparison tape $\tau : I \to \B$, there exists a compressed comparison tree $v = \mathrm{compress}(u) \in \mathrm{Plan}(I)$ (independent of $\tau$) and a raw tape $t : I \times \B \to \B$ such that $\mathrm{parity}_t = \tau$, $u.\mathrm{run}(t) = v.\mathrm{run}(\tau)$, and $2\,|v.\mathrm{trace}(\tau)| \le |u.\mathrm{trace}(t)|$.
+\end{lemma}
+
+\begin{proof}
+Maintain per-cell state in $\{\mathrm{fresh}, \mathrm{pending}(a), \mathrm{fixed}(f)\}$. On the first raw query $(i, a)$ to a fresh cell $i$, answer $0$ without querying $\tau$ and mark $i$ as $\mathrm{pending}(a)$. On the next raw query $(i, b)$ to a pending cell—even if $b = a$ repeats the same endpoint—query $\tau(i) = z$, commit the two-endpoint map $f(x) := (x \xor a) \land z$ (which preserves $f(a) = 0$ and satisfies $f(0) \xor f(1) = z$), mark $i$ as $\mathrm{fixed}(f)$, and continue with $f(b)$. Subsequent queries to a fixed cell replay $f(b)$ without querying $\tau$. A potential function counting pending cells proves $2\,|v.\mathrm{trace}(\tau)| \le |u.\mathrm{trace}(t)| + |\mathrm{pending}|$ by induction on $u$; starting with no pending cells yields the factor of~$2$.
+\end{proof}
+
+Lemma~\ref{lem:compress} is a pathwise, repeat-safe form of Montanaro's disjoint two-bit XOR composition principle~\cite{montanaro2013}. When $Q$ is finite and $k = d$, the initial pool $S_0$ has at most $3d$ triples, making $\Win$ a finite recursion over subsets of size at most $3d$.
+
+\section{Arbitrary Physical Observables and the Surgery Obstruction}
+\label{sec:observable}
+
+Before specializing to graphs or candidate views, we isolate the general condition governing persistent unknown channel calibrations and overlapping fault footprints on an arbitrary fiber $W$ of worlds agreeing on all public data.
+
+Fix a set of worlds $W$, a target truth function $\mathrm{truth} : W \to \B$, a finite list of probe IDs $\mathrm{ids} \subseteq I$, a channel map $\mathrm{channel} : I \to C$, an ideal observable $O : W \times I \to \B$, and a fault policy consisting of a finite list of allowable incidents $\mathcal{J}$ with arbitrary damage footprints $\mathrm{hits} : J \times I \to \B$ (\code{Experiment}, \code{Policy}). For an incident list $s \subseteq \mathcal{J}$, write $\mathrm{damage}(s, i) = 1$ if some $j \in s$ hits $i$, and call $i$ \emph{live} under $s$ ($\Live_s(i)$) if $i \in \mathrm{ids}$ and $\mathrm{damage}(s, i) = 0$. A raw tape $t : I \to \B$ \emph{fits} world $w$ at budget $r$ (\code{Experiment.Fits r w t}) if there exist a free persistent channel bias $B : C \to \B$ and an incident list $s \subseteq \mathcal{J}$ of length at most $r$ such that
+\[
+\forall i \in \mathrm{ids},\quad \mathrm{damage}(s, i) = 0 \implies t(i) = O(w, i) \xor B(\mathrm{channel}(i)).
+\]
+The experiment \emph{identifies} at budget $r$ (\code{Experiment.Identifies r}) if there exists a single reporter $\rho : (I \to \B) \to \B$ such that $\rho(t) = \mathrm{truth}(w)$ whenever \code{Fits r w t}.
+
+\begin{theorem}[Observable quotient and public-surgery obstruction]
+\label{thm:observable}
+\leavevmode
+\begin{enumerate}
+\item \textbf{Observable quotient (\code{Experiment.gauge}, \code{collision}, \code{quotient}):} An experiment identifies at budget $r$ if and only if for every pair of worlds $w, u \in W$ with $\mathrm{truth}(w) \neq \mathrm{truth}(u)$ and every incident list $s \subseteq \mathcal{J}$ of length $|s| \le 2r$, there exist two surviving probes $i, j$ sharing a channel ($\Live_s(i)$, $\Live_s(j)$, $\mathrm{channel}(i) = \mathrm{channel}(j)$) with opposing ideal contrasts:
+\[
+O(w, i) \xor O(w, j) \neq O(u, i) \xor O(u, j).
+\]
+\item \textbf{Single-use futility and recoding equivalence} (\code{single_use}, \code{recode_iff}, \code{mask_equivalence}, \code{World.no_arrow}): If $\mathrm{channel}$ is injective on $\mathrm{ids}$, then every raw tape fits every world even at $r = 0$. Conversely, XORing both $O(w,i)$ and $t(i)$ by any public bit $y(i)$ preserves \code{Fits r w t} identically; in particular, when $Y = Z \xor M$ is public, a mask reader that ignores fact interventions at fixed mask is equivalent to a truth reader via a public involution with the same bias and incident witnesses.
+\item \textbf{Necessity beyond public interventions (\code{Design.public_impossible}):} Suppose two pre-experiment candidate worlds $w, u$ share the predictor, are pointwise accurate on its camera, have clean training masks, and satisfy $w.\mathrm{fact}(x) \neq u.\mathrm{fact}(x)$. Then for any query space $Q$ (possibly infinite) and any oracle factoring through the tuple $(\text{circuit syntax}, \text{full simultaneous-surgery table}, \text{training labels}, \text{ordinary camera})$, no reporter mapping the entire oracle response function to $\B$ agrees with $\mathrm{fact}(x)$ on all candidates.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), fix $w, u$ and an incident list $s$. All surviving same-channel contrasts agree if and only if $i \mapsto O(w,i) \xor O(u,i)$ is constant on each surviving channel (\code{gauge}), i.e., equals $b(\mathrm{channel}(i))$ for some $b : C \to \B$. By \code{Policy.splice}, two worlds share a raw tape at budget $r$ if and only if there is a cover $s \subseteq \mathcal{J}$ of length $|s| \le 2r$ outside which their calibrated signals agree: in one direction take the union $s = a \mathbin{+\!+} b$ of their two length-$r$ fault lists; in the other split $s$ into $a = s.\mathrm{take}\,r$ and $b = s.\mathrm{drop}\,r$ and splice the two tapes according to $\mathrm{damage}(a, i)$, choosing zero bias on $w$ and $b$ on $u$ (\code{collision}). When no opposite-truth pair collides, the classical reporter $\rho(t) := [\exists w,\ \mathrm{Fits}_r(w,t) \land \mathrm{truth}(w) = 1]$ succeeds everywhere (\code{quotient}).
+
+Part (2) sets $B(\mathrm{channel}(i)) := O(w,i) \xor t(i)$ when channels are distinct, and uses XOR cancellation for recoding. For Part (3), accuracy and clean training force $w.\mathrm{camera} = u.\mathrm{camera}$ and identical training labels, so the entire public tuple—and hence the entire oracle function—is identical in $w$ and $u$, whereas their facts at $x$ differ.
+\end{proof}
+
+Theorem~\ref{thm:observable}(1) applies Gabidulin's combinatorial covering distance~\cite{gabidulin1973,firer2019} and the union-and-split mechanism of Fawzi, Tabuada, and Diggavi~\cite{fawzi2014} across opposite answer classes after quotienting by free persistent channel biases. Part~(3) implies informally that no terminating adaptive algorithm restricted to public syntax, simultaneous wire surgeries, training labels, and baseline camera observations can resolve pre-experiment ambiguity; Theorem~\ref{thm:complete} and Theorem~\ref{thm:acquisition} escape this obstruction by introducing physical action interventions and the state-capacity constraint~\eqref{eq:structural}.
+
+\section{Three Panels, Behavioral Dependence, and an Adaptive Depth Threshold}
+\label{sec:reduction}
+
+We now show that deciding the adaptive raw budget of Theorem~\ref{thm:acquisition} at saturation already encodes $3$-colorability—even though the noiseless optimum on the same instances does not depend on the input graph's edges.
+
+Given a graph relation $G$ on $\{0, \dots, n-1\}$, construct the gadget graph $H(G)$ on $6n$ vertices $\mathrm{Node}(n) = \B \times \{0,\dots,n-1\} \times \{0,1,2\}$ (\code{Chromatic.gadget}): take two disjoint copies indexed by $b \in \B$, attach to each original vertex $(b, v, 0)$ two private neighbors $(b, v, 1), (b, v, 2)$ forming a triangle, and place original edges between $(b, u, 0)$ and $(b, v, 0)$ whenever $G(u,v)$ holds.
+
+Place $H(G)$ inside Theorem~\ref{thm:acquisition}'s physical model (\code{ELK/Reduction.lean}, \code{Network.study}):
+\begin{itemize}
+\item The $6n$ actions are the vertices $Q = \mathrm{Node}(n)$; none of the active target actions are certified ($\mathrm{known} \equiv \mathrm{False}$).
+\item References consist of one negative null reference $\mathrm{none}$ (label $0$) and one positive reference $\mathrm{some}\,(x,y)$ (label $1$) for every ordered edge $(x,y)$ of $H(G)$.
+\item Capacity is set to saturation: $k = d = |P|$, the number of distinct reference masks.
+\item Fix an arbitrary public offset vector $g : Q \to \B$. The eight-wire predictor \code{Network.model g} outputs $0$ at the baseline on all references and at all target queries; at reference $r$ and active action $q$, two address-equality inputs feed a De Morgan OR followed by XOR with $g(q)$:
+\[
+M(\mathrm{some}\,r, \mathrm{some}\,q) = \Hit(r, q) \xor g(q),
+\]
+where $\Hit(\mathrm{none}, q) = 0$ and $\Hit(\mathrm{some}\,(x,y), q) = [q = x \lor q = y]$.
+\end{itemize}
+
+\begin{theorem}[Grounded three-panel reduction and behavioral dependence]
+\label{thm:reduction}
+For every $n \in \N$, every edge relation $G$ on $\{0, \dots, n-1\}$, and every offset vector $g : \mathrm{Node}(n) \to \B$ (\code{Network.reduction}, \code{Chromatic.reduction}, \code{capacity}, \code{unique}, \code{predictor_needed}, \code{transfer}):
+\begin{enumerate}
+\item \textbf{Exact depth threshold:} $G$ is properly $3$-colorable if and only if there exists a raw adaptive decision tree $u$ correct for \code{Network.study (edges G) g} at saturation capacity $k = |P|$ with syntactic depth $u.\mathrm{depth} \le 12n + 4$.
+\item \textbf{Offset invariance of capacity and depth:} Varying $g$ leaves the bank size $|P|$ and the optimal raw adaptive depth invariant (\code{capacity}, \code{transfer}).
+\item \textbf{Indispensability of certified reference behavior:} For any edge $e$ in the reference list, comparing $g_0 \equiv 0$ against $g_e := \Hit(\mathrm{some}\,e)$ keeps the reference list, labels, all target predictions, and capacity $|P|$ identical, yet the all-zero raw tape forces answer $0$ under $g_0$ and forces answer $1$ under $g_e$ (\code{predictor_needed}, \code{unique}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We divide the proof into the physical reduction (\code{ELK/Reduction.lean}) and the outer three-panel covering threshold (\code{ELK/Coloring.lean}).
+
+\emph{Step 1: From saturated physical study to sparse edge contrasts.}
+At saturation $k = |P|$, Theorem~\ref{thm:acquisition}(1)--(2) force the target mask to come from the reference bank $P$. For reference $r$, the baseline mask bit is $p_r(\mathrm{none}) = L(r) \xor 0 = r.\mathrm{isSome}$ and the within-cell contrast is $p_r(\mathrm{none}) \xor p_r(\mathrm{some}\,q) = \Hit(r,q) \xor g(q)$ (\code{Network.records}). At $g \equiv 0$, this yields exactly the sparse problem \code{Chromatic.Fits}: an all-zero null world versus positive edge worlds whose ideal contrast equals $1$ on $\{x,y\}$ and $0$ elsewhere, viewed through three panels with one possibly lying (\code{Network.equivalence}). Between any two offsets $g$ and $f$, flipping the branch test at every active raw endpoint $((q,j), 1)$ by $f(q) \xor g(q)$ translates every correct tree of depth $\le m$ bijectively while preserving depth (\code{Network.transfer}) and bank cardinality (\code{Network.capacity}). For any two compatible answers on the same raw tape, the pigeonhole principle over three panels gives a common honest panel $j$, forcing $\Hit(r, \cdot) = \Hit(s, \cdot)$ and hence equal null/non-null labels (\code{Network.unique}); on the all-zero tape, $g_0$ matches $r = \mathrm{none}$ (answer $0$) while $g_e$ matches $r = \mathrm{some}\,e$ (answer $1$) (\code{Network.predictor_needed}).
+
+\emph{Step 2: Outer three-panel depth bounds.}
+Work at $g \equiv 0$ on any edge relation $E$ over $Q$. Call a list of cells $L \subseteq Q \times \{0,1,2\}$ a \emph{two-panel cover} (\code{Chromatic.Cover}) if for every edge $(x,y) \in E$ and every panel $c \in \{0,1,2\}$, some cell $(q, j) \in L$ has $j \neq c$ and $q \in \{x,y\}$. Let $C$ be the minimum length of a cover.
+\begin{itemize}
+\item \emph{Lower bound (\code{Chromatic.necessary}):} If a raw tree $p$ solves $E$ with $p.\mathrm{depth} < 2(k+2)$, then a cover of length at most $k$ exists (so $p.\mathrm{depth} \ge 2(C+1)$ whenever $E \neq \varnothing$). Compress $p$ to $a = \mathrm{compress}(p)$ via Lemma~\ref{lem:compress}; then $|a.\mathrm{trace}(\tau)| \le k+1$ for every comparison tape $\tau$. Take the first $k$ cells $L = (a.\mathrm{trace}(\mathbf{0})).\mathrm{take}\,k$ queried on the all-zero tape $\mathbf{0}$. Suppose $L$ fails to cover some edge $(x,y)$ outside panel $c$. Then the positive tape $u$ for edge $(x,y)$ with panel $c$ lying to $0$ agrees with $\mathbf{0}$ throughout $L$. By the delay lemma (Lemma~\ref{lem:delay} below, with $e = 1$), following $u$ for one further comparison produces a tape $s$ differing from $\mathbf{0}$ in at most one cell $j^*$—hence still consistent with the null world with panel $j^*.2$ dishonest—yet agreeing with $u$ on the first $k+1$ queries. Correctness requires $a.\mathrm{run}(s) = 0 \neq 1 = a.\mathrm{run}(u)$, forcing $|a.\mathrm{trace}(s)| > k+1$, contradiction.
+\item \emph{Upper bound (\code{Chromatic.sufficient}):} Given a cover $L$ of length $C$, query all cells in $L$. If all responses are $0$, answer $0$ (every positive world has at least one honest positive in $L$). If positives appear in two distinct panels, answer $1$ (the null world has at most one lying panel). If all positives lie in a single panel $c$, pick the first positive cell $(q, c) \in L$ and query $(q, c+1)$ and $(q, c+2)$ (mod~$3$), returning their disjunction. Under the null world, panel $c$ must be the lying panel, so both confirmations return $0$. Under an edge world, if panel $c$ were dishonest then coverage of the active edge outside $c$ would have produced a positive in another panel; hence panel $c$ is honest, the true bit at $q$ is $1$, and at least one of the two confirming panels is honest and returns $1$. Expanding each comparison into two raw endpoints gives depth at most $2(C+2)$.
+\end{itemize}
+
+\emph{Step 3: Triangle-duplication gadget (\code{Chromatic.reduction}).}
+Consider any cover $L$ of $H(G)$. Within each private triangle $\{(b,v,0), (b,v,1), (b,v,2)\}$, if any vertex is absent from $L$, each of the other two must appear in at least two panels to cover its edge to the missing vertex, costing at least $4$ cells. Hence every triangle costs at least $3$ cells, and at cost $3$ each vertex appears in exactly one cell (\code{triangles}). For a proper $3$-coloring $c : \{0,\dots,n-1\} \to \F_3$, assigning $(b,v,a)$ to panel $c(v) + a \pmod 3$ gives a cover of $H(G)$ of length $6n$ (\code{build_cover}), yielding raw depth at most $2(6n+2) = 12n+4$. Conversely, raw depth at most $12n+4 < 2((6n+1)+2)$ forces a cover $L$ of length at most $6n+1$. Since $H(G)$ consists of two disjoint copies, one copy $b \in \B$ receives at most $3n$ cells, forcing every triangle in copy $b$ to have cost exactly $3$, so every original vertex $(b,v,0)$ has a unique panel $c(v) \in \{0,1,2\}$. Covering each edge $((b,u,0),(b,v,0))$ outside panel $c(u)$ forces $c(u) \neq c(v)$ (\code{extract}). The duplication absorbs the one-comparison gap between $2(C+1)$ and $2(C+2)$.
+\end{proof}
+
+\begin{remark}[Polynomial encoding, noiseless optimum, and behavioral scope]
+For a simple input graph $G$ with $m$ edges, $H(G)$ has $6n$ vertices, $2m + 6n$ distinct undirected edges, $1 + 2m + 6n$ distinct masks in $P$, $18n$ cells, and $36n$ raw IDs. A sparse adjacency list, reference addresses, offsets $g$, and the fixed eight-wire gate rule give a polynomial-size encoding, establishing NP-hardness of deciding the raw adaptive budget in sparse representation (informal commentary outside Lean). By contrast, with zero faults ($r = 0$), every triangle requires $2$ tested vertices on the null path and selecting $(b,v,0)$ and $(b,v,1)$ covers all edges regardless of $G$, giving exact noiseless comparison optimum $4n$ and raw optimum $8n$. Notice also that in Theorem~\ref{thm:reduction}(3), $g$ can be read off from the null reference row; thus certified reference \emph{behavior} (equivalently, a public response table) is indispensable across studies, whereas white-box circuit syntax is not required.
+\end{remark}
+
+\section{Sharp Damage-Indexed Prices and Fixed-vs.-Adaptive Separation}
+\label{sec:prices}
+
+We now move from syntactic worst-case depth on three panels to \emph{realized path length} $|u.\mathrm{trace}(t)|$ across $2r+1$ panels with at most $r$ persistently dishonest panels, parameterized by the actual number of faulty panels $e \in \{0, \dots, r\}$ present on a given run.
+
+Fix worlds $W$, ideal binary comparisons $\mathrm{obs} : W \times Q \to \B$, and target truth $\mathrm{truth} : W \to \B$. A comparison tape $\tau : Q \times \N \to \B$ satisfies \code{Panels.Shared v r e τ} if at least $(2r+1) - e$ panels $g \subseteq \{0, \dots, 2r\}$ are completely honest on every test ($\tau(q, j) = v(q)$ for all $j \in g, q \in Q$); panel indices beyond $2r$ are unrestricted. By contrast, \code{Panels.Sparse v e τ} permits at most $e$ individually corrupted cells $(q,j)$ anywhere. Every sparse tape is shared-panel admissible at the same budget (\code{Panels.sparse_shared}).
+
+\begin{definition}[Multicover hardness: \code{Panels.Hard}]
+A pristine world $w \in W$ is \emph{$b$-hard at budget $r$} if for every list $L$ of fewer than $b$ cells in $Q \times \N$, there exists an opposite-answer world $u \in W$ ($\mathrm{truth}(w) \neq \mathrm{truth}(u)$) such that at most $r$ entries $(q, j) \in L$ (counted with multiplicity) satisfy $\mathrm{obs}(w, q) \neq \mathrm{obs}(u, q)$.
+\end{definition}
+
+\begin{lemma}[Prefix agreement and delayed adversary: \code{Plan.prefix_eq}, \code{Plan.delay}]
+\label{lem:delay}
+Let $p \in \mathrm{Plan}(I)$ be a decision tree and $t, u : I \to \B$ agree on the first $n$ queries of $p.\mathrm{trace}(t)$. Suppose that every tape $v$ agreeing with $t$ outside at most $e$ coordinates satisfies $p.\mathrm{run}(v) \neq p.\mathrm{run}(u)$. Then there exists a tape $v$ differing from $t$ on at most $e$ coordinates such that $|p.\mathrm{trace}(v)| > n + e$.
+\end{lemma}
+
+\begin{proof}
+Take $S := ((p.\mathrm{trace}(u)).\mathrm{drop}\,n).\mathrm{take}\,e$ (of length at most $e$) and set $v(i) := u(i)$ for $i \in S$ and $v(i) := t(i)$ otherwise. Then $v$ agrees with $u$ on every query in $(p.\mathrm{trace}(u)).\mathrm{take}(n+e)$ (the first $n$ queries match $t$, hence $u$, unless overwritten by $S$ where $v = u$; the next $e$ queries lie in $S$). If $|p.\mathrm{trace}(v)| \le n + e$, prefix agreement (\code{prefix_eq}) would force $p.\mathrm{run}(v) = p.\mathrm{run}(u)$, contradicting the assumption.
+\end{proof}
+
+\begin{theorem}[Damage-indexed query frontier and fixed-vs.-adaptive gap]
+\label{thm:prices}
+\leavevmode
+\begin{enumerate}
+\item \textbf{Unified frontier (\code{Panels.frontier}, \code{Panels.simulate}):} Suppose an ideal comparison tree $T \in \mathrm{Plan}(Q)$ computes $\mathrm{truth}(u)$ in at most $m > 0$ comparisons on every world $u \in W$, and some world $w \in W$ is $m(r+1)$-hard at budget $r$. Then:
+  \begin{itemize}
+  \item \emph{Upper bound:} There exists a single raw tree $a \in \mathrm{Plan}((Q \times \N) \times \B)$ such that for every $0 \le e \le r$, every world $u$, and every raw tape $t$ with \code{Shared (obs u) r e (parity t)},
+  \[
+  a.\mathrm{run}(t) = \mathrm{truth}(u) \qquad \text{and} \qquad |a.\mathrm{trace}(t)| \le 2\bigl(m(r+1) + e\bigr).
+  \]
+  \item \emph{Matching lower bound:} For every raw tree $p$ that is correct merely on all $r$-sparse raw tapes, and every $0 \le e \le r$, there exists a raw tape $t$ with \code{Sparse (obs w) e (parity t)} such that
+  \[
+  |p.\mathrm{trace}(t)| \ge 2\bigl(m(r+1) + e\bigr).
+  \]
+  \end{itemize}
+\item \textbf{Exact gap for at-most-one defect (\code{One.adaptive}, \code{One.fixed}):} Let $W = \{\mathrm{none}\} \cup \{\mathrm{some}\,q : q \in \{0,\dots,n-1\}\}$ ($n \ge 1$) with $\mathrm{obs}(w, q) = [w = \mathrm{some}\,q]$ and $\mathrm{truth}(w) = [w \neq \mathrm{none}]$. For every $0 \le e \le r$:
+  \begin{itemize}
+  \item The optimal worst-case raw query count of an adaptive tree valid up to $r$ dishonest panels, measured on tapes with at most $e$ dishonest panels, is exactly $2\bigl(n(r+1) + e\bigr)$.
+  \item Any non-adaptive rule depending on a fixed list $L$ of raw endpoints requires and achieves length $|L| = 2n(2r+1)$.
+  \end{itemize}
+  At $e = r$, adaptivity saves exactly $2r(n-1)$ raw queries (positive whenever $n > 1, r > 0$; e.g., $64$ versus $100$ at $n = 10, r = 2$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For the upper bound of (1), simulate $T$ starting with the live panel pool $J_0 = [0, \dots, 2r]$. At each ideal comparison $q$, poll live panels sequentially until $r+1$ panels agree on a bit $z$ (\code{Panels.poll}). Because at least $r+1$ panels are globally honest, $z = \mathrm{obs}(u, q)$ is exact. Permanently expel the dissenting panels (at most $r$ per round, all of which are genuinely dishonest) and retain both the $r+1$ agreeing panels and all unpolled panels for subsequent rounds. Every honest panel survives throughout, and every expelled dishonest panel is charged once across the entire run, yielding the stronger pathwise comparison bound $|a'.\mathrm{trace}(\tau)| \le |T.\mathrm{trace}(\mathrm{obs}\,u)|(r+1) + e \le m(r+1) + e$ (\code{poll_spec}, \code{simulate}). Expanding each comparison into two raw endpoints (\code{Plan.expand_spec}) gives $2(m(r+1)+e)$.
+
+For the lower bound of (1), compress $p$ via Lemma~\ref{lem:compress} to $a = \mathrm{compress}(p)$. Let $n_0 := m(r+1) - 1$, let $t_0 := \mathrm{clean}(\mathrm{obs}\,w)$, and let $L := (a.\mathrm{trace}(t_0)).\mathrm{take}\,n_0$. By $m(r+1)$-hardness of $w$, there is an opposite world $u$ differing from $w$ on at most $r$ entries of $L$. Define the hybrid comparison tape $v(i) := t_0(i)$ for $i \in L$ and $v(i) := \mathrm{obs}(u, i.1)$ otherwise; then $v$ is $r$-sparse for $u$ and matches $t_0$ on $L$. Applying Lemma~\ref{lem:delay} at budget $e \le r$ produces an $e$-sparse tape $y$ for $w$ with $|a.\mathrm{trace}(y)| \ge n_0 + e + 1 = m(r+1) + e$. Lifting $y$ back via Lemma~\ref{lem:compress} yields a raw tape $t$ with $\mathrm{parity}_t = y$ and $|p.\mathrm{trace}(t)| \ge 2(m(r+1)+e)$.
+
+For (2), ideal sequential scanning solves at-most-one defect in $m = n$ queries, and by pigeonhole any list of fewer than $n(r+1)$ cells visits some site $q$ at most $r$ times, proving $n(r+1)$-hardness at $w = \mathrm{none}$ (\code{One.hard}) and yielding the adaptive optimum $2(n(r+1)+e)$ (\code{One.adaptive}). For any fixed list $L$ of raw endpoints (\code{One.fixed}), every site $q$ and endpoint polarity $a \in \B$ must appear at least $2r+1$ times in $L$ (\code{One.quota}): otherwise, let $S$ be those at most $2r$ occurrences, set the first $r$ of them to $1$ and all other entries of $L$ to $0$, and splice the null world (with $S.\mathrm{take}\,r$ corrupted) against $\mathrm{some}\,q$ (with $S.\mathrm{drop}\,r$ corrupted outside $L$, matching endpoint $a$ off $L$). Summing over $n$ sites and $2$ polarities gives $|L| \ge 2n(2r+1)$, attained by the full rectangle \code{One.every n r}.
+\end{proof}
+
+\section{Executable Finite Specialization, Full-View Collapse, and Boundary Examples}
+\label{sec:finite}
+
+Sections~\ref{sec:complete}--\ref{sec:reduction} imposed a physical state-capacity cap across actions. We now examine a distinct structural prior (\code{ELK/Graph.lean}, \code{Design.lean}): a public Boolean circuit $M$ with full activation vector $h(x)$, a finite list of candidate activation views $v_k$ ($k \in K$), a clean training list $T$, a finite trial list $i \mapsto (s_i, c_i)$, and a list of permissible fault patterns $\mathcal{F} \subseteq (I \to \B)$. Admissible worlds $(Z, M_{\mathrm{mask}}, B)$ satisfy
+\[
+Z(x) = f(v_k(h(x))) \quad \text{for one listed } k \text{ and arbitrary } f, \qquad
+Y(x) = Z(x) \xor M_{\mathrm{mask}}(x) \text{ with } M_{\mathrm{mask}}|_T = 0,
+\]
+and raw trials obey $T(i) = Z(s_i) \xor B(c_i)$ outside one allowed fault pattern $b \in \mathcal{F}$. Because any truth function agreeing on $T$ is realized by setting $M_{\mathrm{mask}} := Z \xor Y$, pointwise camera accuracy (\code{Design.bayes}) imposes no further off-training constraint.
+
+\subsection{Paired-Fork Elimination and Full-View Collapse}
+
+For each pair of candidate sites $(k, l)$, each pair of allowed fault patterns $(b, e) \in \mathcal{F}^2$, and a target $x$, write $h_k := v_k \circ h$ and form the $\F_2$-linear system $\mathrm{fork}(k, l, b, e, x)$ (\code{ELK/Obstruction.lean}) over two independent decoder banks $L[\cdot], R[\cdot]$ and channel bias-difference variables $D[\cdot]$:
+\begin{align*}
+L[h_k(y)] \xor Y(y) = 0, \qquad R[h_l(y)] \xor Y(y) = 0 &\qquad (y \in T), \\
+L[h_k(s_i)] \xor R[h_l(s_i)] \xor D[c_i] = 0 &\qquad (i \in \mathrm{probes},\ b(i) = e(i) = 0), \\
+L[h_k(x)] \xor R[h_l(x)] \xor 1 = 0. &
+\end{align*}
+
+\begin{proposition}[Executable certification, selective reporting, and minimax loss]
+\label{prop:forks}
+In \code{ELK/Transport.lean}, \code{Obstruction.lean}, \code{Extraction.lean}, and \code{Robust.lean}:
+\begin{enumerate}
+\item Verified $\F_2$ elimination (\code{certify}, \code{certify_spec}, \code{check_iff}) returns either a satisfying assignment or a checkable XOR derivation tree combining input rows into even variable coefficients and an odd constant ($0 = 1$).
+\item Solutions of $\mathrm{fork}(k,l,b,e,x)$ correspond bijectively to twin worlds $(w, u)$ sharing a single raw transcript with $w.\mathrm{fact}(x) \neq u.\mathrm{fact}(x)$ (\code{twin_coloring}, \code{coloring_twin}). Consequently, the executable pre-experiment test \code{d.test x} succeeds if and only if an arbitrary reporter exists (\code{elicitation_iff}, \code{test_iff}, \code{sharp}), and fails if and only if a realizable collision exists (\code{failed_test}).
+\item The executable total reporter \code{d.report} solves every certified target simultaneously (\code{all_targets}); the selective reporter \code{d.selective t x} returns $\mathrm{some}\,z$ if and only if transcript $t$ is realizable and forces $z$ (\code{selective_iff}); \code{d.feasible && d.test x} characterizes nonvacuous acceptance (\code{acceptance}); and on $N \ge 1$ equiprobable seeds for a realizable design, the exact minimax error count is $0$ when certified and $\lceil N/2 \rceil$ otherwise (\code{minimax}).
+\end{enumerate}
+\end{proposition}
+
+What happens if we drop the restriction to a small list of candidate views and permit arbitrary decoding of the \emph{full} activation vector $h(x)$? Define the full-view closure \code{d.full} by replacing the view list with the single identity map on full activations. Define $\mathrm{Anchored}_{b,e}(v)$ inductively as the smallest set of activation vectors containing $h(y)$ for every $y \in T$ and closed under surviving two-step walks across a shared channel: if $h(s_i)$ is anchored and probes $i, j$ share channel $c_i = c_j$ with $b(i) = e(i) = b(j) = e(j) = 0$, then $h(s_j)$ is anchored.
+
+\begin{theorem}[Full-view collapse: \code{Design.subsumes}, \code{Design.collapse}, \code{fresh_collision}]
+\label{thm:collapse}
+Every world admissible for $d$ is admissible for \code{d.full} (\code{subsumes}), and for every target $x \in X$:
+\[
+\text{\code{d.full} identifies } x \iff \forall b \in \mathcal{F},\ \forall e \in \mathcal{F},\ \mathrm{Anchored}_{b,e}(h(x)).
+\]
+In particular, if $\mathcal{F}$ is nonempty and $h(x)$ coincides with neither any training activation nor any measured probe activation, then \code{d.full} suffers a collision at $x$ (\code{fresh_collision}).
+\end{theorem}
+
+\begin{proof}
+On any common transcript under patterns $b, e$, two worlds' truth decoders $f, g$ on full activations agree on every training activation $h(y)$ by clean training, and whenever probes $i, j$ share a channel surviving both $b$ and $e$, cancellation of the channel bias yields $f(h(s_i)) \xor f(h(s_j)) = g(h(s_i)) \xor g(h(s_j))$, propagating agreement across every $\mathrm{Anchored}_{b,e}$-step. Conversely, if $h(x)$ is not anchored under $(b, e)$, let $f(v) := v(\mathrm{output})$, define $g(v) := f(v)$ on anchored activations and $g(v) := \neg f(v)$ on unanchored activations, and set $D[c] := 1$ on channels incident to no surviving anchored probe and $D[c] := 0$ otherwise. Every training row and surviving probe incidence holds while $f(h(x)) \neq g(h(x))$; applying \code{coloring_twin} constructs two worlds sharing one raw transcript.
+\end{proof}
+
+\subsection{Two Boundary Examples: \code{Vault} and \code{Bridge}}
+
+\paragraph{Vault (\code{ELK/Vault.lean}, \code{ELK/Queries.lean}).}
+A three-wire circuit computes $Y(x_1, x_2) = x_1 \xor x_2$ on $X = \B^2$, with clean training list $[(0,0), (1,0)]$, hard target $(0,1)$, and two single-wire candidate views (input $x_1$ versus output $x_1 \xor x_2$). In the \code{stolen} world $Z = x_1$ and $M_{\mathrm{mask}} = x_2$; in the \code{intact} world $Z = x_1 \xor x_2$ and $M_{\mathrm{mask}} = 0$. Each of $n$ channels observes the baseline $(0,0)$ and the target $(0,1)$ under one unknown polarity, with fault budget $r$ incidents (one incident per channel). The formalization establishes:
+\begin{itemize}
+\item \emph{Diagonal single-view trap (\code{diagonal_trap}):} With $0$ channels, restricting to either single view individually identifies the target, yet admitting both views together fails (\code{same_white_box}).
+\item \emph{Exact channel phase transition (\code{phase}, \code{deceptive_pair}):} The $n$-channel study identifies $(0,1)$ at budget $r$ if and only if $2r < n$, witnessed sharply by \code{stolen} and \code{intact} whenever $n \le 2r$.
+\item \emph{Adaptive raw query price (\code{Vault.price}):} For $n \ge 2r+1$, exact worst-case raw adaptive depth is $4r + 2$ (realizing Montanaro's factor of $2$ on $(2r+1)$-vote majority via an explicit repeat-safe adaptive adversary).
+\item \emph{Ablations and syntax invariance (\code{ablations}, \code{syntax_gap}):} Deleting either endpoint of the single channel, splitting its polarity group, or removing the negative baseline anchor destroys identification. Swapping the two input wires preserves gate count and truth table (\code{matched}) while erasing any syntax-keyed convention under behavioral invariance (\code{syntax_gap}).
+\end{itemize}
+
+\paragraph{Bridge (\code{ELK/Bridge.lean}, \code{ELK/Collapse.lean}).}
+Six settings $\{\mathrm{off}, \mathrm{on}, \mathrm{target}, \mathrm{west}, \mathrm{mid}, \mathrm{east}\}$ are fed into a four-wire circuit. Four exposures over two channels measure $(\mathrm{west}, \mathrm{mid})$ on channel~$0$ and $(\mathrm{mid}, \mathrm{east})$ on channel~$1$; neither the target nor any training setting is ever measured (\code{held_out}). Two candidate views exchange which of $\mathrm{west}, \mathrm{east}$ shares the negative anchor $\mathrm{off}$ and which shares $\mathrm{target}$.
+\begin{itemize}
+\item \emph{Indirect transport with ambiguous measurements} (\code{exact_transport}, \code{ambiguous_inputs}, and \code{selective_transfer}): The four-bit XOR $(t_{00} \xor t_{01}) \xor (t_{10} \xor t_{11})$ cancels both channel biases and the unknown middle fact, recovering $Z(\mathrm{target})$ universally regardless of which site is active. On the transcript $t(a,b) = a \land b$, the target is forced to $1$ while \emph{every} measured setting ($\mathrm{west}, \mathrm{mid}, \mathrm{east}$) simultaneously takes opposite values in two admissible worlds (and \code{selective} returns $\mathrm{none}$ on all of them). On the all-zero transcript, all four relevant facts are forced to $0$ (\code{zero_record}). Notably, the west wire lies outside the output's ancestry.
+\item \emph{Indispensability and prior ablations} (\code{indispensable}, \code{prior_ablations}, \code{full_collision}): Deleting any single one of the four exposures, deleting the negative anchor $\mathrm{off}$, adding a switching view, or passing to full-activation closure \code{d.full} (by Theorem~\ref{thm:collapse}) destroys identification.
+\end{itemize}
+
+\section{Limitations and External Validity}
+\label{sec:limits}
+
+The central limitation of this work is \emph{external validity of the structural hypotheses}:
+\begin{enumerate}
+\item \textbf{State-capacity cap:} Observed action responses on a finite set of references do not prove an upper bound $k$ on the number of hidden nuisance response profiles of a physical system or learned model. Theorem~\ref{thm:complete}(2) and Theorem~\ref{thm:acquisition}(3) show that even one unmodeled spare state destroys identification.
+\item \textbf{Certified interventions and persistence:} A predictor that accurately forecasts baseline observations is not automatically certified on physical interventions, and physical channels need not preserve calibration across uses or obey a known fault budget $r$.
+\item \textbf{Candidate-view specification:} In Section~\ref{sec:finite}, supplying a finite view list presupposes that the true fact is decodable from one of the listed views; Theorem~\ref{thm:collapse} shows that relaxing this prior to arbitrary decoding of all activations collapses identifiability to direct graph reachability from anchors.
+\item \textbf{Formal vs.\ informal statements:} Lean checks every stated theorem inside the formal models. Polynomial encoding size for sparse graphs, the resulting NP-hardness classification in Section~\ref{sec:reduction}, and the noiseless $8n$ comparison are external mathematical commentary.
+\end{enumerate}
+
+\section{Machine-Checked Verification (Lean 4)}
+\label{sec:lean}
+
+Every theorem and example in Sections~\ref{sec:complete}--\ref{sec:finite} is formalized in standalone Lean~4.33.0 (\texttt{leanprover/\allowbreak lean4:v4.33.0}) with zero external dependencies (\code{lake-manifest.json} has an empty package list; Mathlib is not required). All library modules compile with \code{--trust=0} via \code{moreLeanArgs} in \code{lakefile.toml}. Running \code{./run.sh} builds all 19 modules, runs \code{Audit.lean} under \code{--trust=0} to check every declaration by originating module via \code{Lean.collectAxioms}, and replays all compiled modules through the standalone kernel checker \code{leanchecker} (\code{ELK}).
+
+\begin{table}[h]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{} l r r >{\raggedright\arraybackslash}p{7.8cm} @{}}
+\toprule
+\textbf{Module} & \textbf{Pub.} & \textbf{Priv.} & \textbf{Scope} \\
+\midrule
+\code{ELK/Graph.lean}       &  9 & 0 & Circuits, predictors, worlds, surgical overrides \\
+\code{ELK/Transport.lean}   & 15 & 3 & Verified $\F_2$ elimination and odd-constant certificates \\
+\code{ELK/Grounding.lean}   & 11 & 6 & Complete-response spectrum (Thm~\ref{thm:complete}) \& \code{Family} \\
+\code{ELK/Acquisition.lean} &  5 & 3 & Adaptive missing-row acquisition (Thm~\ref{thm:acquisition}) \\
+\code{ELK/Observable.lean}  &  8 & 1 & Observable quotient, recoding, surgery obstruction (Thm~\ref{thm:observable}) \\
+\code{ELK/Panels.lean}      &  5 & 2 & Endpoint compression (Lem~\ref{lem:compress}) \& quorum expulsion \\
+\code{ELK/Prices.lean}      &  6 & 1 & Delay lemma (Lem~\ref{lem:delay}) \& damage-indexed frontier (Thm~\ref{thm:prices}) \\
+\code{ELK/Gap.lean}         &  5 & 2 & At-most-one defect adaptive vs.\ static separation (Thm~\ref{thm:prices}) \\
+\code{ELK/Coloring.lean}    &  3 & 6 & Three-panel covering bounds \& triangle gadget \\
+\code{ELK/Reduction.lean}   &  8 & 4 & Eight-wire realization \& behavioral dependence (Thm~\ref{thm:reduction}) \\
+\code{ELK/Design.lean}      &  7 & 0 & Candidate-view semantics and realization \\
+\code{ELK/Obstruction.lean} & 10 & 1 & Paired-fork $\F_2$ obstruction and twin construction \\
+\code{ELK/Extraction.lean}  &  9 & 0 & Total and selective executable reporters \\
+\code{ELK/Robust.lean}      &  9 & 0 & Acceptance, minimax lottery, incident budgets \\
+\code{ELK/Collapse.lean}    &  5 & 0 & Full-activation reachability collapse (Thm~\ref{thm:collapse}) \\
+\code{ELK/Vault.lean}       & 17 & 1 & SmartVault-inspired boundary model \& ablations \\
+\code{ELK/Queries.lean}     & 13 & 0 & Exact $4r+2$ adaptive raw query price on \code{Vault} \\
+\code{ELK/Bridge.lean}      &  8 & 1 & Indirect four-exposure transport \& ablations \\
+\code{ELK.lean}             &  0 & 0 & Umbrella import of all library modules \\
+\midrule
+\textbf{Total (19 modules)} & \textbf{153} & \textbf{31} & \textbf{184 explicit source thms; 1,290 decls; 650 thm decls} \\
+\bottomrule
+\end{tabular}
+\caption{Lean~4.33.0 module inventory verified under \code{--trust=0}, \code{Audit.lean}, and \code{leanchecker}.}
+\label{tab:lean}
+\end{table}
+
+The audit confirms 19 modules, 1,290 total declarations, 650 theorem declarations (including 184 explicit source theorems and 466 compiler-generated proofs), zero proof holes (\code{sorry}/\code{admit}), zero \code{native_decide}, zero custom axioms, and transitive axiom union strictly within the three standard Lean axioms \code{propext}, \code{Quot.sound}, and \code{Classical.choice}.
+
+\section*{References}
+{\small
+\begin{thebibliography}{99}
+
+\bibitem{abbe2014}
+E.~Abbe, A.~S.~Bandeira, A.~Bracher, and A.~Singer.
+Decoding binary node labels from censored edge measurements: Phase transition and efficient recovery.
+\emph{arXiv:1404.4749}, 2014.
+
+\bibitem{anastasio2009}
+M.~Anastasio and C.~Cabrelli.
+Sampling in a union of frame generated subspaces.
+\emph{arXiv:0904.0270}, 2009.
+
+\bibitem{bhattacharjee2026}
+D.~Bhattacharjee et al.
+Preprint, \S9.1 (static survival of single-domain loss on two-element cuts and proper coloring).
+\url{https://www.preprints.org/manuscript/202606.1351}, 2026.
+
+\bibitem{burns2022}
+C.~Burns, H.~Ye, D.~Klein, and J.~Steinhardt.
+Discovering latent knowledge in language models without supervision.
+\emph{arXiv:2212.03827}, 2022.
+
+\bibitem{chen2024}
+M.~Chen, C.~Liu, Z.~Liu, Z.~Li, and J.~Sun.
+Identifiability matters: Revealing the hidden recoverable condition in unbiased learning to rank.
+In \emph{ICML}, PMLR 235, 2024.
+
+\bibitem{chen2015}
+Y.~Chen, C.~Suh, and A.~J.~Goldsmith.
+Information recovery from pairwise measurements.
+\emph{arXiv:1504.01369}, 2015.
+
+\bibitem{christiano2021elk}
+P.~Christiano, A.~Cotra, and M.~Xu.
+Eliciting latent knowledge: How to tell if your eyes deceive you.
+Alignment Research Center technical report, December 2021.
+
+\bibitem{christiano2022indep}
+P.~Christiano, E.~Neyman, and M.~Xu.
+Formalizing the presumption of independence.
+\emph{arXiv:2211.06738}, 2022.
+
+\bibitem{costa2016medusa}
+P.~Costa, M.~Pasin, A.~Bessani, and M.~Correia.
+Medusa: An efficient cloud fault-tolerant MapReduce.
+\url{https://www.dpss.inesc-id.pt/~mpc/pubs/medusa-efficient-cloud-fault-tolerant-mapreduce-ieee.pdf}.
+
+\bibitem{depavia2024}
+A.~F.~DePavia, O.~Medrano Mart\'in del Campo, and E.~Tani.
+Optimal algorithms for learning partitions with faulty oracles.
+In \emph{NeurIPS}, 2024.
+
+\bibitem{doshi2010}
+V.~Doshi, D.~Shah, M.~M\'edard, and M.~Effros.
+Functional compression through graph coloring.
+\url{https://www.mit.edu/~medard/itmanet/papers/dcc.pdf}.
+
+\bibitem{farquhar2023challenges}
+S.~Farquhar, V.~Varma, Z.~Kenton, J.~Gasteiger, V.~Mikulik, and R.~Shah.
+Challenges with unsupervised LLM knowledge discovery.
+\emph{arXiv:2312.10029}, 2023.
+
+\bibitem{fawzi2014}
+H.~Fawzi, P.~Tabuada, and S.~Diggavi.
+Secure estimation and control for cyber-physical systems under adversarial attacks.
+\emph{IEEE Trans.\ Autom.\ Control}, 59(6):1454--1467, 2014 (\emph{arXiv:1205.5073}).
+
+\bibitem{finke2026}
+L.~Finke, H.~Bhatnagar, E.~Dodd, F.~R.~Ward, Y.-A.~de Montjoye, and M.~Bethge.
+Towards robust model organisms for eliciting latent knowledge.
+\emph{arXiv:2610.26698}, 2026.
+
+\bibitem{firer2019}
+M.~Firer.
+Alternative metrics.
+\emph{arXiv:1911.12396}, 2019.
+
+\bibitem{friedl2026impossibility}
+K.~Friedl, F.~R.~Ward, P.~Y.~Rapoport, T.~Everitt, and J.~Richens.
+The impossibility of eliciting latent knowledge.
+\emph{arXiv:2606.12268}, June 2026.
+
+\bibitem{gabidulin1973}
+E.~M.~Gabidulin.
+Combinatorial metrics in coding theory.
+In \emph{Proc.\ 2nd Int.\ Symp.\ Information Theory}, pp.~169--176, 1973.
+
+\bibitem{geiger2025causal}
+A.~Geiger, D.~Ibeling, A.~Zur, M.~Chaudhary, S.~Chauhan, J.~Huang, et al.
+Causal abstraction: A theoretical foundation for mechanistic interpretability.
+\emph{JMLR}, 2025 (\emph{arXiv:2301.04709}).
+
+\bibitem{gobel2026}
+A.~G\"obel, M.~Pappik, and L.~Schiller.
+Information-theoretic thresholds for bipartite latent-space graphs under noisy observations.
+In \emph{COLT}, PMLR 336, 2026.
+
+\bibitem{gu2025}
+Y.~Gu, X.~Li, and Y.~Xu.
+Tight bounds for noisy computation of high-influence functions, connectivity, and threshold.
+In \emph{COLT}, PMLR 291, 2025.
+
+\bibitem{gupta2019}
+N.~Gupta and N.~H.~Vaidya.
+Randomized reactive redundancy for Byzantine fault-tolerance in parallelized learning.
+\emph{arXiv:1912.09528}, 2019.
+
+\bibitem{harviainen2025}
+J.~Harviainen, F.~Sommer, and M.~Sorge.
+Improving decision trees through the lens of parameterized local search.
+In \emph{NeurIPS}, 2025.
+
+\bibitem{hyafil1976}
+L.~Hyafil and R.~L.~Rivest.
+Constructing optimal binary decision trees is NP-complete.
+\emph{Information Processing Letters}, 5(1):15--17, 1976.
+
+\bibitem{kenyon1990}
+C.~Kenyon and A.~C.~Yao.
+On evaluating Boolean functions with unreliable tests.
+\emph{Int.\ J.\ Found.\ Comput.\ Sci.}, 1(1):1--10, 1990.
+
+\bibitem{lenz2021}
+A.~Lenz, R.~Bitar, A.~Wachter-Zeh, and E.~Yaakobi.
+Function-correcting codes.
+\emph{arXiv:2102.03094}, 2021.
+
+\bibitem{li2025}
+X.~Li, S.-O.~Kaba, and S.~Ravanbakhsh.
+On the identifiability of causal abstractions.
+\emph{arXiv:2503.10834}, 2025.
+
+\bibitem{li2019}
+Z.~Li, Y.~Mo, and F.~Hao.
+Game theoretical approach to sequential hypothesis test with Byzantine sensors.
+\emph{arXiv:1909.02909}, 2019.
+
+\bibitem{maharjan2022}
+R.~Maharjan and T.~Watson.
+Complexity of fault tolerant query complexity.
+In \emph{FSTTCS}, LIPIcs 250, pp.~26:1--26:16, 2022.
+
+\bibitem{mallen2023}
+A.~Mallen, M.~Brumley, J.~Kharchenko, and N.~Belrose.
+Eliciting latent knowledge from quirky language models.
+\emph{arXiv:2312.01037}, 2023.
+
+\bibitem{meloux2025}
+M.~M\'eloux, F.~Portet, S.~Maniu, and M.~Peyrard.
+Everything, everywhere, all at once: Is mechanistic interpretability identifiable?
+In \emph{ICLR}, 2025.
+
+\bibitem{meng2024}
+R.~Meng and A.~Ramamoorthy.
+Quantum advantage in zero-error function computation with side information.
+\emph{arXiv:2402.01549}, 2024.
+
+\bibitem{montanaro2013}
+A.~Montanaro.
+A composition theorem for decision tree complexity.
+\emph{arXiv:1302.4207}, 2013.
+
+\bibitem{park2026}
+J.-J.~Park, S.-J.~Choi, J.~Jeong, T.~Yoon, and J.-W.~Lee.
+MechELK: A mechanistic interpretability framework for eliciting latent knowledge in large language models.
+\emph{arXiv:2605.28825}, 2026.
+
+\bibitem{pilliat2025}
+E.~Pilliat.
+Recovering labels from crowdsourced data: An optimal and polynomial-time method.
+In \emph{COLT}, PMLR 291, 2025.
+
+\bibitem{rapoport2026obstructions}
+P.~Y.~Rapoport, F.~R.~Ward, and K.~Friedl.
+Further obstructions to solving the ELK problem.
+In \emph{TAIS}, 2026.
+
+\bibitem{roger2023}
+F.~Roger, R.~Greenblatt, M.~Nadeau, B.~Shlegeris, and N.~Thomas.
+Benchmarks for detecting measurement tampering.
+\emph{arXiv:2308.15605}, 2023.
+
+\bibitem{stein2021}
+D.~Stein and B.~Andres.
+Inapproximability of a pair of forms defining a partial Boolean function.
+\emph{arXiv:2102.04703}, 2021.
+
+\bibitem{varici2024}
+B.~Var\i c\i, E.~Acart\"urk, K.~Shanmugam, and A.~Tajer.
+Linear causal representation learning from unknown multi-node interventions.
+In \emph{NeurIPS}, 2024 (and \emph{AISTATS}, PMLR 238, 2024).
+
+\bibitem{witsenhausen1976}
+H.~S.~Witsenhausen.
+The zero-error side information problem and chromatic numbers.
+\emph{IEEE Trans.\ Inf.\ Theory}, 22(5):592--593, 1976.
+
+\bibitem{xu2017}
+G.~Xu.
+Identifiability of restricted latent class models with binary responses.
+\emph{Ann.\ Stat.}, 45(2):675--707, 2017 (\emph{arXiv:1603.04140}).
+
+\bibitem{yvernes2026}
+C.~Yvernes, M.~Clausel, E.~Devijver, and E.~Gaussier.
+Causal abstractions: A strict hierarchy of criteria.
+\emph{arXiv:2610.13520}, 2026.
+
+\bibitem{zhang2022}
+J.~Zhang, J.~Tian, and E.~Bareinboim.
+Partial counterfactual identification from observational and experimental data.
+In \emph{ICML}, PMLR 162, 2022.
+
+\end{thebibliography}
+}
+
+\end{document}

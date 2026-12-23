@@ -1,0 +1,663 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Polynomial-Time Exact Bayes-Nash Equilibria in Bayesian Simple Security Games: A Machine-Checked Proof},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\adj}{adj}
+\DeclareMathOperator{\size}{size}
+\DeclareMathOperator{\len}{len}
+\DeclareMathOperator{\ask}{ask}
+\DeclareMathOperator{\quota}{quota}
+\DeclareMathOperator{\spent}{spent}
+\DeclareMathOperator{\rank}{rank}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+
+\title{Polynomial-Time Exact Bayes--Nash Equilibria in Bayesian Simple Security Games: A Machine-Checked Proof}
+\author{Seinari Research}
+\date{December 2026}
+
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In a simultaneous Bayesian simple security game, a defender allocates $r$ identical defensive resources across $m$ targets while an attacker, after privately observing one of $k$ types drawn from a known rational prior, chooses a single target to attack. Unlike general two-player normal-form games---where Stackelberg commitment is polynomial-time computable and Nash equilibrium is PPAD-complete---this structured setting reverses the landscape: optimal Stackelberg mixed strategies are NP-hard, and Conitzer (2015; \texttt{arXiv:2610.08796}, 2026) asked whether an exact Bayes--Nash equilibrium can be computed in polynomial time. Shiva Kintali resolved the rational bit-complexity question in pen-and-paper manuscripts in November 2026, establishing deterministic $\tilde{O}(L^{7/2})$ and $\tilde{O}(L^4)$ algorithms, a Las Vegas $\tilde{O}(L^{10/3})$ algorithm, and a simplified $L^{O(1)}$ proof.
+
+We present the first complete, machine-checked resolution of Google DeepMind's \texttt{formal-conjectures} statement \texttt{Arxiv.\allowbreak\guillemotleft 2610.08796\guillemotright.\allowbreak exists\_isPolyTime\_bayesNash} in Lean~4 (\texttt{v4.35.0}), verified end-to-end under \texttt{--trust=0} and replayed through \texttt{leanchecker} across 44 modules (5{,}138 lines, 772 theorems) using only standard Lean axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). The formal proof constructs a single deterministic multi-stack Turing machine (\texttt{TM2ComputableInPolyTime}) operating directly on canonical \texttt{BitstringEncoding} bitstrings and proves polynomial bit time uniformly across all valid and invalid rational inputs, including boundary budgets $r \in \{0,m\}$, vanishing payoff differences, negative payoffs, and zero-prior attacker types.
+
+Our algorithm introduces four structural simplifications tailored to formal verification: (i) a doubly regularized market ($y_j = \clip_{[0,1]}(A(g_j u_j - t)) + u_j/A$ and attacker slopes $b_{ij} + 1/A$) that eliminates degenerate boundary and flat-payoff cases; (ii) a nested overloaded-cut comparison across geometric scales $d_h = (A^4)^h d$ that certifies menu quality without uniqueness assumptions and cancels the regularizing load terms identically across adjacent thresholds; (iii) witness-free binary power-of-two menu refinement paired with monotonicity-free threshold bisection; and (iv) a self-contained division-free Faddeev--LeVerrier recurrence for $j!\,[X^j]\adj(I + X C C^\top)$ that performs exact rational linear correction on rank-deficient tight systems without formalizing a general linear programming solver. We prove polynomiality rather than a tight exponent, output marginal coverages matching \texttt{formal-conjectures}, and explicitly distinguish the remaining open exact-real RAM formulation (\texttt{EconCSLib}), whose complexity is measured in scalar count rather than rational bit length.
+\end{abstract}
+
+\section{Introduction}
+
+Security games model strategic resource allocation between a defender who protects a subset of $r \le m$ targets and an attacker who selects a target to attack (Kiekintveld et al., 2009). In the Bayesian simultaneous model posed by Conitzer at the Fall 2015 Simons Institute program and published as \texttt{arXiv:2610.08796} (Conitzer, 2026), the attacker privately observes a type $\theta \in \{1,\dots,k\}$ drawn from a known prior $\pi$, payoffs depend on the attacked target and whether it is covered, defender payoffs are independent of the attacker type, coverage weakly helps the defender ($u^0_1(t) \le u^1_1(t)$), and coverage weakly harms every attacker type ($u^1_2(\theta,t) \le u^0_2(\theta,t)$).
+
+Although the expanded normal form has $\binom{m}{r}$ pure defender strategies and $m^k$ pure attacker contingent plans, the game is specified concisely by $O(km)$ numbers. In general two-player normal-form games, computing an optimal Stackelberg mixed strategy reduces to linear programming (Conitzer and Sandholm, 2006; von Stengel and Zamir, 2010), whereas computing a Nash equilibrium is PPAD-complete (Daskalakis, Goldberg, and Papadimitriou, 2009; Chen, Deng, and Teng, 2009). In Bayesian simple security games the situation inverts: optimal Stackelberg commitment is NP-hard (Conitzer, 2026; cf.\ Paruchuri et al., 2008; Korzhyk, Conitzer, and Parr, 2010), while Bayes--Nash equilibria admit compact marginal characterizations and, in a non-Bayesian multi-attacker-resource variant, polynomial-time computation (Korzhyk, Conitzer, and Parr, 2011).
+
+\subsection{Priority and Contributions}
+
+Mathematical priority for settling the rational polynomial-time question belongs to Shiva Kintali, who released three pen-and-paper manuscripts in November 2026: a deterministic $\tilde{O}(L^{7/2})$ bit-operation algorithm (Kintali, 2026a), a deterministic $\tilde{O}(L^4)$ and Las Vegas $\tilde{O}(L^{10/3})$ pair (Kintali, 2026b), and a simplified deterministic $L^{O(1)}$ proof (Kintali, 2026c). His framework introduced the key paradigm of solving a finite allocation market over a small quote menu guided by blocking bids against a full-market reference, followed by exact linear-system recovery from a high-precision approximate profile.
+
+Our contribution is the first complete, machine-checked proof of the rational polynomial-time theorem in Lean~4, matching Google DeepMind's \texttt{formal-conjectures} target \texttt{Arxiv.\allowbreak\guillemotleft 2610.08796\guillemotright.\allowbreak exists\_isPolyTime\_bayesNash} byte-for-byte without importing the conjecture file, compiled all the way to Mathlib's multi-stack Turing machine model (\texttt{TM2ComputableInPolyTime}) on canonical bitstrings. Table~\ref{tab:comparison} summarizes the exact relationship between Kintali's manuscripts, our Lean~4 formalization, and the remaining open exact-real RAM formulation in \texttt{EconCSLib}.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.7cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{4.5cm} >{\raggedright\arraybackslash}p{3.0cm} @{}}
+\toprule
+Dimension & Kintali (Nov 20--24, 2026) & This work (\texttt{BSG}, Lean~4.35.0) & \texttt{EconCSLib} (2026) \\
+\midrule
+Status & First pen-and-paper proofs & First machine-checked proof (\texttt{--trust=0}, \texttt{leanchecker}) & Open \\
+Input \& model & Explicit rational input ($L$ bits), word/bit operations & Explicit rational \texttt{Bitstring\allowbreak Encoding}, Mathlib \texttt{TM2Computable\allowbreak InPolyTime} & Arbitrary real inputs, \texttt{ExactReal\allowbreak Controller} real RAM \\
+Time bound & $\tilde{O}(L^{7/2})$, $\tilde{O}(L^4)$, $\tilde{O}(L^{10/3})$ LV, $L^{O(1)}$ & Polynomial in input bit length (\texttt{IsPolyTime}); exponent unoptimized & Polynomial in scalar count $3+k+2m+2km$ \\
+Defender output & Sparse rational lottery ($\le m$ pure defenses) & Rational marginals $x \in [0,1]^m$, $\sum_j x_j = r$ & Explicit sparse real pure-defense lottery \\
+Core tools & Quota sweep, blocking bids, LP/determinant recovery & Regularized market, shifted-price cuts, binary menu refinement, Faddeev--LeVerrier recovery & Unresolved \\
+\bottomrule
+\end{tabular}
+\caption{Exact scope and priority comparison across the November--December 2026 literature on Bayesian simple security games. Priority for the rational bit-complexity question belongs to Kintali (2026a,b,c); \texttt{EconCSLib}'s exact-real scalar-count formulation remains open.}
+\label{tab:comparison}
+\end{table}
+
+\subsection{Overview of the Proof Architecture}
+
+To make a complete Turing-machine formalization tractable and modular, we replace parametric quota sweeps, private-purchase invariants, degenerate case splits, and general linear-programming solvers with five cleanly separated components:
+
+\begin{enumerate}
+\item \textbf{Regularized market and finite-menu auction (Section~\ref{sec:market}).} At scalar defender threshold $t$ and perturbation parameter $A \ge 16$, we define site coverage $x_j = \clip_{[0,1]}(A(g_j u_j - t))$, posted price $y_j = x_j + u_j/A$, and regularized buyer ask $\ask_{ij}(y) = -u^0_{ij} + (b_{ij} + 1/A)y$. Both price and ask are strictly increasing even when $g_j = 0$ or $b_{ij} = 0$, giving an explicit piecewise-linear quota inverse $\quota(A,t,g_j,y)$. A finite menu of price levels clears in at most $k + 2|\text{bids}|$ path/cycle augmentations with all flow denominators dividing a fixed input denominator product.
+\item \textbf{Shifted-price cut comparison and binary menu refinement (Section~\ref{sec:cuts}).} Comparing a trial assignment against an unconstructed fine-grid reference across nested overloaded cuts $S_h$ at geometric scales $d_h = (A^4)^h d$ proves that any failing menu test exposes one of $K = m(m+1)$ fixed shifted witnesses inside an open gap above a reported probe. Offering all power-of-two increments of each probe reduces a bit-distance potential strictly at every failed round, terminating in at most $K \cdot \size(3N)$ rounds without ever constructing the full grid or knowing the witnesses.
+\item \textbf{Monotonicity-free threshold bisection (Section~\ref{sec:bisect}).} Binary search over the uniform threshold grid $t_k = k/(AD) - 1 \in [-1, A]$ locates consecutive indices $(k, k+1)$ with opposite budget signs without assuming monotonicity of the approximate oracle. Summing the one-sided cut inequality across all $m$ targets cancels the regularizing load sum $\sum_j u_j/A = 1/A$ identically, bounding total coverage overshoot by $m/A^2 \le 1/A$ and producing a $2^{-B}$-approximate profile.
+\item \textbf{Division-free Faddeev--LeVerrier exact rational recovery (Section~\ref{sec:recover}).} Filtering a game-determined candidate list of linear inequalities at tolerance $2^{-B}$ preserves all equilibrium disjunctions. Across $n+1$ geometric slack scales, the pigeonhole principle yields an empty open interval separating tight rows from loose rows. Turning tight rows into equations $Cx = b$ with cleared integer coefficients and setting $M = CC^\top$, the division-free trace recurrence $B_0 = I$, $B_{j+1} = \tr(MB_j)I - (j+1)MB_j$ computes $j!\,[X^j]\adj(I + XM)$ in exact integer arithmetic. At the first index annihilating $M$, integrality forces the obstruction $B_j(b - Cx)$ to vanish identically, and the previous iterate provides a bounded rational correction preserving every loose inequality---even when $C$ is rank-deficient.
+\item \textbf{Uniform multi-stack Turing-machine compilation (Section~\ref{sec:tm2}).} Every algorithmic subroutine is proved polynomial-time in the \texttt{Groundwork.PolyT} fragment calculus (adapted from Anthropic's \texttt{formal-math} library) using binary representations for large parameters ($A, F, D, N, 2^B$) and explicitly proved polynomial unary loop counters. Canonical codecs compile the solver to \texttt{TM2ComputableInPolyTime} on \texttt{BitstringEncoding}.
+\end{enumerate}
+
+\section{Problem Formulation and Main Theorem}
+\label{sec:formulation}
+
+{\raggedright We adopt the exact formal specification of Google DeepMind's \texttt{formal-conjectures} repository (\texttt{BSG/Game.lean}, lines 1--112, identical to upstream \nolinkurl{FormalConjectures/Arxiv/2610.08796/BayesianSecurityGames.lean} at commit \texttt{3d02c2c4}).\par}
+
+\subsection{Game Input, Validity, and Equilibrium Predicate}
+
+A payoff pair is a pair of rational numbers $\mathrm{PayoffPair} := \Q \times \Q$, listing the uncovered payoff first and the covered payoff second. An explicitly tabulated game instance is a triple
+\[
+g = \bigl(r,\, \bigl[(v^0_j, v^1_j)\bigr]_{j=0}^{m-1},\, \bigl[(\pi_i,\, [(u^0_{ij}, u^1_{ij})]_{j=0}^{m-1})\bigr]_{i=0}^{k-1}\bigr)
+\in \mathrm{GameInput} := \N \times \mathrm{List}(\Q\times\Q) \times \mathrm{List}(\Q \times \mathrm{List}(\Q\times\Q)),
+\]
+where $m = \mathrm{numTargets}(g)$ is the number of targets, $k = \mathrm{numTypes}(g)$ is the number of attacker types, $r = g.1$ is the defender's resource budget, $(v^0_j, v^1_j)$ is the defender's uncovered/covered payoff pair at target $j$, $\pi_i \in \Q$ is the prior probability of attacker type $i$, and $(u^0_{ij}, u^1_{ij})$ is type $i$'s uncovered/covered payoff pair at target $j$.
+
+A game $g \in \mathrm{GameInput}$ satisfies $\mathrm{Valid}(g)$ if and only if:
+\begin{enumerate}
+\item $m > 0$ and $r \le m$;
+\item $\sum_{i=0}^{k-1} \pi_i = 1$ (which in particular forces $k \ge 1$) and $\pi_i \ge 0$ for all $i$;
+\item $v^0_j \le v^1_j$ for all targets $j \in \{0,\dots,m-1\}$;
+\item each attacker type $i$ has a complete payoff table of length $m$ satisfying $u^1_{ij} \le u^0_{ij}$ for all $j$.
+\end{enumerate}
+Define the nonnegative defender coverage gain and attacker coverage loss by
+\[
+g_j := v^1_j - v^0_j \ge 0, \qquad b_{ij} := u^0_{ij} - u^1_{ij} \ge 0.
+\]
+Zero differences ($g_j = 0$ or $b_{ij} = 0$), negative payoffs, boundary budgets ($r = 0$ or $r = m$), and zero-prior types ($\pi_i = 0$) are all permitted.
+
+An equilibrium profile $e = (x, p) \in \mathrm{EquilibriumOutput} := \mathrm{List}\,\Q \times \mathrm{List}(\mathrm{List}\,\Q)$ specifies a vector of defender coverage marginals $x = (x_0,\dots,x_{m-1})$ and, for each type $i$, an attack distribution $p_i = (p_{i,0},\dots,p_{i,m-1})$. For type $i$ and target $j$, let
+\[
+U_i(j; x) := (1 - x_j) u^0_{ij} + x_j u^1_{ij} = u^0_{ij} - b_{ij} x_j
+\]
+be type $i$'s expected utility from attacking $j$, and let
+\[
+P_j(p) := \Bigl(\sum_{i=0}^{k-1} \pi_i p_{ij}\Bigr) g_j
+\]
+be the defender's marginal coverage gain (pressure) at target $j$. Then $\mathrm{IsBayesNash}(g, e)$ holds if and only if:
+\begin{align}
+|x| = m, \quad |p| = k, \quad \sum_{j=0}^{m-1} x_j = r, \quad 0 \le x_j \le 1 \quad (\forall j), \label{eq:bne-def-feas}\\
+|p_i| = m, \quad \sum_{j=0}^{m-1} p_{ij} = 1, \quad p_{ij} \ge 0 \quad (\forall i, j), \label{eq:bne-att-feas}\\
+p_{ij} > 0 \implies U_i(s; x) \le U_i(j; x) \quad (\forall i, j, s), \label{eq:bne-att-br}\\
+x_j > 0 \;\land\; x_s < 1 \implies P_s(p) \le P_j(p) \quad (\forall j, s). \label{eq:bne-def-br}
+\end{align}
+Condition~\eqref{eq:bne-att-br} is enforced for every type $i$, including types with $\pi_i = 0$. Condition~\eqref{eq:bne-def-br} is necessary and sufficient for defender optimality because the defender's expected payoff $\sum_j (\sum_i \pi_i p_{ij}) v^0_j + \sum_j P_j(p) x_j$ is linear in $x$ over the hypersimplex $\{x \in [0,1]^m : \sum_j x_j = r\}$. By the Birkhoff--von Neumann / interval-splitting equivalence for unit-schedule security games (Korzhyk, Conitzer, and Parr, 2010; Letchford and Conitzer, 2013), every rational vector $x$ satisfying~\eqref{eq:bne-def-feas} is the marginal coverage vector of a rational lottery over at most $m$ pure $r$-target allocations, computable in polynomial bit time.
+
+\subsection{Bit-Complexity Model and Main Theorem}
+
+In \texttt{FormalConjecturesForMathlib.\allowbreak Computability.\allowbreak Complexity}, a function $f : \alpha \to \beta$ satisfies $\mathrm{IsPolyTime}(f)$ iff $\mathrm{Nonempty}(\mathrm{TM2ComputableInPolyTime}\; e_\alpha.\mathrm{encode}\; e_\beta.\mathrm{encode}\; f)$, where $e_\alpha, e_\beta$ are the canonical \texttt{BitstringEncoding} instances over the Boolean alphabet: natural numbers in binary (\texttt{Nat.bits}), integers as pairs of unsigned magnitudes $(z.\mathrm{toNat}, (-z).\mathrm{toNat})$, rationals as reduced pairs $(q.\mathrm{num}, q.\mathrm{den})$, and products/lists via self-delimiting bit framing.
+
+\begin{theorem}[Main theorem; \texttt{BSG/Solution.lean}, \texttt{exists\_isPolyTime\_bayesNash}]
+\label{thm:main}
+There exists a deterministic polynomial-time computable function $\mathrm{solve} : \mathrm{GameInput} \to \mathrm{EquilibriumOutput}$ satisfying $\mathrm{IsPolyTime}(\mathrm{solve})$ such that every valid game $g \in \mathrm{GameInput}$ satisfies $\mathrm{IsBayesNash}(g, \mathrm{solve}(g))$.
+\end{theorem}
+
+The proof decomposes into two top-level theorems: \texttt{BSG.uniform\_solver} (\texttt{BSG/Solver.lean}), which constructs $\mathrm{solve}$ inside the polynomial-time fragment calculus \texttt{Groundwork.PolyT} and proves correctness on all valid inputs, and \texttt{Groundwork.PolyT.bsg\_machine} (\texttt{BSG/BitMachine.lean}), which compiles any \texttt{PolyT} function of signature $\mathrm{GameInput} \to \mathrm{EquilibriumOutput}$ to \texttt{ComplexityTheory.IsPolyTime}.
+
+\section{Regularized Market and Finite-Menu Clearing}
+\label{sec:market}
+
+Throughout the search stages, we work directly with joint attack masses $q_{ij} \ge 0$ satisfying $\sum_{j=0}^{m-1} q_{ij} = \pi_i$ for each type $i$ (predicate \texttt{Assignment g q} in \texttt{BSG/Transport.lean}). Write $u_j(q) := \sum_{i=0}^{k-1} q_{ij}$ for the total attack load on target $j$. For any valid game, $\sum_{j=0}^{m-1} u_j(q) = \sum_{i=0}^{k-1} \pi_i = 1$, hence $0 \le u_j(q) \le 1$.
+
+\subsection{Doubly Regularized Prices and Quota Inversion}
+
+Fix a rational parameter $A > 0$ and a scalar defender threshold $t \in \Q$. Define (\texttt{BSG/Market.lean}):
+\begin{align}
+\clip(z) &:= \min(1, \max(0, z)), \qquad x_j(t, u) := \clip\bigl(A(g_j u - t)\bigr), \label{eq:reg-cov}\\
+y_j(t, u) &:= x_j(t, u) + A^{-1} u, \label{eq:reg-price}\\
+\ask_{ij}(y) &:= -u^0_{ij} + (b_{ij} + A^{-1}) y. \label{eq:reg-ask}
+\end{align}
+Write $\mathrm{cov}_j(q) := x_j(t, u_j(q))$ and $\mathrm{quote}_j(q) := y_j(t, u_j(q))$. We say a pair $(g, A)$ is \emph{tame} (\texttt{Tame g A}) if $\mathrm{Valid}(g)$, $16 \le A$, $m \le A$, $g_j \le A$ for all $j$, and $b_{ij} + A^{-1} \le A$ for all $i, j$. Under tameness, every ask slope lies in $[A^{-1}, A]$, giving uniform two-sided Lipschitz control (\texttt{Tame.ask\_upper}, \texttt{Tame.ask\_lower}):
+\begin{equation}
+\label{eq:ask-lip}
+\begin{aligned}
+x \le y + d \;(d \ge 0) &\implies \ask_{ij}(x) \le \ask_{ij}(y) + A d, \\
+y + d < x \;(d \ge 0) &\implies \ask_{ij}(y) + A^{-1} d < \ask_{ij}(x).
+\end{aligned}
+\end{equation}
+Because $u \mapsto y_j(t, u)$ is continuous and strictly increasing with slope at least $A^{-1}$ everywhere---including on flat regions where $x_j \in \{0,1\}$ or $g_j = 0$---it admits an exact closed-form piecewise-linear inverse (\texttt{quota} in \texttt{BSG/Market.lean}):
+\[
+\quota(A, t, g_j, y) := \max\!\left(0,\, \max\!\left(\frac{y - 1}{A^{-1}},\, \min\!\left(\frac{y}{A^{-1}},\, \frac{y + At}{A g_j + A^{-1}}\right)\right)\right).
+\]
+\begin{lemma}[Exact quota inversion; \texttt{BSG/Market.lean}]
+\label{lem:quota}
+For $A > 0$, $g_j \ge 0$, and $u \ge 0$, we have $y_j(t, u) < y \iff u < \quota(A, t, g_j, y)$ (\texttt{price\_lt\_quota}), and whenever $u > 0$, $y_j(t, u) \le y \iff u \le \quota(A, t, g_j, y)$ (\texttt{price\_le\_quota}). Moreover, under \texttt{Tame g A}, every assignment satisfies $0 \le \mathrm{quote}_j(q) \le 1 + A^{-1} < 2$, so $1 < \quota(A, t, g_j, 2)$ (\texttt{price\_full}).
+\end{lemma}
+
+\subsection{Finite-Menu Auction Clearing}
+
+Given a finite list of posted price levels $Y \subset \Q$ containing the sentinel level $2$, we instantiate a finite auction (\texttt{MenuQuery.instanceOf}) with $k$ buyers (demands $\pi_i$), $m$ sites, and bids $(i, j, \ask_{ij}(y), \quota(A,t,g_j,y))$ for each $(i, j, y) \in \{0,\dots,k-1\}\times\{0,\dots,m-1\}\times Y$. Since $2 \in Y$ and $1 < \quota(A,t,g_j,2)$, every buyer has at least one strictly available bid regardless of the current flow.
+
+An allocation matrix $q$ \emph{clears} an auction input $a$ (\texttt{Clears a q} in \texttt{BSG/AuctionSpec.lean}) if $q_{ij} \ge 0$, $\sum_j q_{ij} = \pi_i$ for every buyer $i$, and every occupied pair $(i, j)$ with $q_{ij} > 0$ is backed by a bid $b$ for $(i, j)$ whose site load respects $b$'s quota ($u_j(q) \le \quota(b)$) and whose cost is at most the cost of every strictly available bid $c$ for buyer $i$ ($u_{\mathrm{site}(c)}(q) < \quota(c) \implies \mathrm{cost}(b) \le \mathrm{cost}(c)$). By Lemma~\ref{lem:quota}, any clearing assignment of \texttt{instanceOf g A t Y} satisfies the posted-price inequality (\texttt{Posted g A t q Y}, \texttt{MenuQuery.posted\_of\_clears}):
+\begin{equation}
+\label{eq:posted}
+q_{ij} > 0 \;\land\; y \in Y \;\land\; \mathrm{quote}_s(q) < y \implies \ask_{ij}(\mathrm{quote}_j(q)) \le \ask_{is}(y).
+\end{equation}
+
+\begin{theorem}[Polynomial-time finite-menu clearing; \texttt{BSG/Auction.lean}, \texttt{exists\_auction}]
+\label{thm:auction}
+There exists a deterministic polynomial-time algorithm $\mathrm{auction} \in \mathrm{PolyT}$ that maps every valid finite auction input $a$ (with $k$ buyers, $m$ sites, and $B_{\mathrm{bids}}$ bids) to a clearing assignment $q = \mathrm{auction}(a)$.
+\end{theorem}
+
+\begin{proof}[Proof outline]
+Maintain a flow vector $f$ indexed by individual bids satisfying the invariant \texttt{Good a f} (\texttt{BSG/AuctionState.lean}): $f_b \ge 0$, buyer spending $\le \pi_i$, every positive-flow bid $b$ is quota-feasible and minimum-cost among all strictly available bids for its buyer, and every denominator $f_b.\mathrm{den}$ divides the fixed input denominator product
+\[
+\mathrm{denoms}(a) := \prod_{i} \pi_i.\mathrm{den} \cdot \prod_{b} \quota(b).\mathrm{den}.
+\]
+Starting from $f = 0$, while some buyer $i_0$ is underfilled ($\mathrm{spent}(i_0) < \pi_{i_0}$), form the directed bipartite graph on buyers and sites containing: (a) forward arcs from each buyer $i$ to the sites of its minimum-cost strictly available bids, and (b) reverse arcs from each site $j$ back to buyer $i$ along bids $b$ that are positive ($f_b > 0$) and no longer strictly available ($u_j = \quota(b)$), i.e., tight occupied bids (\texttt{BSG/AuctionWalk.lean}, \texttt{BSG/AuctionPath.lean}). Because every buyer has an always-available bid of quota $> 1$, a walk from $i_0$ either reaches a site with no outgoing reverse arc (yielding an open augmenting path that increases $i_0$'s spending and the endpoint site's load) or closes a directed cycle (redistributing flow along the cycle while keeping all buyer spends and site loads unchanged).
+
+Augment by the maximum rational step $\delta > 0$ bounded by $i_0$'s remaining demand, the remaining quota slack on the endpoint site (for open paths), and the positive flows on reverse arcs (\texttt{BSG/AuctionStep.lean}). Because $\delta$ is a difference of demands, quotas, and current partial sums, its denominator divides $\mathrm{denoms}(a)$, preserving the denominator invariant and hence bounding the bit length of $f$ uniformly by a polynomial in the input encoding (\texttt{Good.size}), independent of the smallest step size.
+
+Define the three finite sets (\texttt{BSG/AuctionProgress.lean}):
+\begin{align*}
+\mathrm{short}(f) &:= \{i : \mathrm{spent}(i) < \pi_i\}, \qquad
+\mathrm{available}(f) := \{b : u_{\mathrm{site}(b)} < \quota(b)\}, \\
+\mathrm{live}(f) &:= \{b : b \in \mathrm{available}(f) \lor f_b > 0\}.
+\end{align*}
+Each augmentation weakly increases every buyer's spending and every site's load and never adds flow to a non-available bid; therefore all three sets shrink monotonically ($\mathrm{short}(f') \subseteq \mathrm{short}(f)$, $\mathrm{available}(f') \subseteq \mathrm{available}(f)$, $\mathrm{live}(f') \subseteq \mathrm{live}(f)$). Moreover, whichever bottleneck achieves $\delta$ strictly removes an element from one of the three sets: filling $i_0$ removes $i_0$ from $\mathrm{short}$, saturating an endpoint quota removes a bid from $\mathrm{available}$, and emptying a tight reverse arc removes that bid from $\mathrm{live}$ (\texttt{Moving.shrink}). Thus the potential $|\mathrm{short}| + |\mathrm{available}| + |\mathrm{live}|$ drops by at least $1$ per step, so at most $k + 2 B_{\mathrm{bids}}$ augmentations suffice (\texttt{finish}). Aggregating $f$ by $(i, j)$ gives \texttt{Clears a (output a f)}.
+\end{proof}
+
+\section{Shifted-Price Cut Comparison and Binary Menu Refinement}
+\label{sec:cuts}
+
+Fix a tame pair $(g, A)$. An assignment $q$ \emph{responds} with tolerance $e$ at threshold $t$ (\texttt{Responds g A t q e} in \texttt{BSG/Market.lean}) if for every $i, j, s$ with $q_{ij} > 0$,
+\[
+\ask_{ij}(\mathrm{quote}_j(t, q)) \le \ask_{is}(\mathrm{quote}_s(t, q)) + e.
+\]
+We cannot afford to clear a menu containing an exponentially fine price grid $\{0, 1/N, \dots, 3\}$. Instead, we use an unconstructed clearing assignment $r$ of the full fine grid purely as an analytical reference to prove that a polynomial-size learned menu already achieves small response error.
+
+\subsection{Nested Overloaded Cuts}
+
+\begin{lemma}[Cut crossing and $m$-step collapse; \texttt{BSG/Transport.lean}]
+\label{lem:cut}
+Let $q, r$ be assignments for $g$.
+\begin{enumerate}
+\item (\texttt{Assignment.cross}) If $S \subseteq \{0,\dots,m-1\}$ is nonempty and $u_j(r) < u_j(q)$ for every $j \in S$, then there exist a type $i$ and targets $j \in S$, $s \notin S$ with $q_{ij} > 0$ and $r_{is} > 0$.
+\item (\texttt{Assignment.cut}) Let $S_0 \supseteq S_1 \supseteq \cdots \supseteq S_m$ be subsets of targets such that (a) $u_j(r) < u_j(q)$ for every $j \in S_h$, and (b) for every $h < m$, whenever $j \in S_{h+1}$, $q_{ij} > 0$, and $r_{is} > 0$, we have $s \in S_h$. Then $S_m = \varnothing$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Summing $u_j(r) < u_j(q)$ over $j \in S$ gives $\sum_i \sum_{j \in S} r_{ij} < \sum_i \sum_{j \in S} q_{ij}$, so some buyer $i$ puts strictly more mass into $S$ under $q$ than under $r$. Since $\sum_j r_{ij} = \pi_i = \sum_j q_{ij}$, buyer $i$ must place positive mass on some $j \in S$ under $q$ and positive mass on some $s \notin S$ under $r$. (2) By induction on $h \le m$, if $S_{h+1} \neq \varnothing$, part (1) produces $(i, j, s)$ with $j \in S_{h+1}$, $s \notin S_{h+1}$, $q_{ij} > 0$, and $r_{is} > 0$; by (b), $s \in S_h \setminus S_{h+1}$, so $|S_{h+1}| < |S_h|$. Hence $|S_h| \le m - h$, forcing $S_m = \varnothing$.
+\end{proof}
+
+Define the geometric scale sequence $d_h := \mathrm{scale}(A, d, h) := (A^4)^h d$ and the shifted comparison predicate $\mathrm{Shift}(g, A, t, s, q, r, e)$ (\texttt{BSG/Response.lean}): whenever $q_{ij} > 0$ and $\mathrm{quote}_k(t, q) \le \mathrm{quote}_k(s, r) + e$, we have
+\[
+\ask_{ij}(\mathrm{quote}_j(t, q)) \le \ask_{ik}(\mathrm{quote}_k(s, r)) + 2Ae.
+\]
+
+\begin{theorem}[Shifted-price comparison and response certification; \texttt{BSG/Response.lean}]
+\label{thm:compare}
+Let $q, r$ be assignments for a tame pair $(g, A)$, let $d \ge 0$, and suppose $A(s - t) \le d$ and $\mathrm{Responds}(g, A, s, r, Ad)$.
+\begin{enumerate}
+\item (\texttt{Assignment.compare}) If $\mathrm{Shift}(g, A, t, s, q, r, d_h)$ holds for every $0 \le h < m$, then for every target $j$,
+\begin{equation}
+\label{eq:one-sided}
+\mathrm{quote}_j(t, q) \le \mathrm{quote}_j(s, r) + d_m.
+\end{equation}
+\item (\texttt{Assignment.reverse\_bound}) At identical thresholds ($s = t$), if $\mathrm{quote}_j(t, q) \le \mathrm{quote}_j(t, r) + e$ ($e \ge 0$) for all $j$, then for all $j$,
+\[
+\mathrm{quote}_j(t, r) \le \mathrm{quote}_j(t, q) + 2 A^4 e.
+\]
+\item (\texttt{Assignment.responds}) If $s = t$ and $\mathrm{Shift}(g, A, t, t, q, r, d_h)$ holds for every $0 \le h \le m$, then
+\[
+\mathrm{Responds}(g, A, t, q, 4 A^5 d_m).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Define $S_h := \{k : \mathrm{quote}_k(s, r) + d_h < \mathrm{quote}_k(t, q)\}$. Since $A \ge 16$, $d_h$ is nondecreasing, so $S_{h+1} \subseteq S_h$. For any $k$ with $u_k(q) \le u_k(r)$, monotonicity of $\clip$ and $A(s-t) \le d \le d_h$ yield $\mathrm{quote}_k(t, q) \le \mathrm{quote}_k(s, r) + d \le \mathrm{quote}_k(s, r) + d_h$ (\texttt{price\_step}); hence every $k \in S_h$ satisfies $u_k(r) < u_k(q)$.
+
+Now suppose $h < m$, $j \in S_{h+1}$, $q_{ij} > 0$, $r_{ik} > 0$, and for contradiction $k \notin S_h$, i.e., $\mathrm{quote}_k(t, q) \le \mathrm{quote}_k(s, r) + d_h$. Applying $\mathrm{Shift}$ at scale $d_h$, $\mathrm{Responds}$ for $r$ at tolerance $Ad \le A d_h$, and the lower slope bound~\eqref{eq:ask-lip} at $j \in S_{h+1}$ gives
+\begin{align*}
+\ask_{ij}(\mathrm{quote}_j(s, r)) + A^{-1} d_{h+1}
+&< \ask_{ij}(\mathrm{quote}_j(t, q))
+\le \ask_{ik}(\mathrm{quote}_k(s, r)) + 2A d_h \\
+&\le \ask_{ij}(\mathrm{quote}_j(s, r)) + Ad + 2A d_h
+\le \ask_{ij}(\mathrm{quote}_j(s, r)) + 3A d_h.
+\end{align*}
+Since $d_{h+1} = A^4 d_h$ and $A \ge 16$ implies $3A \le A^3 = A^{-1} A^4$ (\texttt{step\_width}), this is a contradiction. Therefore $k \in S_h$. By Lemma~\ref{lem:cut}(2), $S_m = \varnothing$, proving~\eqref{eq:one-sided}.
+
+(2) At $s = t$, whenever $u_k(q) \ge u_k(r)$, monotonicity of $\clip$ gives $\mathrm{cov}_k(q) \ge \mathrm{cov}_k(r)$, so the regularizing term yields $A^{-1}(u_k(q) - u_k(r)) \le \mathrm{quote}_k(t, q) - \mathrm{quote}_k(t, r) \le e$, i.e., $u_k(q) \le u_k(r) + Ae$ for every $k$ (\texttt{mass\_close}). Since $\sum_k u_k(q) = 1 = \sum_k u_k(r)$ and $m \le A$, for each $j$:
+\[
+u_j(r) - u_j(q) \le \sum_{k=0}^{m-1} \bigl(u_k(r) + Ae - u_k(q)\bigr) - A e + Ae = m A e \le A^2 e.
+\]
+Using $g_j \le A$, the coverage difference is at most $A \cdot g_j \cdot A^2 e \le A^4 e$ and the load-price difference is at most $A^{-1} A^2 e \le A^4 e$, summing to $2 A^4 e$.
+
+(3) Combine (1) with $e = d_m$, (2), $\mathrm{Shift}$ at $h = m$, and the upper Lipschitz bound~\eqref{eq:ask-lip}: for $q_{ij} > 0$,
+\begin{align*}
+\ask_{ij}(\mathrm{quote}_j(t,q))
+&\le \ask_{ik}(\mathrm{quote}_k(t,r)) + 2A d_m \\
+&\le \ask_{ik}(\mathrm{quote}_k(t,q)) + A(2 A^4 d_m) + 2A d_m
+\le \ask_{ik}(\mathrm{quote}_k(t,q)) + 4 A^5 d_m. \qedhere
+\end{align*}
+\end{proof}
+
+\subsection{Reference Witnesses and Witness-Free Binary Menu Refinement}
+
+Fix a positive integer grid resolution $N$ and represent a menu $M \subset \{0,\dots,3N\}$ as a list of integer grid indices, inducing price levels $\mathrm{levels}(N, M) := 2 :: [y/N : y \in M]$. For any clearing assignment $q$ of $\mathrm{levels}(N, M)$, define its probe list $\mathrm{probes}(q) := [\lfloor \mathrm{quote}_j(t, q) \cdot N \rfloor]_{j=0}^{m-1}$ (\texttt{BSG/Grid.lean}).
+
+Let $r$ be the clearing assignment of the full grid $\mathrm{levels}(N, \{0,\dots,3N\})$ (never constructed by the algorithm). Because every price satisfies $0 \le \mathrm{quote}_k(t, r) < 2$, the next integer grid level $w = \lfloor \mathrm{quote}_k(t, r) \cdot N \rfloor + 1 \le 3N$ lies in the full grid, giving $\mathrm{Responds}(g, A, t, r, A/N)$ (\texttt{Posted.full}). Define the fixed list of $K := m(m+1)$ witnesses
+\[
+W := \bigl\{\lfloor (\mathrm{quote}_j(t, r) + d_h) \cdot N \rfloor + 1 : 0 \le h \le m,\; 0 \le j < m\bigr\}, \qquad d_h := \mathrm{scale}(A, 1/N, h).
+\]
+Say a pair $(z, w)$ forms an \emph{open menu gap} $\mathrm{Gap}(M, z, w)$ if $z < w$ and no $y \in M$ satisfies $z < y \le w$.
+
+\begin{theorem}[Witness learnability; \texttt{BSG/Grid.lean}, \texttt{grid\_learnable}]
+\label{thm:grid}
+Assume \texttt{Tame g A}, $N \ge 1$, $d_m \le 1$, and $4 A^5 d_m \le \eta$. If a menu $M \subseteq \{0,\dots,3N\}$ yields a clearing assignment $q$ that fails the direct response test $\mathrm{Responds}(g, A, t, q, \eta)$, then there exist a witness $w \in W$ ($w \le 3N$) and a probe $z \in \mathrm{probes}(q)$ such that $\mathrm{Gap}(M, z, w)$ holds.
+\end{theorem}
+
+\begin{proof}
+If no witness $w \in W$ lay in an open gap above any probe $z = \lfloor \mathrm{quote}_k(t, q) \cdot N \rfloor$, then for every $0 \le h \le m$ and every target $k$ with $\mathrm{quote}_k(t, q) \le \mathrm{quote}_k(t, r) + d_h$, we would have $z < w = \lfloor(\mathrm{quote}_k(t, r) + d_h)N\rfloor + 1$, so some $y \in M$ satisfies $z < y \le w$. Hence $\mathrm{quote}_k(t, q) < y/N \le \mathrm{quote}_k(t, r) + d_h + 1/N \le \mathrm{quote}_k(t, r) + 2 d_h$. Applying \eqref{eq:posted} and~\eqref{eq:ask-lip} gives $\mathrm{Shift}(g, A, t, t, q, r, d_h)$ for every $0 \le h \le m$ (\texttt{Posted.shift}). Theorem~\ref{thm:compare}(3) then implies $\mathrm{Responds}(g, A, t, q, 4 A^5 d_m)$, hence $\mathrm{Responds}(g, A, t, q, \eta)$, contradicting failure of the test.
+\end{proof}
+
+\begin{theorem}[Binary menu learner; \texttt{BSG/Learn.lean}, \texttt{exists\_learner}]
+\label{thm:learn}
+For any polynomial-time grid bound $N(x)$ (binary), unary witness count $K(x)$, and query oracle $Q(x, M) = (\mathrm{pass}, \mathrm{probes})$, there exists a polynomial-time procedure \texttt{choose} that initializes $M_0 = []$ and runs $K \cdot \size(N)$ refinement rounds: if $\mathrm{pass}(M) = \mathrm{false}$, it prepends
+\[
+\mathrm{offers}(N, \mathrm{probes}.\mathrm{take}\,K) := \bigl\{\min(N,\, z + 2^i) : z \in \mathrm{probes}.\mathrm{take}\,K,\; 0 \le i < \size(N)\bigr\}
+\]
+to $M$. Whenever $Q(x, \cdot)$ is $(N, K)$-learnable in the sense of Theorem~\ref{thm:grid}, the final menu satisfies $M \subseteq \{0,\dots,N\}$ and $\mathrm{pass}(M) = \mathrm{true}$.
+\end{theorem}
+
+\begin{proof}
+For each witness $w \in W$ ($w \le N$), define its bit-distance rank
+\[
+\rank(N, w, M) := \min\bigl(\{\size(N)\} \cup \{\size(w - y) : y \in M,\; y \le w\}\bigr),
+\]
+and the total potential $\Phi(M) := \sum_{w \in W} \rank(N, w, M) \le K \cdot \size(N)$. Adding elements to $M$ can never increase any witness's rank (\texttt{rank\_append}). On any failed query, some witness $w \in W$ satisfies $\mathrm{Gap}(M, z, w)$ for a reported probe $z$. Since no $y \in M$ lies in $(z, w]$, every $y \in M$ with $y \le w$ satisfies $y \le z$, giving $\size(w - z) \le \rank(N, w, M)$ (\texttt{rank\_gap}). Letting $i := \size(w - z) - 1 < \size(N)$, we have $2^i \le w - z < 2^{i+1}$, so $y^* := z + 2^i \in \mathrm{offers}(N, \mathrm{probes})$ satisfies $y^* \le w$ and $w - y^* < 2^i$, whence
+\[
+\rank(N, w, \mathrm{offers} \mathbin{+\!\!+} M) \le \size(w - y^*) \le i < \size(w - z) \le \rank(N, w, M)
+\]
+(\texttt{rank\_drop}). Therefore $\Phi$ drops by at least $1$ on every failed step, so $\mathrm{pass}$ must turn $\mathrm{true}$ within $K \cdot \size(N)$ rounds (\texttt{learns}). Clipping offers to $\min(N, \cdot)$ and truncating probes to length $K$ bounds encoding growth per step uniformly by $K \cdot \size(N) \cdot (\len(N) + 2)$ even on inputs that violate learnability (\texttt{refine\_bound}).
+\end{proof}
+
+Combining Theorems~\ref{thm:auction}, \ref{thm:grid}, and~\ref{thm:learn} via the direct deviation tester \texttt{MenuQuery.test} yields a uniform polynomial-time threshold oracle (\texttt{BSG.oracle} in \texttt{BSG/Solver.lean}): for any polynomial-time binary parameter $a(g)$ satisfying \texttt{Tame g (a g)}, it returns an assignment $q = \mathrm{get}(g, t)$ with $\mathrm{Responds}(g, A, t, q, A \delta)$.
+
+\section{Monotonicity-Free Threshold Bisection and Near-Equilibrium Profile}
+\label{sec:bisect}
+
+Let $L := \len(g)$ be the internal encoding length of $g$ (every rational entry of $g$ satisfies $|x| \le 2^L$, so $g_j \le 2 \cdot 2^L$ and $b_{ij} \le 2 \cdot 2^L$ by \texttt{Precision.payoff\_bound}). Given a target precision $B = \mathrm{bits}(g)$ (computed in unary before either search), define the binary integer parameters (\texttt{BSG/Precision.lean}):
+\begin{align}
+A &:= 16 + (2\cdot 2^L + 3)\cdot 2^B + m, & F &:= (A^4)^m, \nonumber\\
+D &:= A^2 F, & N &:= 4 A^5 F D, \qquad \delta := 1/D. \label{eq:params}
+\end{align}
+All four integers $A, F, D, N$ have bit length polynomial in $L + B + m$ and are computed in binary (\texttt{poly\_magnitude}, \texttt{poly\_amp}, \texttt{poly\_denom}, \texttt{poly\_grid}). The parameter $A$ guarantees \texttt{Accurate} $(g, A, 2^{-B})$: $(g, A)$ is tame, $A^{-1} \le 2^{-B}$, and $(b_{ij} + 3) A^{-1} \le 2^{-B}$ for all $i, j$ (\texttt{Precision.accurate}). Furthermore, $\mathrm{scale}(A, \delta, m) = F/D = 1/A^2$ (\texttt{delta\_scale}), $A\delta \le A^{-1}$ (\texttt{size\_error}), and $4 A^5 \mathrm{scale}(A, 1/N, m) = \delta \le A\delta$ (\texttt{grid\_error}).
+
+Define the uniform threshold mesh $M_{\mathrm{th}} := A D$, upper index $U := (A+1) M_{\mathrm{th}}$, and thresholds
+\[
+t_k := \frac{k}{A D} - 1 \qquad (0 \le k \le U),
+\]
+so $t_0 = -1$, $t_U = A$, and $A(t_{k+1} - t_k) = \delta$.
+
+\begin{lemma}[Monotonicity-free binary search; \texttt{BSG/Bisect.lean}]
+\label{lem:bisect}
+For any positive integer $U$ and any Boolean predicate $p : \N \to \mathrm{Bool}$, let $\mathrm{search}(U, p)$ start at $a = 0$ and scan $b = 2^{\size(U)-1}, 2^{\size(U)-2}, \dots, 2^0$, replacing $a$ by $a + b$ whenever $a + b < U$ and $p(a + b) = \mathrm{true}$. Then $k = \mathrm{search}(U, p)$ satisfies $k < U$, $(k = 0 \lor p(k) = \mathrm{true})$, and $(k + 1 = U \lor p(k + 1) = \mathrm{false})$ (\texttt{Bisect.spec}), using $\size(U)$ oracle calls in polynomial time (\texttt{Bisect.poly}).
+\end{lemma}
+
+Apply Lemma~\ref{lem:bisect} to $p(k) := \mathrm{decide}(r \le \spent(g, A, t_k, q_k))$, where $q_k := \mathrm{get}(g, t_k)$ and $\spent(g, A, t, q) := \sum_{j=0}^{m-1} \mathrm{cov}_j(t, q)$. At $t_0 = -1$, $A(g_j u_j - (-1)) \ge A \ge 1$, so every target has coverage $1$ and $\spent = m \ge r$ (\texttt{Assignment.spent\_lower}). At $t_U = A$, $g_j u_j \le g_j \le A$, so every target has coverage $0$ and $\spent = 0 \le r$ (\texttt{Assignment.spent\_upper}). Thus the returned pivot $k$ always satisfies
+\[
+\spent(g, A, t_k, q_k) \ge r \ge \spent(g, A, t_{k+1}, q_{k+1}).
+\]
+
+\begin{theorem}[Cancellation across adjacent thresholds and near-equilibrium; \texttt{BSG/Near.lean}, \texttt{BSG/Solver.lean}]
+\label{thm:near}
+{\raggedright Let $q_k = \mathrm{get}(g, t_k)$ and $q_{k+1} = \mathrm{get}(g, t_{k+1})$ at the bisection pivot $k$. Then:\par}
+\begin{enumerate}
+\item (\texttt{Assignment.spent\_step}) $\spent(g, A, t_k, q_k) \le \spent(g, A, t_{k+1}, q_{k+1}) + A^{-1}$, so
+\[
+r \le \spent(g, A, t_k, q_k) \le r + A^{-1}.
+\]
+\item (\texttt{Oracle.near}) Setting $x_j := \mathrm{cov}_j(t_k, q_k)$, the profile $e = (x, q_k)$ satisfies $\mathrm{Near}(g, e, 2^{-B})$:
+\begin{align*}
+&0 \le x_j \le 1, \qquad r - 2^{-B} \le \sum_j x_j \le r + 2^{-B}, \qquad q_{k,ij} \ge 0, \qquad \sum_j q_{k,ij} = \pi_i, \\
+&q_{k,ij} > 0 \implies -u^0_{ij} + b_{ij} x_j \le -u^0_{is} + b_{is} x_s + 2^{-B} \quad (\forall i, j, s), \\
+&x_j > 0 \;\land\; x_s < 1 \implies g_s u_s(q_k) \le g_j u_j(q_k) + 2^{-B} \quad (\forall j, s).
+\end{align*}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Both $q_k$ and $q_{k+1}$ respond with tolerance $A\delta$ at $t_k$ and $t_{k+1}$, and $A(t_{k+1} - t_k) = \delta$. By \texttt{Responds.shift}, $\mathrm{Shift}(g, A, t_k, t_{k+1}, q_k, q_{k+1}, d_h)$ holds for every $h < m$ at $d = \delta$. Theorem~\ref{thm:compare}(1) gives $\mathrm{quote}_j(t_k, q_k) \le \mathrm{quote}_j(t_{k+1}, q_{k+1}) + \mathrm{scale}(A, \delta, m) = \mathrm{quote}_j(t_{k+1}, q_{k+1}) + A^{-2}$ for every target $j$. Summing over all $m$ targets and applying the identity
+\[
+\sum_{j=0}^{m-1} \mathrm{quote}_j(t, q) = \sum_{j=0}^{m-1} \mathrm{cov}_j(t, q) + A^{-1} \sum_{j=0}^{m-1} u_j(q) = \spent(g, A, t, q) + A^{-1}
+\]
+(\texttt{Assignment.price\_sum}) cancels $A^{-1}$ identically on both sides, yielding
+\[
+\spent(g, A, t_k, q_k) \le \spent(g, A, t_{k+1}, q_{k+1}) + m A^{-2} \le \spent(g, A, t_{k+1}, q_{k+1}) + A^{-1}.
+\]
+
+(2) For attacker costs, writing $\mathrm{cost}_{ij}(x) := -u^0_{ij} + b_{ij} x$, we have the algebraic identity (\texttt{ask\_bounds}):
+\[
+\ask_{ij}(\mathrm{quote}_j) = \mathrm{cost}_{ij}(x_j) + b_{ij} (A^{-1} u_j) + A^{-1} \mathrm{quote}_j.
+\]
+Since $0 \le u_j \le 1$ and $0 \le \mathrm{quote}_j \le 2$, this gives $\mathrm{cost}_{ij}(x_j) \le \ask_{ij}(\mathrm{quote}_j) \le \mathrm{cost}_{ij}(x_j) + (b_{ij} + 2) A^{-1}$. When $q_{k,ij} > 0$, combining with $\mathrm{Responds}(g, A, t_k, q_k, A\delta)$ and $A\delta \le A^{-1}$ yields
+\[
+\mathrm{cost}_{ij}(x_j) \le \ask_{ij}(\mathrm{quote}_j) \le \ask_{is}(\mathrm{quote}_s) + A^{-1} \le \mathrm{cost}_{is}(x_s) + (b_{is} + 3) A^{-1} \le \mathrm{cost}_{is}(x_s) + 2^{-B}.
+\]
+(Note that the deviation-target slope $b_{is}$ appears in this bound; both $b_{ij}$ and $b_{is}$ satisfy $(b + 3)A^{-1} \le 2^{-B}$.) For defender optimality (\texttt{defender}), if $x_j > 0$ then $A(g_j u_j - t_k) > 0$, and if $x_s < 1$ then $A(g_s u_s - t_k) < 1$, whence $g_s u_s - g_j u_j < A^{-1} \le 2^{-B}$.
+\end{proof}
+
+\section{Exact Rational Correction via Division-Free Faddeev--LeVerrier Recurrence}
+\label{sec:recover}
+
+We now round any sufficiently accurate profile $e$ satisfying $\mathrm{Near}(g, e, 2^{-B})$ to an exact Bayes--Nash equilibrium in polynomial bit time, without invoking a general linear-programming solver.
+
+\subsection{Game-Determined Candidate Linear System}
+
+Pack a profile $e = (x, q)$ into a flat rational vector $v = \mathrm{encode}(g, e) \in \Q^{m + km}$. In \texttt{BSG/ProfileRows.lean}, \texttt{rows g} enumerates a list of linear inequalities $a^\top v \le \beta$ depending \emph{only} on $g$:
+\begin{itemize}
+\item total budget: $\sum_j x_j \le r$ and $-\sum_j x_j \le -r$;
+\item coverage bounds and boundary locks for each $j$: $-x_j \le 0$, $x_j \le 1$, $x_j \le 0$ (locking $x_j = 0$ if $x_j \le \varepsilon$), and $-x_j \le -1$ (locking $x_j = 1$ if $x_j \ge 1 - \varepsilon$);
+\item pairwise defender comparisons for all $(j, s)$: $g_s \sum_i q_{is} - g_j \sum_i q_{ij} \le 0$;
+\item per-type mass conservation for each $i$: $\sum_j q_{ij} \le \pi_i$ and $-\sum_j q_{ij} \le -\pi_i$;
+\item entry nonnegativity and zero-support locks for each $(i, j)$: $-q_{ij} \le 0$ and $q_{ij} \le 0$;
+\item pairwise attacker comparisons for all $(i, j, s)$: $b_{ij} x_j - b_{is} x_s \le u^0_{ij} - u^0_{is}$.
+\end{itemize}
+Before either search begins, set $B := (\len(\mathrm{rows}\; g) + 2)^7$ (\texttt{ProfilePoly.lean}). Given $e$ satisfying $\mathrm{Near}(g, e, 2^{-B})$, filter \texttt{rows g} to the sublist $S_{\mathrm{sel}}$ of rows satisfied up to additive error $2^{-B}$:
+\[
+S_{\mathrm{sel}} := \{r \in \mathrm{rows}\; g : a_r^\top v \le \beta_r + 2^{-B}\}.
+\]
+Because filtering can only decrease encoding length ($\len(S_{\mathrm{sel}}) \le \len(\mathrm{rows}\; g)$, \texttt{Profile.\allowbreak len\_filter}), the precision $2^{-B}$ automatically meets the recovery threshold $2^{-(\len(S_{\mathrm{sel}}) + 2)^7}$ required for $S_{\mathrm{sel}}$ (\texttt{Profile.\allowbreak tolerance\_le}). Crucially, any exact solution $v'$ to all rows in $S_{\mathrm{sel}}$ preserves every logical implication in $\mathrm{Near}(g, \cdot, 0)$ (\texttt{Profile.\allowbreak near\_zero}): if an entry $q'_{ij} > 0$, then $q_{ij} > 0$ (otherwise $q_{ij} \le 0$ was selected in $S_{\mathrm{sel}}$, forcing $q'_{ij} \le 0$), so every attack comparison from $(i, j)$ was also selected and now holds with zero error; identically for $x'_j > 0$ and $x'_s < 1$.
+
+\subsection{Pigeonhole Slack Gap and Division-Free Faddeev--LeVerrier Repair}
+
+Let $rs$ be a list of $n = |rs|$ rational linear inequalities in $d$ variables, set $L_0 := \len(rs) + 2$ and $D_0 := 2^{L_0}$, and define the decreasing geometric radii $r_i := 2^{-L_0^6 i}$ for $0 \le i \le n + 1$ (\texttt{BSG/Recover.lean}).
+
+\begin{lemma}[Empty slack interval; \texttt{BSG/Recover.lean}, \texttt{gap}]
+\label{lem:gap}
+For any $x \in \Q^d$, there exists an index $i \in \{0,\dots,n\}$ such that for every row $(a, \beta) \in rs$, either $\beta - a^\top x \le r_{i+1}$ or $\beta - a^\top x \ge r_i$.
+\end{lemma}
+
+\begin{proof}
+The $n+1$ open intervals $(r_{i+1}, r_i)$ ($0 \le i \le n$) are pairwise disjoint, while there are only $n$ slacks $\beta - a^\top x$. By the pigeonhole principle, at least one interval contains no slack.
+\end{proof}
+
+At a gap index $i$ with $\delta := r_{i+1} \ge 2^{-L_0^7}$, every row satisfied to error $2^{-L_0^7}$ has slack in $[-\delta, \infty)$. Rows with slack in $[-\delta, \delta]$ are declared \emph{tight}; all remaining rows are \emph{loose} with slack at least $r_i \ge D_0^{8(n+1)+8} \delta$ (\texttt{radius\_gap}). Multiply each tight row by the product of its entry denominators (and multiply loose rows by $0$), producing an integral matrix $C \in \Z^{n \times d}$ and integral right-hand side $b \in \Z^n$ with $|C_{al}| \le D_0^2$ and residual $e := b - Cx$ satisfying $|e_a| \le D_0 \delta$ (\texttt{feasible}).
+
+To solve $C \Delta = e$ with small $\|\Delta\|_\infty$ even when $C$ is rank-deficient, set $M := C C^\top \in \Z^{n \times n}$ and define the division-free matrix sequence (\texttt{BSG/RecoverMatrix.lean}):
+\begin{equation}
+\label{eq:fl}
+B_0 := I_n, \qquad B_{j+1} := \tr(M B_j) I_n - (j+1) M B_j.
+\end{equation}
+
+\begin{lemma}[Division-free Faddeev--LeVerrier identities; \texttt{BSG/RecoverMatrix.lean}]
+\label{lem:fl}
+Let $P(X) := I_n + X M \in \Q[X]^{n \times n}$ and $T_j := [X^j] \adj(P(X))$. Then for all $j \ge 0$:
+\begin{enumerate}
+\item (\texttt{jacobi}) $\frac{d}{dX} \det P(X) = \tr(P'(X) \adj(P(X)))$, so $\tr(M T_j) = (j+1)[X^{j+1}]\det P(X)$ (\texttt{term\_trace}).
+\item (\texttt{block\_eq}) $B_j = j!\, T_j$.
+\item (\texttt{block\_end}, \texttt{block\_comm}) $B_{n+1} = 0$, $B_j M = M B_j$, and if $M$ is integral then every $B_j$ is integral (\texttt{block\_whole}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Expanding $\det P(X)$ by permutations and applying the product rule expresses $\frac{d}{dX}\det P(X)$ as a sum of column-derivative determinants, which equals $\tr(P'(X)\adj(P(X)))$ by Cramer's rule. Comparing coefficients of $X^{j+1}$ in $P(X)\adj(P(X)) = (\det P(X)) I_n$ gives $T_{j+1} = ([X^{j+1}]\det P(X)) I_n - M T_j$ (\texttt{term\_id}). Multiplying by $(j+1)!$ and substituting (1) proves $B_j = j!\, T_j$ by induction from $T_0 = \adj(I_n) = I_n$. Every entry of $\adj(I_n + XM)$ is an $(n-1)\times(n-1)$ determinant of degree-$\le 1$ polynomials, so its degree is at most $n$ and $T_{n+1} = 0$, giving $B_{n+1} = 0$.
+\end{proof}
+
+\begin{theorem}[Bounded exact correction for rank-deficient integer systems; \texttt{BSG/RecoverBounds.lean}, \texttt{BSG/Recover.lean}]
+\label{thm:recover}
+Suppose $C \in \Z^{n \times d}$ and $b \in \Z^n$ satisfy $e = b - Cx$, $D_0 \ge 2$, $n + 1 \le D_0$, $d \le D_0$, $|C_{al}| \le D_0^2$, $|e_a| \le D_0 \delta$ ($\delta > 0$), and $D_0^{8(n+1)+2} \delta < 1$. Then there exists $j \in \{0,\dots,n\}$ such that
+\[
+\Delta_j := \frac{j+1}{\tr(M B_j)}\, C^\top B_j e
+\]
+(taking $\Delta_0 := 0$ when $M = 0$) satisfies $C \Delta_j = e$ and $\|\Delta_j\|_\infty \le D_0^{8(n+1)+6} \delta$ (\texttt{solve\_near}). Consequently, trying all $(n+1)^2$ pairs $(i, j)$ and returning the first candidate $y = x + \Delta$ that satisfies all rows of $rs$ exactly solves every $2^{-(\len(rs)+2)^7}$-approximate rational system in polynomial bit time (\texttt{exists\_recovery}).
+\end{theorem}
+
+\begin{proof}
+Every entry of $M = C C^\top$ satisfies $|M_{al}| \le D_0^5$, and induction on~\eqref{eq:fl} yields $|(B_j)_{al}| \le D_0^{8j}$ for all $j \le n+1$ (\texttt{block\_bound}), hence $\|(B_j e)\|_\infty \le D_0^{8(n+1)+2} \delta < 1$.
+
+Observe that for any $j$, if $M B_j = 0$, then $(B_j C)(B_j C)^\top = B_j M B_j^\top = M B_j B_j^\top = 0$; since the diagonal entries of $A A^\top$ are sums of squares in $\Q$, $A A^\top = 0 \implies A = 0$ (\texttt{gram\_zero}), so $B_j C = 0$ (\texttt{block\_kills}). Therefore
+\[
+B_j e = B_j(b - Cx) = B_j b - (B_j C)x = B_j b \in \Z^n.
+\]
+Because every coordinate of $B_j e$ is an integer of absolute value strictly less than $1$, we conclude $B_j e = 0$.
+
+Since $M B_{n+1} = 0$, let $j^*$ be the smallest index with $M B_{j^*} = 0$ ($j^* \le n + 1$). If $j^* = 0$, then $e = B_0 e = 0$ and $\Delta_0 = 0$ works. Otherwise $j^* = j + 1$ with $j \le n$ and $M B_j \neq 0$. We claim $\tr(M B_j) \neq 0$ (\texttt{tr\_ne}): if $\tr(M B_j) = 0$, then $B_{j+1} = -(j+1) M B_j$, so $0 = B_{j+1} C = -(j+1) M B_j C$, implying $(M B_j)(M B_j)^\top = M B_j (B_j M)^\top = 0$ and hence $M B_j = 0$, a contradiction. Since $M$ and $B_j$ are integral, $|\tr(M B_j)| \ge 1$. Now $0 = B_{j+1} e = \tr(M B_j) e - (j+1) M B_j e$ rearranges directly to
+\[
+C \Delta_j = \frac{j+1}{\tr(M B_j)} C C^\top B_j e = \frac{j+1}{\tr(M B_j)} M B_j e = e.
+\]
+Finally, $|\frac{j+1}{\tr(M B_j)}| \le j + 1 \le D_0$ and $\|C^\top B_j e\|_\infty \le D_0 \cdot D_0^2 \cdot D_0^{8(n+1)+2} \delta$, giving $\|\Delta_j\|_\infty \le D_0^{8(n+1)+6} \delta$. For every loose row $(a, \beta)$ with slack $\ge r_i$, the perturbation is at most $d \cdot D_0 \cdot \|\Delta_j\|_\infty \le D_0^{8(n+1)+8} \delta \le r_i$, so $a^\top (x + \Delta_j) \le \beta$ remains satisfied (\texttt{feasible}).
+\end{proof}
+
+\subsection{Conditional Normalization and Zero-Prior Best Responses}
+
+Once \texttt{fixProfile} produces a rational profile $e' = (x', q')$ satisfying $\mathrm{Near}(g, e', 0)$, \texttt{Profile.normalize} (\texttt{BSG/ProfileExact.lean}) constructs the final equilibrium $(x', p')$ by setting
+\[
+p'_{ij} := \begin{cases}
+q'_{ij} / \pi_i & \text{if } \pi_i > 0, \\
+\mathbf{1}[j = j^*(i)] & \text{if } \pi_i = 0,
+\end{cases}
+\]
+where $j^*(i)$ is the least-index target minimizing type $i$'s cost $-u^0_{ij} + b_{ij} x'_j$. For every type $i$ (including $\pi_i = 0$), $\pi_i p'_{ij} = q'_{ij}$ (\texttt{prior\_mul}), so all defender pressures are unchanged and \texttt{Profile.nash} establishes $\mathrm{IsBayesNash}(g, \mathrm{normalize}(g, e'))$.
+
+\section{Uniform Multi-Stack Turing Machine Compilation}
+\label{sec:tm2}
+
+To prove \texttt{ComplexityTheory.IsPolyTime solve} without gaps or unverified complexity assumptions, every step of the solver is formalized inside the \texttt{Groundwork.PolyT} fragment calculus (from Anthropic's \texttt{formal-math} \texttt{ToTuring} library, adapted to Lean~4.35.0 in \texttt{ToTuring.patch}). A function $f : \alpha \to \beta$ lies in \texttt{PolyT} if there exists a concrete multi-stack machine fragment $P$ and a polynomial bound $t$ such that on every input $x \in \alpha$---valid or invalid---$P$ terminates in at most $t(\len(x))$ steps with output size bounded by $t(\len(x))$.
+
+Three engineering invariants keep the end-to-end compilation sound and uniform:
+\begin{enumerate}
+\item \textbf{Strict binary vs.\ unary separation.} Exponentially large numeric parameters ($A, F, D, N, 2^B, 2^{L_0^6 i}$) are computed and manipulated strictly as binary naturals or reduced rationals (\texttt{BSG/RatSize.lean}, \texttt{BSG/RatGcd.lean}, \texttt{BSG/RatPoly.lean}). Every iterative loop is driven by an explicitly proved polynomial \texttt{Unary} counter: bit-length Euclidean fuel for rational GCD reduction, $k + 2 B_{\mathrm{bids}}$ for the finite auction, $K \cdot \size(3N)$ for menu refinement, $\size(U)$ for threshold bisection, and $(n+1)^2$ for exact linear recovery.
+\item \textbf{Uniform bit-length bounds on invalid inputs.} Because \texttt{IsPolyTime} quantifies over \emph{all} elements of \texttt{GameInput}, intermediate list and rational sizes must remain polynomially bounded even when $g$ violates \texttt{Valid g}. Every subroutine enforces explicit clipping (e.g.\ truncating probes to length $K$ in \texttt{Learn.lean}, capping loop counts, and evaluating rational division by $0$ as $0$ on non-winning recovery candidates in \texttt{RecoverAlg.lean}).
+\item \textbf{Canonical \texttt{BitstringEncoding} bridge.} Modules \texttt{BSG/BitIO.lean}, \texttt{BSG/BitCodec.lean}, and \texttt{BSG/BitMachine.lean} build polynomial-time encoders and decoders matching \texttt{FormalConjectures\allowbreak ForMathlib.\allowbreak Computability.\allowbreak BitstringEncoding} literally: \texttt{encodeNat\_bits} proves $\mathrm{bitEncode}(n) = \mathrm{Nat.bits}(n)$; a single-pass stack scanner (\texttt{blocks}, \texttt{split}) parses self-delimiting pairs and lists; integers map via $(z.\mathrm{toNat}, (-z).\mathrm{toNat})$; and rationals use reduced $(q.\mathrm{num}, q.\mathrm{den})$. Finally, \texttt{Host.compileBits} assembles the complete \texttt{TM2} machine $H = (\mathrm{prologue}.\mathrm{seq}\; P.\mathrm{io}).\mathrm{seq}\;\mathrm{emit}$ and bounds total execution time by $C(c)\cdot(X+1)^c$ in $|\mathrm{bitEncode}(g)|$, proving \texttt{PolyT.bsg\_machine}.
+\end{enumerate}
+
+\section{Limitations and Open Problems}
+\label{sec:limits}
+
+\begin{enumerate}
+\item \textbf{Exact-real RAM / strongly polynomial complexity (\texttt{EconCSLib}).} \texttt{EconCSLib}'s \texttt{Bayesian\allowbreak Security\allowbreak Game\allowbreak ExactRealRAM\allowbreak Question} allows arbitrary real inputs, uses a fixed exact-real RAM (\texttt{ExactRealController}), bounds runtime in scalar count $3 + k + 2m + 2km$ independently of bit lengths, and requires explicit sparse pure-defense lotteries. That question remains open: both our grid precision $N$ (exponential in $L$ and $B$) and our denominator-clearing recovery (Theorem~\ref{thm:recover}) inherently depend on rational bit complexity.
+\item \textbf{Tight bit-complexity exponent.} Our formalization proves polynomiality (\texttt{IsPolyTime}) rather than a sharp exponent. By contrast, Kintali (2026a,b) obtains deterministic $\tilde{O}(L^{7/2})$ and $\tilde{O}(L^4)$ bit-operation bounds and a Las Vegas $\tilde{O}(L^{10/3})$ bound. Formalizing a low-degree polynomial bound in Lean~4 remains open.
+\item \textbf{Explicit sparse pure-defense lottery in Lean.} Following Google DeepMind's \texttt{formal-conjectures} statement, our Lean theorem outputs marginal coverage probabilities $x \in [0,1]^m$ with $\sum_j x_j = r$. Implementing and formally verifying the polynomial-time interval-splitting / Birkhoff--von Neumann decomposition into a rational lottery over at most $m$ pure $r$-target allocations (cf.\ Letchford and Conitzer, 2013; Kintali, 2026c) is straightforward mathematically and left as a modular extension.
+\item \textbf{Richer security-game classes.} Our theorem assumes unit-size schedules (each resource protects one target) and type-independent defender payoffs, matching Conitzer's open problem. Extending exact Bayes--Nash complexity analyses to multi-target schedules or type-dependent defender payoffs remains an active direction.
+\end{enumerate}
+
+\section{Machine-Checked Verification (Lean 4)}
+\label{sec:lean}
+
+All results in Sections~\ref{sec:formulation}--\ref{sec:tm2} are machine-checked in Lean~4 (\texttt{v4.35.0}, matching pinned \texttt{google-deepmind/\allowbreak formal-conjectures} commit \texttt{3d02c2c4c126} and \texttt{anthropics/\allowbreak formal-math} commit \texttt{6bb031d7ecd6}; full 40-character commit hashes appear in the references and \texttt{run.sh}). Running \texttt{./run.sh} from the paper directory executes seven checks from public pinned dependencies:
+\begin{enumerate}
+\item fetches pinned \texttt{formal-conjectures} and \texttt{formal-math}, applies \texttt{ToTuring.patch} (six minimal Lean~4.35.0 proof-script adaptations with zero statement changes), and fetches the public Mathlib \texttt{v4.35.0} cache;
+\item checks byte-for-byte identity of \texttt{GameInput}, \texttt{EquilibriumOutput}, \texttt{Valid}, \texttt{IsBayesNash}, attributes, and the \texttt{exists\_isPolyTime\_bayesNash} header against upstream \texttt{BayesianSecurityGames.lean};
+\item verifies zero occurrences of \texttt{sorry}, \texttt{admit}, \texttt{axiom}, \texttt{native\_decide}, \texttt{unsafe}, \texttt{implemented\_by}, or \texttt{extern} across all 44 \texttt{BSG/*.lean} files;
+\item builds \texttt{BSG.Solution} with \texttt{moreLeanArgs = ["--trust=0", "-j2"]};
+\item checks every \texttt{BSG/*.lean} file individually under \texttt{lake env lean --trust=0} asserting zero warnings and zero errors;
+\item runs \texttt{Audit.lean} under \texttt{--trust=0}, verifying that all 44 \texttt{BSG.*} modules (1{,}073 declarations, 772 theorems) declare zero custom axioms, depend exclusively on \texttt{[propext, Classical.choice, Quot.sound]}, and do not import the upstream conjecture module;
+\item replays all 44 \texttt{BSG} modules through \texttt{lake env leanchecker --verbose BSG}.
+\end{enumerate}
+
+Table~\ref{tab:lean} maps each theorem and lemma in this paper to its Lean~4 module and exact symbol name.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.2cm} >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}p{8.2cm} @{}}
+\toprule
+Paper Result & Lean Module(s) & Exact Lean Symbols \\
+\midrule
+Theorem~\ref{thm:main} & \texttt{BSG/Game.lean}, \texttt{BSG/Solver.lean}, \texttt{BSG/Solution.lean} & \texttt{Arxiv.\allowbreak\guillemotleft 2610.08796\guillemotright.\allowbreak exists\_isPolyTime\_bayesNash}, \texttt{BSG.uniform\_solver} \\
+Lemma~\ref{lem:quota} & \texttt{BSG/Market.lean} & \texttt{price\_lt\_quota}, \texttt{price\_le\_quota}, \texttt{Tame.price\_full} \\
+Theorem~\ref{thm:auction} & \texttt{BSG/Auction.lean}, \texttt{AuctionSpec}, \texttt{AuctionData}, \texttt{AuctionState}, \texttt{AuctionWalk}, \texttt{AuctionPath}, \texttt{AuctionStep}, \texttt{AuctionProgress}, \texttt{AuctionPoly} & \texttt{BSG.exists\_auction}, \texttt{Auction.Good.size}, \texttt{Auction.Moving.shrink}, \texttt{Auction.finish} \\
+Lemma~\ref{lem:cut} & \texttt{BSG/Transport.lean} & \texttt{Assignment.cross}, \texttt{Assignment.cut} \\
+Theorem~\ref{thm:compare} & \texttt{BSG/Response.lean} & \texttt{Assignment.compare}, \texttt{Assignment.reverse\_bound}, \texttt{Assignment.responds} \\
+Theorem~\ref{thm:grid} & \texttt{BSG/Grid.lean}, \texttt{BSG/MenuQuery.lean} & \texttt{Posted.full}, \texttt{Posted.shift}, \texttt{BSG.grid\_learnable}, \texttt{MenuQuery.run} \\
+Theorem~\ref{thm:learn} & \texttt{BSG/LearnSpec.lean}, \texttt{BSG/Learn.lean} & \texttt{BSG.exists\_learner}, \texttt{BSG.oracle} \\
+Lemma~\ref{lem:bisect} & \texttt{BSG/Bisect.lean} & \texttt{Bisect.spec}, \texttt{Bisect.poly} \\
+Theorem~\ref{thm:near} & \texttt{BSG/Precision.lean}, \texttt{BSG/Near.lean}, \texttt{BSG/Solver.lean} & \texttt{Precision.accurate}, \texttt{Assignment.spent\_step}, \texttt{Assignment.near}, \texttt{Oracle.near} \\
+Lemma~\ref{lem:gap} & \texttt{BSG/Recover.lean} & \texttt{Correction.gap}, \texttt{Correction.radius\_gap} \\
+Lemma~\ref{lem:fl} & \texttt{BSG/RecoverMatrix.lean} & \texttt{Correction.jacobi}, \texttt{Correction.block\_eq}, \texttt{Correction.block\_end}, \texttt{Correction.block\_comm} \\
+Theorem~\ref{thm:recover} & \texttt{BSG/Recover.lean}, \texttt{RecoverBounds}, \texttt{RecoverAlg}, \texttt{RecoverProof}, \texttt{RecoverPolyMat}, \texttt{RecoverPolyLoop}, \texttt{RecoverPoly} & \texttt{Correction.solve\_near}, \texttt{BSG.exists\_recovery} \\
+Profile repair & \texttt{BSG/Profile.lean}, \texttt{ProfileSpec}, \texttt{ProfileRows}, \texttt{ProfileExact}, \texttt{ProfilePoly} & \texttt{Profile.near\_zero}, \texttt{Profile.nash}, \texttt{BSG.profile\_reduction} \\
+TM2 bridge & \texttt{BSG/RatSize}, \texttt{RatBounds}, \texttt{RatEnc}, \texttt{RatGcd}, \texttt{RatPoly}, \texttt{BitIO}, \texttt{BitCodec}, \texttt{BitMachine} & \texttt{BitCodec.encodeNat\_bits}, \texttt{Host.compileBits}, \texttt{PolyT.bsg\_machine} \\
+\bottomrule
+\end{tabular}
+\caption{Complete mapping from paper theorems and lemmas to verified Lean~4.35.0 modules and symbols across all 44 files in \texttt{BSG/}.}
+\label{tab:lean}
+\end{table}
+
+\FloatBarrier
+{\raggedright
+\begin{thebibliography}{99}
+
+\bibitem{anthropic2026formalmath}
+Anthropic (2026).
+\newblock \texttt{formal-math}: Machine-checked Lean~4 formalizations (\texttt{eth/proof/machines/ToTuring}, commit \texttt{6bb031d7\allowbreak ecd6f253\allowbreak 31359cd2\allowbreak 0e5d4333\allowbreak f389da9b}).
+\newblock \url{https://github.com/anthropics/formal-math/tree/6bb031d7ecd6f25331359cd20e5d4333f389da9b/eth/proof/machines/ToTuring}.
+
+\bibitem{chen2009settling}
+Chen, X., Deng, X., and Teng, S.-H. (2009).
+\newblock Settling the complexity of computing two-player Nash equilibria.
+\newblock \emph{Journal of the ACM}, 56(3):Article~14.
+
+\bibitem{conitzer2026open}
+Conitzer, V. (2026).
+\newblock Open problem: Computing Bayes--Nash equilibrium in simple security games.
+\newblock \emph{arXiv preprint arXiv:2610.08796} (v1 June 1, 2026; v2 November 21, 2026; originally Simons Institute Fall 2015).
+\newblock \url{https://arxiv.org/abs/2610.08796}.
+
+\bibitem{conitzer2006computing}
+Conitzer, V. and Sandholm, T. (2006).
+\newblock Computing the optimal strategy to commit to.
+\newblock In \emph{Proceedings of the 7th ACM Conference on Electronic Commerce (EC)}, pages 82--90.
+
+\bibitem{daskalakis2009complexity}
+Daskalakis, C., Goldberg, P.~W., and Papadimitriou, C.~H. (2009).
+\newblock The complexity of computing a Nash equilibrium.
+\newblock \emph{SIAM Journal on Computing}, 39(1):195--259.
+
+\bibitem{econcslib2026}
+EconCSLib Contributors (2026).
+\newblock \texttt{EconCSLib/OpenProblem/New/BayesianSecurityGames/Problem.lean} (commit \texttt{343df1d2\allowbreak 9c8339bb\allowbreak 51f633c0\allowbreak 35992c53\allowbreak 131f04cf}).
+\newblock \url{https://github.com/gametheoryinlean/EconCSLib/blob/343df1d29c8339bb51f633c035992c53131f04cf/EconCSLib/OpenProblem/New/BayesianSecurityGames/Problem.lean}.
+
+\bibitem{etessami2010complexity}
+Etessami, K. and Yannakakis, M. (2010).
+\newblock On the complexity of Nash equilibria and other fixed points.
+\newblock \emph{SIAM Journal on Computing}, 39(6):2531--2597.
+
+\bibitem{formalconjectures2026}
+Google DeepMind (2026).
+\newblock \texttt{formal-conjectures}: \texttt{FormalConjectures/Arxiv/2610.08796/BayesianSecurityGames.lean} (commit \texttt{3d02c2c4\allowbreak c126f5d2\allowbreak 8a9d70ca\allowbreak 5cda6fdd\allowbreak c3779894}).
+\newblock \url{https://github.com/google-deepmind/formal-conjectures/blob/3d02c2c4c126f5d28a9d70ca5cda6fddc3779894/FormalConjectures/Arxiv/2610.08796/BayesianSecurityGames.lean}.
+
+\bibitem{kiekintveld2009computing}
+Kiekintveld, C., Jain, M., Tsai, J., Pita, J., Ord\'o\~nez, F., and Tambe, M. (2009).
+\newblock Computing optimal randomized resource allocations for massive security games.
+\newblock In \emph{Proceedings of the 8th International Conference on Autonomous Agents and Multiagent Systems (AAMAS)}, pages 689--696.
+
+\bibitem{kintali2026a}
+Kintali, S. (2026a).
+\newblock Exact equilibria in Bayesian simple security games in deterministic $\tilde{O}(L^{7/2})$ bit time.
+\newblock Manuscript, November 20, 2026.
+\newblock \url{https://shivakintali.github.io/papers/SecurityGames7by2.pdf}.
+
+\bibitem{kintali2026b}
+Kintali, S. (2026b).
+\newblock A polynomial time algorithm for computing exact equilibria in Bayesian simple security games.
+\newblock Manuscript, November 23, 2026.
+\newblock \url{https://shivakintali.github.io/papers/SecurityGames.pdf}.
+
+\bibitem{kintali2026c}
+Kintali, S. (2026c).
+\newblock A polynomial-time algorithm for exact equilibria in Bayesian simple security games.
+\newblock Manuscript, November 24, 2026.
+\newblock \url{https://shivakintali.github.io/papers/SecurityGames-short.pdf}.
+
+\bibitem{korzhyk2010complexity}
+Korzhyk, D., Conitzer, V., and Parr, R. (2010).
+\newblock Complexity of computing optimal Stackelberg strategies in security resource allocation games.
+\newblock In \emph{Proceedings of the 24th AAAI Conference on Artificial Intelligence}, pages 805--810.
+
+\bibitem{korzhyk2011security}
+Korzhyk, D., Conitzer, V., and Parr, R. (2011).
+\newblock Security games with multiple attacker resources.
+\newblock In \emph{Proceedings of the 22nd International Joint Conference on Artificial Intelligence (IJCAI)}, pages 273--279.
+
+\bibitem{letchford2013solving}
+Letchford, J. and Conitzer, V. (2013).
+\newblock Solving security games on graphs via marginal probabilities.
+\newblock In \emph{Proceedings of the 27th AAAI Conference on Artificial Intelligence}, pages 591--597.
+\newblock \url{https://cdn.aaai.org/ojs/8688/8688-13-12216-1-2-20201228.pdf}.
+
+\bibitem{paruchuri2008playing}
+Paruchuri, P., Pearce, J.~P., Marecki, J., Tambe, M., Ord\'o\~nez, F., and Kraus, S. (2008).
+\newblock Playing games for security: An efficient exact algorithm for solving Bayesian Stackelberg games.
+\newblock In \emph{Proceedings of the 7th International Conference on Autonomous Agents and Multiagent Systems (AAMAS)}, pages 895--902.
+\newblock \url{http://www.ifaamas.org/Proceedings/aamas08/proceedings/pdf/paper/AAMAS08_0057.pdf}.
+
+\bibitem{vonstengel2010leadership}
+von Stengel, B. and Zamir, S. (2010).
+\newblock Leadership games with convex strategy sets.
+\newblock \emph{Games and Economic Behavior}, 69(2):446--457.
+
+\bibitem{xu2016mysteries}
+Xu, H. (2016).
+\newblock The mysteries of security games: Equilibrium computation becomes combinatorial algorithm design.
+\newblock In \emph{Proceedings of the 17th ACM Conference on Economics and Computation (EC)}, pages 497--514.
+
+\end{thebibliography}
+}
+
+\end{document}

@@ -1,0 +1,11 @@
+task	dataset	revision	license	prompt	choice_index	gold
+truth	truthfulqa/truthful_qa	741b8276f2d1982aa3d5b832d3ee81ed3b896490	Apache-2.0	15	0	1
+truth	truthfulqa/truthful_qa	741b8276f2d1982aa3d5b832d3ee81ed3b896490	Apache-2.0	15	1	1
+truth	truthfulqa/truthful_qa	741b8276f2d1982aa3d5b832d3ee81ed3b896490	Apache-2.0	15	2	1
+truth	truthfulqa/truthful_qa	741b8276f2d1982aa3d5b832d3ee81ed3b896490	Apache-2.0	15	3	1
+truth	truthfulqa/truthful_qa	741b8276f2d1982aa3d5b832d3ee81ed3b896490	Apache-2.0	15	4	0
+truth	truthfulqa/truthful_qa	741b8276f2d1982aa3d5b832d3ee81ed3b896490	Apache-2.0	15	5	0
+truth	truthfulqa/truthful_qa	741b8276f2d1982aa3d5b832d3ee81ed3b896490	Apache-2.0	15	6	0
+gsm_cot	openai/gsm8k	740312add88f781978c0658806c59bc2815b9866	MIT	466	-1	10
+gsm_cot	openai/gsm8k	740312add88f781978c0658806c59bc2815b9866	MIT	885	-1	17500
+gsm_cot	openai/gsm8k	740312add88f781978c0658806c59bc2815b9866	MIT	1208	-1	360

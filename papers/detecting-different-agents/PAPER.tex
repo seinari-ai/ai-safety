@@ -1,0 +1,246 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Distinguishing Finite-State Agents: Sharp Adaptive Horizons, Exact Coin Comparisons, and Arbitrarily High Detection Cost},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\B}{\mathbb{B}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\kl}{\mathrm{kl}}
+\newcommand{\info}{\mathrm{info}}
+\newcommand{\mix}{\mathrm{mix}}
+\newcommand{\score}{\mathrm{score}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Distinguishing Finite-State Agents:\\Sharp Adaptive Horizons, Exact Coin Comparisons, and Arbitrarily High Detection Cost}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+How long can two distinct finite-state stochastic agents look statistically identical to an interactive evaluator, and how many replies are required to tell them apart reliably once a difference appears? By a classical theorem of Paz (1971), two stochastic sequential machines with $n$ and $m$ hidden states have identical open-loop laws if and only if they agree on all input-response words of length at most $n+m-1$. We lift this bound to arbitrary bounded randomized adaptive decision trees with early stopping and prove that a single full-support recorded randomized design of depth $n+m-1$ identifies the exact same population equivalence class.
+
+We then decouple the \emph{witness horizon} completely from the \emph{statistical detection cost}. For every pair of positive state counts $(n,m)$ and every rational $R \ge 10$, we construct strictly positive rational edge-emitting binary agents of sizes $n$ and $m$ whose hidden states are drawn uniformly and independently every round, whose conditional response bias on every hidden edge is at most $1/R$ from a fair coin, whose shortest distinguishing adaptive experiment has exact length $n+m-1$, and for which every bounded randomized adaptive test---as well as every limit of convergent truncations---achieving error at most $\varepsilon \in (0,1/2)$ under both hypotheses requires at least $\frac{1}{8}(1-2\varepsilon)\log\bigl(\frac{1-\varepsilon}{\varepsilon}\bigr)R(R-2)$ expected responses under either agent. At $n=m=3$, $R=10^{27}$, and $\varepsilon = 0.05$, the two laws differ in round $5$ yet require strictly more than $3.3 \times 10^{53}$ expected replies. For a companion positive-pole $3$-state pair ($t = 1/21600$, first-block total variation $\tau < 9.84 \times 10^{-27}$), an exact $8$-coordinate rational posterior filter certifies two-sided coin comparisons yielding strictly more than $1.24 \times 10^{52}$ expected rounds.
+
+We further construct a stationary \emph{state-emitting} marker family with strictly positive mixing transitions ($T_{ij} \ge \pi_j/2$) that simultaneously attains exact horizon $n+m-1$, unbounded detection cost, and the sharp fixed-error vanishing-signal minimax limit $\tau^2 M(\varepsilon) \to \frac{1}{2}(1-2\varepsilon)\log\frac{1-\varepsilon}{\varepsilon}$. Finally, we abstract this limit into a history-uniform observable criterion---combining a directed KL potential budget with a sustained one-step extraction policy---valid beyond fixed state counts or stationarity, and show via a $2$-state positive-transition counterexample that first-block total variation $\tau$ alone cannot lower error below $(1-\tau)/2$. Every result is formalized and audited in Lean~4.33.0 under \code{--trust=0} across 38 modules (1,177 declarations, 773 theorems) using standard axioms only.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Interactive behavioral audits evaluate candidate agents by issuing interventions adaptively, observing responses, choosing when to stop, and declaring a verdict. Two distinct questions govern such audits: (1) how many rounds can two different finite-state agents agree identically in observable law before any distinguishing experiment exists, and (2) once a distinguishing experiment exists at finite horizon $L$, how many interactions are needed to identify the agent reliably at error level $\varepsilon$?
+
+A common intuition equates a short distinguishing horizon or a small hidden state count with a modest audit budget. We prove that the witness horizon and statistical detection cost are completely decoupled even under strong regularity: strict positivity, rational parameters, iid uniform hidden states or rapid geometric mixing ($T_{ij} \ge \pi_j/2$), and unrestricted adaptive control.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.3cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{Result} & \textbf{Headline statement} & \textbf{Verified Lean identifiers} \\
+\midrule
+Theorem~\ref{thm:A} (\S\ref{sec:horizon}) & Adaptive trees of horizon $k$ distinguish $P, Q$ iff an open-loop word of length $\le k$ does; horizon $n+m-1$ ($d-1$ on shared kernel) and single full-support design suffice. & \code{horizon}, \code{same\_kernel}, \code{adaptive\_iff}, \code{adaptive\_horizon}, \code{first\_conditional}, \code{design\_iff} \\
+Theorem~\ref{thm:B} (\S\ref{sec:sharp}) & All-size $(n,m)$ iid-hidden edge-emitting pairs attain exact horizon $n+m-1$ and cost $\ge \frac{1}{8}\kappa(\varepsilon)R(R-2)$. At $n=m=3, R=10^{27}, \varepsilon=0.05$: $>3.3\times 10^{53}$ replies; positive-pole filter: $>1.24\times 10^{52}$. & \code{Sharp.optimal}, \code{Sharp.joint}, \code{Sharp.three}, \code{Close.finite\_cost}, \code{Poles.finite}, \code{Poles.tightened} \\
+Theorem~\ref{thm:C} (\S\ref{sec:state}) & State-emitting stationary mixing pairs ($T_{ij} \ge \pi_j/2$) attain exact horizon $n+m-1$, unbounded cost, and sharp limit $\tau^2 M(\varepsilon) \to \frac{1}{2}\kappa(\varepsilon)$. & \code{State.optimal}, \code{State.joint}, \code{State.bounds}, \code{State.sharp\_expected} \\
+Theorem~\ref{thm:D} (\S\ref{sec:observable}) & Directed KL potential budget + sustained one-step extraction implies $\tau^2 M(\varepsilon) \to \frac{1}{2}\kappa(\varepsilon)$ without fixed state counts; first-block TV $\tau$ alone leaves $\varepsilon < (1-\tau)/2$ infeasible. & \code{State.observable\_limit}, \code{Once.gap}, \code{Once.impossible} \\
+\bottomrule
+\end{tabular}
+\caption{Overview of the four main theorems and their primary Lean~4.33.0 entry points.}
+\label{tab:summary}
+\end{table}
+
+\section{Controlled Stochastic Agents and Adaptive Experiments}
+\label{sec:model}
+
+Let $A$ be an intervention alphabet, $B$ a finite observation alphabet (\code{Fintype B}), and $S, U$ finite hidden state spaces of sizes $n = |S|$ and $m = |U|$.
+
+\begin{definition}[Controlled stochastic machine, \code{Machine A B S}]
+\label{def:machine}
+A machine $P$ consists of an initial distribution $\alpha : S \to \R_{\ge 0}$ ($\sum_s \alpha(s) = 1$) and nonnegative transition-emission matrices $M(a,b) \in \R_{\ge 0}^{S \times S}$ with $\sum_{b \in B}\sum_{t \in S} M(a,b)_{s,t} = 1$ for every $a \in A, s \in S$. For $w = ((a_1,b_1),\dots,(a_k,b_k)) \in (A \times B)^*$, its open-loop probability is $P.\mathrm{law}(w) = \alpha\,M(a_1,b_1)\cdots M(a_k,b_k)\,\one$.
+\end{definition}
+
+\begin{definition}[Adaptive decision trees and randomized experiments]
+\label{def:experiment}
+A deterministic bounded test $t : \code{Test}\ A\ B\ k$ either stops with a verdict (\code{stop yes}) or issues an intervention $a \in A$ and branches on $b \in B$ into a continuation of depth $k-1$ (\code{ask a next}). Its unnormalized acceptance mass $P.\mathrm{accept}(t, u)$ is $\one[\mathrm{yes}]\,P.\mathrm{law}(u)$ at leaves and $\sum_{b \in B} P.\mathrm{accept}(\mathrm{next}\,b, u \mathbin{\Vert} (a,b))$ at internal nodes (requiring no division by zero-probability histories). A randomized experiment $e : \code{Experiment}\ A\ B\ k$ is a positive normalized linear functional $\mathrm{avg} : (\code{Test}\ A\ B\ k \to \R) \to_\R \R$ ($\mathrm{avg}\,1 = 1$), capturing an arbitrary common random tape independent of the agent, with report probability $P.\mathrm{report}(e) = e.\mathrm{avg}(t \mapsto P.\mathrm{accept}(t,[]))$. For binary observations $B = \B$, when $P.\mathrm{law}(u) > 0$ write $P.\mathrm{chance}(u,a) = P.\mathrm{law}(u \mathbin{\Vert} (a,\mathrm{true})) / P.\mathrm{law}(u)$ and expected query count $P.\mathrm{expected}(e) = e.\mathrm{avg}(t \mapsto P.\mathrm{duration}(t,[]))$. Convergent truncation sequences $e : \N \to \code{Experiment}\ A\ \B\ k$ allow unbounded stopping rules whenever report probabilities and expected durations converge. Write $\kappa(\varepsilon) = (1-2\varepsilon)\log\frac{1-\varepsilon}{\varepsilon}$ for $\varepsilon \in (0,1/2)$.
+\end{definition}
+\section{Adaptive Horizons and Single-Design Sufficiency}
+\label{sec:horizon}
+
+\begin{maintheorem}[Exact adaptive horizon and design reduction]
+\label{thm:A}
+Let $P$ and $Q$ be controlled stochastic machines on finite state spaces $S, U$ of sizes $n, m$, with joint observable rank
+\[
+  r = \mathrm{rank}(P,Q) = \dim_\R \mathrm{span}\bigl\{(M_P(w)\one,\, M_Q(w)\one) : w \in (A \times B)^*\bigr\} \le n+m.
+\]
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \emph{Linear-algebraic horizon (\code{horizon}, \code{same\_kernel}):} $P.\mathrm{law} = Q.\mathrm{law}$ if and only if $P.\mathrm{law}(w) = Q.\mathrm{law}(w)$ for all $w$ with $|w| < n+m$. If $S = U$ and $P.\mathrm{edge} = Q.\mathrm{edge}$, length at most $|S|-1$ suffices.
+  \item \emph{Adaptive equivalence (\code{adaptive\_iff}, \code{adaptive\_horizon}):} for every $k \in \N$, there exists an adaptive experiment $e : \code{Experiment}\ A\ B\ k$ with $P.\mathrm{report}(e) \neq Q.\mathrm{report}(e)$ if and only if there exists a word $w$ of length $|w| \le k$ with $P.\mathrm{law}(w) \neq Q.\mathrm{law}(w)$. Any distinguishing $e$ yields a witness $w$ with $|w| \le \min(k, r-1, n+m-1)$.
+  \item \emph{Positive-prefix conditional separation (\code{first\_conditional}):} at any shortest witness $u \mathbin{\Vert} (a,b)$, both machines assign the same positive mass $P.\mathrm{law}(u) = Q.\mathrm{law}(u) > 0$ and assign distinct next-response conditionals:
+  \[
+    \frac{P.\mathrm{law}(u \mathbin{\Vert} (a,b))}{P.\mathrm{law}(u)} \;\neq\; \frac{Q.\mathrm{law}(u \mathbin{\Vert} (a,b))}{Q.\mathrm{law}(u)}.
+  \]
+  \item \emph{Single full-support design (\code{design\_iff}):} for any $k$ and strictly positive $\mathrm{weight} : A^k \to \R_{>0}$, having
+  \[
+    \mathrm{weight}(w_A)\,P.\mathrm{law}(w) \;=\; \mathrm{weight}(w_A)\,Q.\mathrm{law}(w) \qquad \forall\,|w| = k
+  \]
+  is equivalent to $P.\mathrm{report}(e) = Q.\mathrm{report}(e)$ for every adaptive experiment $e : \code{Experiment}\ A\ B\ k$.
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}[Proof sketch]
+Over any field $K$ (\code{ControlledHorizon}), write $V_k = \mathrm{span}\{T_w v : |w| \le k\}$. If $V_{k+1} \subseteq V_k$, then $V_k$ is invariant under every $T_x$ and spans all future columns (\code{stable}). Hence every level before a shortest nonzero functional evaluation grows strictly in dimension, forcing $|w| < \dim V_{\mathrm{obs}}$ (\code{shortest\_rank}); applying this to $(M_P, M_Q)$ and $(\alpha_P, -\alpha_Q)$ proves (1)~\cite{paz1971,tzeng1992}. For (2), word agreement through $k$ forces identical \code{accept} masses on every deterministic tree of depth $k$ by induction, hence identical \code{report} under any linear average $e.\mathrm{avg}$; conversely, any witness $w$ is tested by a pure tree \code{word\_test} (\code{ControlledExperiment}). For (3), $P.\mathrm{law}(u)=Q.\mathrm{law}(u)=0$ would force both extensions to vanish by monotonicity. For (4), cancelling positive weights recovers length-$k$ words, and summing over $b \in B$ via \code{law\_step} recovers all shorter words inductively.
+\end{proof}
+
+\section{Simultaneous Sharpness and Arbitrarily High Detection Cost}
+\label{sec:sharp}
+
+\begin{definition}[One-step coin comparison, \code{ControlledCoin}]
+\label{def:coin}
+A strength-$h$ coin ($h \in (0,1)$) has head probabilities $\mathrm{high}(h)=(1+h)/2$ under $P$ and $\mathrm{low}(h)=(1-h)/2$ under $Q$, with KL divergence $\info(h) = h\log\frac{1+h}{1-h} \le \frac{2h^2}{1-h}$. A conditional pair $(p,q)$ is simulated by a strength-$h$ coin (\code{Channel h p q}) if $\exists a,b \in [0,1]$ with $\mix(\mathrm{high}(h),a,b)=p$ and $\mix(\mathrm{low}(h),a,b)=q$, equivalently $|p-q| \le h\min(p+q, 2-p-q)$ (\code{channel\_iff})~\cite{blackwell1951}. Conversely, $(p,q)$ extracts a strength-$h$ coin (\code{extract}) when $|p-q| \ge h\max(p+q, 2-p-q)$. Write \code{P.Below Q h} when $P.\mathrm{law}(u) > 0$, $Q.\mathrm{law}(u) > 0$, and \code{Channel h (P.chance u a) (Q.chance u a)} hold for all $u, a$.
+\end{definition}
+
+\begin{lemma}[Variational KL lower bound, \code{ControlledSamples}]
+\label{lem:kl}
+If \code{P.Below Q h} with $h \in (0,1)$, then for every bounded experiment $e : \code{Experiment}\ A\ \B\ k$ (and every convergent truncation sequence $e_k$) with $P.\mathrm{report} \ge 1-\varepsilon$ and $Q.\mathrm{report} \le \varepsilon$ ($\varepsilon \in (0,1/2]$), the expected query count $d$ under $P$ satisfies $\kappa(\varepsilon) \le d \cdot \info(h)$.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+Define $\score(x,y,a,b) = a\log x + (1-a)\log y - bx - (1-b)y + 1$ for $x,y > 0$. At each toss, \code{Coin.split} decomposes $\score$ into $\info(h)$ plus expected shifted scores, giving $\score(x,y,a,b) \le n\,\info(h)$ (\code{Procedure.bound}). Because $\score$ is affine in $(a,b)$, averaging over an arbitrary random tape $e.\mathrm{avg}$ commutes with $\score$ (\code{avg\_score}). Evaluating at $x = (1-\varepsilon)/\varepsilon$, $y = x^{-1}$ yields \code{Below.sample\_lower} and passes to convergent limits (\code{Below.limit\_lower}).
+\end{proof}
+
+\begin{maintheorem}[All-size sharp horizon with arbitrarily high cost]
+\label{thm:B}
+For all $n, m \ge 1$ and every rational $R \ge 10$, there exist strictly positive rational edge-emitting machines $P$ on $\mathrm{Fin}\,n$ and $Q$ on $\mathrm{Fin}\,m$ (\code{Sharp.joint}, \code{Sharp.optimal}) such that:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item Both have uniform iid hidden states ($\alpha_i = 1/d$, $\sum_b M(a,b)_{ij} = 1/d$) and every edge conditional satisfies $|d\,M(a,b)_{ij} - 1/2| \le 1/R$ (\code{Interior}, \code{Close}), which propagates to every history conditional: $|P.\mathrm{chance}(u,a)-1/2| \le 1/R$ (\code{Close.conditional}).
+  \item The shortest distinguishing adaptive experiment has exact length $L = n+m-1$: for all $k$, $(\exists e : \code{Experiment}\ \B\ \B\ k,\, P.\mathrm{report}(e) \neq Q.\mathrm{report}(e)) \iff L \le k$, with length-$L$ parity discrepancy $P.\mathrm{law}(w) - Q.\mathrm{law}(w) = \mathrm{parity}(w)\,g$ ($g \neq 0$).
+  \item Every bounded adaptive experiment and every convergent truncation sequence achieving error at most $\varepsilon \in (0,1/2)$ under both laws requires expected queries at least $\frac{1}{8}\kappa(\varepsilon)\,R(R-2)$ under $P$ and under $Q$ (\code{Cost}, \code{Close.finite\_cost}).
+  \item \emph{Concrete $3$-state bounds:}
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+    \item At $n=m=3$, $R = 10^{27}$, $\varepsilon = 0.05$ (\code{Sharp.three}): laws differ in round $5$ yet every bounded test and every convergent truncation requires strictly more than $3.3 \times 10^{53}$ expected replies.
+    \item For the positive-pole $3$-state pair $A = \{1/2, t, 2t\}$, $B = \{1/2+t^6, 3t, 4t\}$ at $t = 1/21600$ ($\tau < 9.84 \times 10^{-27}$), an exact $8$-coordinate rational posterior filter (\code{ControlledPoleFilter}) certifies \code{Poles.forward} (strength $103\times 10^{-28}$) and \code{Poles.reverse} (extraction $94\times 10^{-28}$ after $4$ steps), giving strictly more than $1.24 \times 10^{52}$ expected rounds at $5\%$ error (\code{Poles.finite}, \code{Poles.tightened}; tightening the $h = 155\times 10^{-28}$ threshold $>5.5\times 10^{51}$ of \code{Below.five\_percent}).
+  \end{itemize}
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}[Proof architecture]
+(1)~\emph{Finite-difference spectra (\code{ControlledMoments}):} for $L = n+m-1$ and $w_j = (-1)^j \binom{L}{j}$, the $L$-th forward difference gives $\sum_{j=0}^L w_j j^k = 0$ for $k < L$ and $(-1)^L L!$ at $k=L$, with $Z = \sum_{j=0}^{n-1} w_j = (-1)^{n-1}\binom{L-1}{n-1} \neq 0$. Setting $c^A_i = w_i/Z$ on $\{0,\dots,n-1\}$ and $c^B_j = -w_{n+j}/Z$ on $\{n,\dots,L\}$ yields unit-sum rational signed spectra matching through $k < L$ and differing by $(-1)^L L!/Z$ at $k=L$.
+(2)~\emph{Rank-one shear (\code{ControlledShear}):} on dimension $d$ with uniform row $u_i = 1/d$, let $b = c - u$ and $S_{ij} = b_j$. Then $S^2 = 0$, so $(I+S)^{-1} = I - S$ and $D = (I+S)\,\mathrm{diag}(\mathrm{pole})\,(I-S)$ satisfies $u D^k \one = \sum c_i\,\mathrm{pole}_i^k$.
+(3)~\emph{Positive iid realization and parity contrast (\code{ControlledPositive}, \code{ControlledParity}):} set $M(x,y) = \frac{1}{2}J + \mathrm{sign}(x,y)\,s\,D$ with $s = (1 + R n \|D_A\|_1 + R m \|D_B\|_1)^{-1}$. Every edge conditional is within $1/R$ of $1/2$ and $M(x,0)+M(x,1) = J$. Expanding any word inductively splits each step into a rank-one reset $\frac{1}{2}J$ (which cancels below $L$) and the centered step, yielding agreement for $|w| < L$ and exact parity contrast at $|w| = L$.
+(4)~\emph{Coin bound and certificate (\code{ControlledCloseness}, \code{ControlledThree}, \code{ControlledJoint}):} edge closeness propagates to all posteriors, so \code{Coin.near} gives \code{P.Below Q (2/R)}. Combining Lemma~\ref{lem:kl} with $\info(2/R) \le 8/(R(R-2))$ yields the general bound; at $R = 10^{27}$, $\varepsilon = 1/20$, $\log 19 > 294/100$ certifies $>3.3 \times 10^{53}$. For the positive-pole pair, \code{ControlledPoleFilter} tracks $x_j = \E[K^j\one \mid w]$ ($j=1,\dots,8$) in exact rationals, trapping $|\Delta x_1|$ in $[9.47, 10.23]\times 10^{-27}$ after $\ge 4$ observations.
+\end{proof}
+\section{State-Emitting Mixing Chains and the Exact Minimax Constant}
+\label{sec:state}
+
+If emissions depend solely on the current state and input, iid hidden states produce independent observations distinguishable in one round. Restricting to state-only emissions with a strictly positive, rapidly mixing transition matrix $T$ nevertheless preserves both the exact $n+m-1$ horizon and unbounded detection cost, while revealing the exact vanishing-signal minimax constant.
+
+\begin{maintheorem}[State-emitting mixing family and exact minimax limit]
+\label{thm:C}
+Fix positive integers $n, m \ge 1$ and set $D = n+m-2$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \emph{All-size mixing sharpness (\code{State.optimal}, \code{State.joint}):} for every $\varepsilon \in (0,1/2)$ and target budget $N > 0$, there exist stationary state-emitting rational machines $P$ (size $n$) and $Q$ (size $m$) whose transition matrices satisfy $T_{ij} \ge \pi_j/2$ (total variation contraction $\le 1/2$ per step) and whose emission probabilities lie in $[0.4, 0.6]$, such that the shortest distinguishing adaptive experiment has exact length $n+m-1$ while every bounded test and every convergent truncation achieving error $\le \varepsilon$ under both laws requires expected queries exceeding $N$.
+  \item \emph{Exact vanishing-signal minimax constant (\code{State.sharp\_expected}, \code{State.bounds}):} for every $(n,m)$, there exists a sequence of stationary state-emitting pairs $(P_i, Q_i)$ of sizes $(n,m)$ with first-block total variation $\tau_i = 2 D!\,t_i^{D+2} \to 0$ (or $\tau_i = t_i/2$ when $D=0$) such that for every fixed $\varepsilon \in (0,1/2)$, the minimax worse expected duration $M(P_i, Q_i, \varepsilon)$ over all bounded randomized tests and convergent truncations satisfies
+  \[
+    \lim_{i \to \infty} \tau_i^2\,M(P_i, Q_i, \varepsilon) \;=\; \frac{\kappa(\varepsilon)}{2} \;=\; \frac{1}{2}(1-2\varepsilon)\log\frac{1-\varepsilon}{\varepsilon}.
+  \]
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}[Proof sketch]
+For $D = d+e \ge 1$ ($d=n-1 \le e=m-1$), designate a marker state $0$ with emission bias $1/2 + t\,b(i)$ when output matches input, where $b = \one_{i=0}/\pi_0$ has mean $1$. Word laws depend solely on normalized positive-lag return moments $r_k = (T^k b)(0)$ ($k \ge 1$, \code{StateReturn}): matching $r_1,\dots,r_{D-1}$ forces agreement on all length-$D$ words, while length $D+1$ has uniform discrepancy $\pm t^2 2^{1-D}\Delta r_D$. Discarding pole $0$ from the order-$D$ finite-difference weights $w_j = (-1)^j\binom{D}{j}$ yields positive-sum spectra on $\{1,\dots,d\}$ and $\{d+1,\dots,D\}$ matching for $1 \le k < D$ and differing by $\pm D!$ at $k=D$ (\code{StateModes}). Lifting each group's rational shear $A$ via $T = \one\pi + t EAF$ (\code{StateLift}) attains $r_k = 1 + t^k z\alpha A^k\one$, $\tau = 2 D!\,t^{D+2}$, and $T_{ij} \ge \pi_j/2$ for small rational $t$.
+
+Tracking posterior means $m_j(w)$ of $EA^j\one$ (\code{StateFilter}, \code{StateAsymptotic}) yields $\Delta m_j(w)/t^{k+1} = 2\Delta \ell_{j+k}s_k(w) + o(1)$ uniformly across all histories of length $\ge D$, giving two-sided coin strengths $h_\pm = (1\pm \delta)\tau$ (\code{StateCompare}, \code{StateFamily}). For the upper bound, \code{ControlledWalk}, \code{ControlledBoundary}, and \code{ControlledSharpCost} build a bounded SPRT~\cite{wald1945}: after $D$ warm-up rounds, extract one strength-$h_-$ coin per step and stop at signed excess $\pm j$ ($j = \lfloor L/a \rfloor + 1$, $a = \log\frac{1+h_-}{1-h_-}$, $L = \log\frac{1-\varepsilon}{\varepsilon}$) or timeout $k > j/(h_-\eta)$. The discrete harmonic martingale $V(z) = (e^{-az}-e^{-aj})/(e^{aj}-e^{-aj})$ certifies error $\le \varepsilon$ and expected duration matching $\kappa(\varepsilon)/(2\tau^2)$ as $\tau \to 0$ and $\delta \to 0$ (\code{StateMinimax}, \code{StateEquivalent}).
+\end{proof}
+
+\section{Observable Criterion Beyond Marker Chains and First-Block Obstruction}
+\label{sec:observable}
+
+\begin{maintheorem}[Observable limit and nonstationary obstruction]
+\label{thm:D}
+The following two results separate sustained observable signal from one-shot total variation.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \emph{History-uniform observable limit (\code{State.observable\_limit}):} let $(P_i, Q_i)$ be any sequence of full-support binary controlled machines (over an arbitrary intervention alphabet $A$, with possibly growing finite state counts) satisfying $\tau_i \to 0^+$. Suppose that for every fixed $\delta \in (0,1)$, setting $H_i = (1+\delta)\tau_i$ and $h_i = (1-\delta)\tau_i$, eventually:
+  \begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+    \item \emph{Directed KL potential budget (\code{ControlledBudget}):} $\exists V_i : (A\times\B)^* \to \R_{\ge 0}$ with $V_i(\varepsilon) \le b_i = o(1)$ such that for all $w, a$,
+    \[
+      \kl\bigl(p_i(w,a)\mathbin{\|}q_i(w,a)\bigr) + p_i V_i\bigl(w\mathbin{\Vert}(a,1)\bigr) + (1-p_i)V_i\bigl(w\mathbin{\Vert}(a,0)\bigr) \;\le\; \frac{2H_i^2}{1-H_i} + V_i(w);
+    \]
+    \item \emph{Sustained one-step extraction (\code{ControlledSignal}, \code{ControlledWarm}):} a policy reaches a set $G_i$ within $D_i = o(\tau_i^{-2})$ rounds on every branch, and at every $w \in G_i$ some $a \in A$ keeps both successors in $G_i$ with $|p_i - q_i| \ge h_i\max(p_i+q_i, 2-p_i-q_i)$.
+  \end{itemize}
+  Then for every fixed $\varepsilon \in (0,1/2)$, $\lim_{i \to \infty} \tau_i^2 M(P_i, Q_i, \varepsilon) = \frac{1}{2}\kappa(\varepsilon)$.
+  \item \emph{First-block TV obstruction (\code{Once.gap}, \code{Once.impossible}):} consider the $2$-state positive-transition nonstationary pair whose initial bit has probability $p=(1+\tau)/2$ under $P$ and $q=(1-\tau)/2$ under $Q$, with transition rows $(1/2,1/2)$ thereafter. Every bounded adaptive experiment satisfies $|P.\mathrm{report}(e) - Q.\mathrm{report}(e)| \le \tau$; hence whenever $\tau < 1 - 2\varepsilon$, the feasible set at error $\varepsilon$ is empty.
+\end{enumerate}
+\end{maintheorem}
+
+\section{Behavioral Audits, Scope, and Mechanized Verification}
+\label{sec:verification}
+
+\paragraph{Behavioral audits and scope.}
+On models with at most $d$ hidden states, Theorem~\ref{thm:A} shows that a target goal label $G$ is population-identifiable precisely when every differently labelled pair differs on some word of length $\le 2d-1$. Two distinct barriers nevertheless govern behavioral auditing: (i)~\emph{structural equivalence}, where distinct goals induce identical laws at every horizon (for example, reversing $u \mapsto -u$ and replacing belief $B \mapsto 2J - B$ in a softmax planner $B P u$, compare~\cite{armstrong2018,skalse2023}), and (ii)~\emph{quantitative intractability}, where Theorem~\ref{thm:B} shows that state count alone gives no finite upper bound on the audit sample budget ($>3.3\times 10^{53}$ expected rounds on two $3$-state agents at $5\%$ error).
+
+\paragraph{Lean~4.33.0 verification (\code{--trust=0}).}
+Running \code{./run.sh} builds all 38 \code{Pure} modules together with \code{Seinari.Audit} and the umbrella module \code{DetectingDifferentAgents} under \code{--trust=0} (Mathlib \code{v4.33.0}, zero external packages), runs \code{Audit.lean} (reporting \code{Pure}: 38 modules, 1,177 declarations, 773 theorems; axioms \code{Quot.sound}, \code{Classical.choice}, \code{propext}), checks 21 headline \code{\#print axioms} declarations with zero \code{sorry} or custom axioms, and executes \code{verify\_numbers.py}.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Modules} & \textbf{Verified entry theorems} \\
+\midrule
+Horizon \& adaptive trees & \code{ControlledHorizon}, \code{ControlledExperiment} & \code{horizon}, \code{same\_kernel}, \code{adaptive\_iff}, \code{design\_iff} \\
+Coin comparison \& KL & \code{ControlledCoin}, \code{ControlledSamples}, \code{ControlledExtract} & \code{channel\_iff}, \code{extract}, \code{Below.sample\_lower}, \code{Below.limit\_lower} \\
+All-size iid sharpness & \code{ControlledMoments}, \code{ControlledShear}, \code{ControlledParity}, \code{ControlledPositive}, \code{ControlledSharp}, \code{ControlledCloseness}, \code{ControlledThree}, \code{ControlledJoint} & \code{Sharp.optimal}, \code{Sharp.joint}, \code{Sharp.three}, \code{Close.finite\_cost} \\
+Positive-pole filter & \code{ControlledPoles}, \code{ControlledPoleFilter} & \code{Poles.forward}, \code{Poles.reverse}, \code{Poles.finite}, \code{Poles.tightened} \\
+State-emitting mixing & \code{StateMachine}, \code{StateModes}, \code{StateLift}, \code{StateReturn}, \code{StateSharp}, \code{StateFilter}, \code{StateAsymptotic}, \code{StateCompare}, \code{StateFamily}, \code{StateCoins}, \code{StateJoint}, \code{StateMinimax}, \code{StateEquivalent} & \code{State.optimal}, \code{State.joint}, \code{State.bounds}, \code{State.sharp\_expected} \\
+Observable limit \& barrier & \code{ControlledWalk}, \code{ControlledBoundary}, \code{ControlledSharpCost}, \code{ControlledWarm}, \code{ControlledBudget}, \code{ControlledSignal}, \code{ControlledObservable}, \code{ControlledOnce} & \code{State.observable\_limit}, \code{Once.gap}, \code{Once.impossible} \\
+\bottomrule
+\end{tabular}
+\caption{Lean~4.33.0 verification inventory across the 38 audited \code{Pure} modules.}
+\label{tab:lean}
+\end{table}
+
+\begin{thebibliography}{16}
+\bibitem{paz1971} A.~Paz, \emph{Introduction to Probabilistic Automata}. New York: Academic Press, 1971.
+\bibitem{tzeng1992} W.-G. Tzeng, ``A polynomial-time algorithm for the equivalence of probabilistic automata,'' \emph{SIAM J.\ Comput.}, vol.~21, no.~2, pp.~216--227, 1992. doi:\href{https://doi.org/10.1137/0221017}{10.1137/0221017}.
+\bibitem{kiefer2011} S.~Kiefer, A.~S. Murawski, J.~Ouaknine, B.~Wachter, and J.~Worrell, ``Language equivalence for probabilistic automata,'' in \emph{CAV 2011}, LNCS 6806, pp.~526--540, 2011. doi:\href{https://doi.org/10.1007/978-3-642-22110-1_42}{10.1007/978-3-642-22110-1\_42}.
+\bibitem{cakir2021} M.~N. Cakir, M.~Saleemi, and K.-H. Zimmermann, ``On the Theory of Stochastic Automata,'' arXiv:\href{https://arxiv.org/abs/2103.14423}{2103.14423}, 2021.
+\bibitem{wieczynski2026} P.~Wieczy\'nski, ``Identifiability of finite-state $\varepsilon$-machines from finite summaries,'' arXiv:\href{https://arxiv.org/abs/2609.06735}{2609.06735}, 2026.
+\bibitem{gilbert1959} E.~J. Gilbert, ``On the identifiability problem for functions of finite Markov chains,'' \emph{Ann.\ Math.\ Stat.}, vol.~30, no.~3, pp.~688--697, 1959. doi:\href{https://doi.org/10.1214/aoms/1177706199}{10.1214/aoms/1177706199}.
+\bibitem{allman2009} E.~S. Allman, C.~Matias, and J.~A. Rhodes, ``Identifiability of parameters in latent structure models with many observed variables,'' \emph{Ann.\ Stat.}, vol.~37, no.~6A, pp.~3099--3132, 2009. doi:\href{https://doi.org/10.1214/09-AOS689}{10.1214/09-AOS689}.
+\bibitem{alexandrovich2016} G.~Alexandrovich, H.~Holzmann, and A.~Leister, ``Nonparametric identification and maximum likelihood estimation for hidden Markov models,'' \emph{Biometrika}, vol.~103, no.~2, pp.~423--434, 2016. doi:\href{https://doi.org/10.1093/biomet/asw001}{10.1093/biomet/asw001} (arXiv:\href{https://arxiv.org/abs/1404.4210}{1404.4210}).
+\bibitem{pitman2021} J.~Pitman and Z.~You, ``Stationary 1-dependent counting processes: from runs to bivariate generating functions,'' arXiv:\href{https://arxiv.org/abs/2105.08255}{2105.08255}, 2021.
+\bibitem{wald1945} A.~Wald, ``Sequential tests of statistical hypotheses,'' \emph{Ann.\ Math.\ Stat.}, vol.~16, no.~2, pp.~117--186, 1945. doi:\href{https://doi.org/10.1214/aoms/1177731118}{10.1214/aoms/1177731118}; A.~Wald and J.~Wolfowitz, ``Optimum character of the sequential probability ratio test,'' \emph{Ann.\ Math.\ Stat.}, vol.~19, no.~3, pp.~326--339, 1948. doi:\href{https://doi.org/10.1214/aoms/1177730197}{10.1214/aoms/1177730197}.
+\bibitem{blackwell1951} D.~Blackwell, ``Comparison of experiments,'' in \emph{Proc.\ Second Berkeley Symp.}, pp.~93--102, 1951; D.~Blackwell, ``Equivalent comparisons of experiments,'' \emph{Ann.\ Math.\ Stat.}, vol.~24, no.~2, pp.~265--272, 1953. doi:\href{https://doi.org/10.1214/aoms/1177729032}{10.1214/aoms/1177729032}.
+\bibitem{chernoff1959} H.~Chernoff, ``Sequential design of experiments,'' \emph{Ann.\ Math.\ Stat.}, vol.~30, no.~3, pp.~755--770, 1959. doi:\href{https://doi.org/10.1214/aoms/1177706205}{10.1214/aoms/1177706205}.
+\bibitem{nitinawarat2013} S.~Nitinawarat, G.~K. Atia, and V.~V. Veeravalli, ``Controlled sensing for multihypothesis testing,'' \emph{IEEE Trans.\ Autom.\ Control}, vol.~58, no.~10, pp.~2451--2464, 2013. doi:\href{https://doi.org/10.1109/TAC.2013.2261188}{10.1109/TAC.2013.2261188}.
+\bibitem{kiefersistla2016} S.~Kiefer and A.~P. Sistla, ``Distinguishing hidden Markov chains,'' in \emph{Proc.\ LICS 2016}, pp.~66--75, 2016. doi:\href{https://doi.org/10.1145/2933575.2933608}{10.1145/2933575.2933608}.
+\bibitem{armstrong2018} S.~Armstrong and S.~Mindermann, ``Occam's razor is insufficient to infer the preferences of irrational agents,'' in \emph{NeurIPS 2018}, arXiv:\href{https://arxiv.org/abs/1712.05812}{1712.05812}.
+\bibitem{skalse2023} J.~M.~V. Skalse, M.~Farrugia-Roberts, S.~Russell, A.~Abate, and A.~Gleave, ``Invariance in policy optimisation and partial identifiability in reward learning,'' in \emph{ICML 2023}, PMLR~202, pp.~32033--32058, 2023.
+\end{thebibliography}
+\end{document}

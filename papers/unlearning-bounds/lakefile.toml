@@ -1,0 +1,17 @@
+name = "unlearning_bounds"
+version = "0.1.0"
+defaultTargets = ["Unlearning", "Seinari"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "Unlearning"
+moreLeanArgs = ["--trust=0"]

@@ -1,0 +1,669 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\usepackage[colorlinks=true,citecolor=blue!60!black,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\hypersetup{
+  pdftitle={When Does Cancellation Characterize Property Elicitation?},
+  pdfauthor={Seinari Research}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cQ}{\mathcal{Q}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\cone}{\operatorname{cone}}
+\newcommand{\conv}{\operatorname{conv}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\intr}{\operatorname{int}}
+\newcommand{\argmin}{\operatorname*{argmin}}
+
+\title{When Does Cancellation Characterize Property Elicitation?}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+On a space with just nine outcomes, a statistical property admits a truthful real-valued loss on every countable collection of distributions, yet no single real-valued loss makes truthful reporting uniquely optimal on the entire closed probability simplex $\Delta_9$ (realizable as a Borel-measurable scalar map into $\R$, whereas every continuous scalar property on $\Delta_k$ satisfying $\mathbf{C}$ is globally elicitable; see the analytic remark in Section~\ref{sec:verify}). Addressing Question~1 of Frongillo, Kash, and Becker (COLT 2016), we determine when local cancellation conditions on the level sets of a property $\Gamma : \cP \to \cR$ suffice for global elicitability. Four natural conditions form a strict hierarchy: whether one loss works everywhere ($\mathbf{G}$), whether a countable menu of weakly truthful losses penalizes every wrong report somewhere in the menu ($\mathbf{S}$), whether each wrong move can be ruled out individually ($\mathbf{I}$), and whether every countable restriction works ($\mathbf{C}$), where the eliciting loss may depend on the chosen countable collection. Instantiating classical evenly convex separation in the weak dual pair of $\cP$-integrable outcome functions shows that $\mathbf{G}$ holds if and only if the origin lies outside the evenly convex hull of all directed transfers, whereas $\mathbf{S}$ lifts to $\mathbf{G}$ if and only if some covering sequence has $\sigma$-bounded absolute cost profiles (reducing to vertex regrets on any full finite simplex).
+
+The boundary governs the divide: on any open finite simplex (more generally, any midpoint-closed finite-alphabet family with at most countably many level sets trapped in proper exposed faces), all four conditions coincide; complete collapse also holds for one-dimensional affine families (including $|Y|=2$), countably controlled families with countable reports, and convex families whose occupied reports do not admit an injection of $\R$. Conversely, on the closed nine-outcome simplex $\Delta_9$, $\mathbf{S}$, $\mathbf{I}$, and $\mathbf{C}$ all hold while $\mathbf{G}$ fails because every countable cover demands unbounded slopes along a boundary line. Low-dimensional finite-alphabet constructions ($\intr(\Delta_3)$ and $\intr(\Delta_4)$) and infinite-alphabet examples complete the separation of every implication in $\mathbf{G} \Rightarrow \mathbf{S} \Rightarrow \mathbf{I} \Rightarrow \mathbf{C}$. All main theorems are formally verified in Lean~4 (\texttt{--trust=0}, standard axioms only).
+\end{abstract}
+
+\section{Introduction}
+
+On a space with just nine outcomes, a statistical property admits a truthful loss on every countable collection of distributions. Yet no single real-valued loss makes truthful reporting uniquely optimal on the entire closed probability simplex.
+
+The surprise sharpens immediately when we place this nine-outcome boundary counterexample (Theorem~\ref{thm:nine}) beside our positive open-simplex theorem (Theorem~\ref{thm:faces}). On any \emph{open} finite probability simplex, local cancellation and global elicitability coincide completely: if every countable subcollection of distributions admits a truthful loss, then one global loss works everywhere. On the \emph{closed} nine-outcome simplex $\Delta_9$, they separate: every countable subcollection admits a truthful loss---note that this loss may depend on the chosen countable collection---and even a single countable menu of weakly truthful losses separates every wrong move, yet no single real-valued loss works across all of $\Delta_9$. That contrast focuses the entire paper on one question: \emph{which boundary points break the passage from local cancellation to a single global loss?}
+
+\paragraph{Definitions and scope.}
+In empirical risk minimization, a \emph{report} is the value or vector $r \in \cR$ that a loss asks a model to predict. A statistical property $\Gamma : \cP \to \cR$ is \emph{elicitable} if there exists a real-valued loss $L : \cR \times Y \to \R$, with each $L(r,\cdot)$ measurable and $\mu$-integrable for every $\mu \in \cP$, such that
+\begin{equation}\label{eq:elicit}
+\forall \mu \in \cP, \qquad \{\Gamma(\mu)\} = \argmin_{r \in \cR} \E_{y \sim \mu}[L(r,y)].
+\end{equation}
+Throughout this series, we distinguish correctness at \emph{exact optima} (the strict singleton-argmin elicitability~\eqref{eq:elicit} studied here) from guarantees for \emph{nearly optimal reports} (calibration, studied in our companion convex-surrogate papers); report dimension or report-set cardinality alone gives no runtime or sample-complexity bound. This convention follows Frongillo and Kash~\cite{frongillo2021complexity} and Frongillo, Kash, and Becker~\cite{frongillo2016open}, who asked at COLT 2016 (Question~1) for a geometric characterization of elicitable properties $\Gamma : \cP \to \R^k$ via their level sets $\Gamma^{-1}(r)$. Because~\eqref{eq:elicit} depends only on the level-set partition and imposes no topology on $\cR$, our nine-outcome counterexample encodes into scalar real reports $\tilde{\Gamma} : \Delta_9 \to \R$ via an injection $\cR \hookrightarrow \R$; an analytic remark in Section~\ref{sec:verify} (outside the Lean audit) shows that this encoding can be chosen \emph{Borel measurable}, whereas no \emph{continuous} scalar counterexample exists on any closed simplex $\Delta_k$.
+
+Classical characterizations resolve~\eqref{eq:elicit} under strong structural hypotheses: Osband~\cite{osband1985}, Lambert, Pennock, and Shoham~\cite{lambert2008}, and Steinwart, Pasin, Williamson, and Zhang~\cite{steinwart2014} characterize continuous or regular scalar properties via convex level sets and identification functions; Lambert~\cite{lambert2019} characterizes finite-valued properties via power diagrams; and Frongillo and Kash~\cite{frongillo2015,frongillo2021geb} establish convex-potential representations. Outside those regular or finite-range settings---especially when $\cP$ contains simplex boundary faces---four concrete questions separate local truthfulness from global elicitability:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+\item \emph{Can one loss work everywhere?} (Global elicitability, formally $\mathbf{G}$.)
+\item \emph{Can a countable menu of weakly truthful losses penalize every wrong report somewhere in the menu?} (Countable covering, formally $\mathbf{S}$.)
+\item \emph{Can each wrong move be ruled out individually by some weakly truthful loss?} (Individual irreversibility, formally $\mathbf{I}$.)
+\item \emph{Does every countable restriction $\Gamma|_{\cQ}$ admit a truthful loss (allowed to depend on $\cQ$)?} (Countable determination, formally $\mathbf{C}$.)
+\end{enumerate}
+
+Figure~\ref{fig:implications} maps the universal implications $\mathbf{G} \Rightarrow \mathbf{S} \Rightarrow \mathbf{I} \Rightarrow \mathbf{C}$ together with the exact theorems that collapse them on open simplices and break every reverse arrow.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  scale=0.88, transform shape,
+  box/.style={draw=black!75, rounded corners=3pt, fill=blue!4, minimum width=2.45cm, minimum height=0.88cm, align=center, font=\small},
+  arr/.style={-{Stealth[length=5pt]}, thick, draw=black!80},
+  brk/.style={-{Stealth[length=5pt]}, dashed, thick, draw=red!70!black}
+]
+  \node[box] (G) at (0,0) {\textbf{G}\\One loss};
+  \node[box] (S) at (4.3,0) {\textbf{S}\\Countable menu};
+  \node[box] (I) at (8.6,0) {\textbf{I}\\Individual moves};
+  \node[box] (C) at (12.9,0) {\textbf{C}\\Countable subsets};
+
+  \draw[arr] (G) -- node[above, font=\scriptsize] {Thm.~\ref{thm:universal}} (S);
+  \draw[arr] (S) -- node[above, font=\scriptsize] {Thm.~\ref{thm:universal}} (I);
+  \draw[arr] (I) -- node[above, font=\scriptsize] {Thm.~\ref{thm:universal}} (C);
+
+  \draw[brk, bend left=26] (S.south) to node[below, font=\scriptsize, text=red!75!black, align=center] {$\not\Rightarrow$ $\Delta_9$ (Thm.~\ref{thm:nine}),\\$\intr(\Delta_4)$ (Thm.~\ref{thm:four})} (G.south);
+  \draw[brk, bend left=26] (I.south) to node[below, font=\scriptsize, text=red!75!black, align=center] {$\not\Rightarrow$ $\intr(\Delta_3)$ (Thm.~\ref{thm:three}),\\$\intr(\Delta_4)$ (Thm.~\ref{thm:four})} (S.south);
+  \draw[brk, bend left=26] (C.south) to node[below, font=\scriptsize, text=red!75!black, align=center] {$\not\Rightarrow$ Nonatomic on $\R$\\(Thm.~\ref{thm:atoms})} (I.south);
+
+  \draw[arr, blue!65!black, rounded corners=4pt] (C.north) -- ++(0,0.68) -| node[pos=0.25, above, font=\scriptsize, text=blue!70!black] {Collapse $\mathbf{C} \Rightarrow \mathbf{G}$ on $\intr(\Delta_k)$ (Thm.~\ref{thm:faces}) and 1D / controlled / sub-continuum regimes (Thm.~\ref{thm:positive})} (G.north);
+\end{tikzpicture}
+\caption{The four conditions $\mathbf{G}, \mathbf{S}, \mathbf{I}, \mathbf{C}$ (defined precisely in Section~2) with exact theorem numbers for universal implications, open-simplex collapse, and separating counterexamples. On closed $\Delta_k$, $\mathbf{I} \Leftrightarrow \mathbf{S}$ automatically (Theorem~\ref{thm:series}(2)), isolating $\mathbf{S} \not\Rightarrow \mathbf{G}$ at $k=9$.}
+\label{fig:implications}
+\end{figure}
+
+\paragraph{Reading route and summary of main results.}
+We proceed from the formal hierarchy and summation criterion (Section~2), to the positive open-simplex and low-complexity collapse regimes (Section~\ref{sec:positive}), to the nine-outcome boundary proof (Section~\ref{sec:nine}), to low-dimensional finite-alphabet separations (Section~\ref{sec:lowdim}), and finally to infinite-alphabet separations organized by the implication each breaks (Section~\ref{sec:infinite}):
+\begin{enumerate}[leftmargin=1.8em,itemsep=3pt,topsep=3pt]
+\item \emph{Universal evenly convex criterion and $\sigma$-bounded summation (Theorems~\ref{thm:universal} and~\ref{thm:series}).} Instantiating classical evenly convex separation~\cite{fenchel1952,goberna2006} in the product topology on $\R^{V_{\cP}^{\cR}}$ yields $\mathbf{G} \Leftrightarrow 0 \notin H(D_{\cP})$ with no auxiliary basis, supports, or margins. Lifting $\mathbf{S}$ to $\mathbf{G}$ is equivalent to $\sigma$-boundedness of the absolute cost matrix $M_{(\mu,r),n} = \int |g^n_r|\,d\mu$ (Theorem~\ref{thm:series}(1)). On any midpoint-closed family finitely generated by countably many laws in $\cP$---in particular any full closed simplex $\Delta_k$---$\mathbf{I} \Leftrightarrow \mathbf{S}$ holds automatically, and $\mathbf{G}$ on $\Delta_k$ is equivalent to existence of a cover with $\sigma$-bounded \emph{vertex regrets} (Theorem~\ref{thm:series}(2)).
+\item \emph{Positive equivalence regimes (Theorems~\ref{thm:faces} and~\ref{thm:positive}).} On any finite alphabet, call an occupied cell \emph{trapped} if it lies in a proper exposed face of $\cone(\cP)$. With at most countably many trapped cells, $\mathbf{C} \Leftrightarrow \mathbf{I}$ holds without convexity, and adding midpoint closure gives full collapse $\mathbf{G} \Leftrightarrow \mathbf{S} \Leftrightarrow \mathbf{I} \Leftrightarrow \mathbf{C}$ (Theorem~\ref{thm:faces}), subsuming open simplices without requiring nonempty interior of $\cone(\cP)$. Complete collapse also holds for one-dimensional affine families (including all subfamilies on $|Y|=2$), for countably controlled families with countable $\Gamma(\cP)$ on countably generated spaces, and for convex families whose occupied reports do not admit an injection of $\R$ (Theorem~\ref{thm:positive}), recovering Sierpi\'nski's~\cite{sierpinski1918} continuum partition obstruction without any topology on $\cR$.
+\item \emph{Closed nine-outcome simplex counterexample (Theorem~\ref{thm:nine}).} On the full closed simplex $\Delta_9$, there exists a property $\Gamma$ for which every distinct pair of occupied cells admits a weak loss strict in \emph{both} directions at the two prescribed laws---so $\mathbf{I}$, $\mathbf{C}$, and $\mathbf{S}$ all hold---yet $\Gamma$ is not elicitable ($\mathbf{G}$ fails, and every countable cover fails $\sigma$-boundedness of vertex regrets). Unlike twisted-flat obstructions~\cite{frongillo2015,jia2026}, this example has zero forced weak ties; the obstruction is purely the Baire-category impossibility of keeping the one-sided price of an extra outcome finite along a boundary line. Via an injection $\cR \hookrightarrow \R$, this yields a scalar real-valued property (as noted in the analytic remark in Section~\ref{sec:verify}, the encoding can be chosen Borel measurable, whereas no continuous scalar counterexample exists on any $\Delta_k$).
+\item \emph{Low-dimensional finite-alphabet and infinite-alphabet separations (Sections~\ref{sec:lowdim}--\ref{sec:infinite}).} A compact nonconvex Cantor-graph family inside $\intr(\Delta_3)$ satisfies $\mathbf{I},\mathbf{C}$ while $\mathbf{S} \Leftrightarrow \mathbf{G} \Leftrightarrow (\text{split set countable})$ (Theorem~\ref{thm:three}), making $|Y|=3$ sharp for arbitrary subfamilies; a compact convex curved-rim body inside $\intr(\Delta_4)$ separates both $\mathbf{I} \not\Rightarrow \mathbf{S}$ and $\mathbf{S} \not\Rightarrow \mathbf{G}$ using Borel split sets (Theorem~\ref{thm:four}). On infinite alphabets (Section~\ref{sec:infinite}), nonatomic mass on $\R$ breaks $\mathbf{C} \Rightarrow \mathbf{I}$ (Theorem~\ref{thm:atoms}) and non-Borel point-mass sets break $\mathbf{I} \Rightarrow \mathbf{G}$ with two reports (Proposition~\ref{prop:dirac}).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Example & Domain $\cP$ & $\mathbf{G}$ & $\mathbf{S}$ & $\mathbf{I}$ & $\mathbf{C}$ \\
+\midrule
+Nonatomic mass (Thm.~\ref{thm:atoms}) & Borel laws on $\R$ (or atoms + $\mathrm{Unif}[0,1]$) & $-$ & $-$ & $-$ & $+$ \\
+Cantor graphs, $S = C$ (Thm.~\ref{thm:three}) & Compact nonconvex $\subset \intr(\Delta_3)$ & $-$ & $-$ & $+$ & $+$ \\
+Curved rim, $S = [0,1]\setminus D$ (Thm.~\ref{thm:four}) & Compact convex $\subset \intr(\Delta_4)$ & $-$ & $-$ & $+$ & $+$ \\
+Curved rim, $S = D$ dense countable (Thm.~\ref{thm:four}) & Compact convex $\subset \intr(\Delta_4)$ & $-$ & $+$ & $+$ & $+$ \\
+Boundary lifting construction (Thm.~\ref{thm:nine}) & Full closed simplex $\Delta_9$ & $-$ & $+$ & $+$ & $+$ \\
+\bottomrule
+\end{tabular}
+\caption{Complete separation of the four conditions $\mathbf{G} \Rightarrow \mathbf{S} \Rightarrow \mathbf{I} \Rightarrow \mathbf{C}$.}
+\label{tab:hierarchy}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Family class & Always collapses ($\mathbf{G} \Leftrightarrow \mathbf{C}$) & Counterexample & Open range \\
+\midrule
+Arbitrary subfamily $\cP \subseteq \Delta_k$ & $k \le 2$ (Thm.~\ref{thm:positive}(1)) & $k = 3$ (Thm.~\ref{thm:three}) & None (sharp) \\
+Compact convex $\cP \subset \intr(\Delta_k)$ & $k \le 2$ (Thm.~\ref{thm:positive}(1)) & $k = 4$ (Thm.~\ref{thm:four}) & $k = 3$ \\
+Full closed simplex $\Delta_k$ & $k \le 2$ (Thm.~\ref{thm:positive}(1)) & $k = 9$ (Thm.~\ref{thm:nine}) & $3 \le k \le 8$ \\
+\bottomrule
+\end{tabular}
+\caption{Alphabet-size thresholds for the collapse of cancellation and elicitability.}
+\label{tab:thresholds}
+\end{table}
+
+\paragraph{Related work and positioning.}
+Proper scoring rule theory links truthfulness to convex potentials and subgradient selections~\cite{savage1971,gneiting2011,frongillo2021geb,ovcharov2015,ovcharov2018,waghmare2026}. On closed simplices, Ovcharov~\cite{ovcharov2015,ovcharov2018} and Waghmare and Ziegel~\cite{waghmare2026} emphasize that pointwise finite supporting hyperplanes at boundary points are stronger than continuity of the potential; Theorem~\ref{thm:nine} demonstrates that this exact boundary subgradient obstruction defeats global elicitability even when every pair of cells is strictly separated by weak losses and a countable cover exists. For scalar and finite properties, Lambert, Pennock, and Shoham~\cite{lambert2008}, Steinwart et al.~\cite{steinwart2014}, Casalaina-Martin et al.~\cite{casalaina2017}, Borgwardt and Frongillo~\cite{borgwardt2019}, and Lambert~\cite{lambert2019} treat convex level sets and power diagrams under domain or finiteness hypotheses. For vector-valued properties, Frongillo and Kash~\cite{frongillo2015} exhibit twisted flats defeating smooth scores, Fissler and Ziegel~\cite{fissler2016} link regular score gradients to identification functions, Fissler and Hoga~\cite{fissler2024} develop multi-objective (lexicographic) elicitability, and Frongillo and Waggoner~\cite{frongillo2024} survey recent advances. Recently, Jia~\cite{jia2026} resolved the central-moment elicitation complexity conjecture on open convex simplex subdomains via supporting-slope rigidity of affine fibers; that obstruction yields weak ties on a countable grid, whereas Theorem~\ref{thm:nine} has zero forced weak ties. Recent work on imprecise probabilities~\cite{schervish2025}, parametric indirect elicitation~\cite{hu2025}, and swap multicalibration given an elicitable property~\cite{hu2026} addresses orthogonal questions. Finally, evenly convex sets and strict linear alternatives are classical~\cite{fenchel1952,goberna2006,goberna2020}, as is the countable-subcover norm-damping method of Rokhlin~\cite{rokhlin2005}; our contribution is instantiating evenly convex separation canonically in $V_{\cP}^{\cR}$, sharpening countable summation to exact $\sigma$-boundedness, and establishing the sharp collapse and separation theorems in Tables~\ref{tab:hierarchy}--\ref{tab:thresholds}.
+
+\section{Setup, the Four-Level Hierarchy, and the Summation Criterion}
+
+Let $(Y,\cA)$ be a measurable space, $\cP$ a set of probability measures on $(Y,\cA)$, $\cR$ an arbitrary set of reports (with no topology or $\sigma$-algebra), and $\Gamma : \cP \to \cR$ a single-valued property. Write $\Gamma(\cP) = \{\Gamma(\mu) : \mu \in \cP\}$ for the occupied reports and $\Gamma^{-1}(r) = \{\mu \in \cP : \Gamma(\mu) = r\}$ for the level set (\emph{cell}) of $r \in \cR$. Define the real vector space of eligible outcome functions
+\[
+V_{\cP} = \Bigl\{f : Y \to \R \;\Big|\; f \text{ is }\cA\text{-measurable and } \int_Y |f|\,d\mu < \infty \text{ for all } \mu \in \cP\Bigr\}.
+\]
+A \emph{loss} is a map $L : \cR \to V_{\cP}$, written $y \mapsto L_r(y)$; it \emph{elicits} $\Gamma$ if~\eqref{eq:elicit} holds, i.e., $\int (L_s - L_{\Gamma(\mu)})\,d\mu > 0$ for all $\mu \in \cP$ and $s \in \cR \setminus \{\Gamma(\mu)\}$. Throughout, losses $L$ are minimized. In geometric constructions (Sections~\ref{sec:nine} and~\ref{sec:lowdim}) where it is cleaner to maximize affine \emph{scores} $S_r = -L_r$ with convex potential $F(\mu) = \sup_r \E_\mu[S_r]$, we always write $S$ for scores and $F$ for potentials to avoid sign ambiguity.
+
+For each pair $(\mu,\nu) \in \cP^2$ with $\Gamma(\mu) \neq \Gamma(\nu)$, define the \emph{directed transfer} $d_{\mu,\nu} \in \R^{V_{\cP}^{\cR}}$ by
+\[
+d_{\mu,\nu}(g) = \int_Y \bigl(g_{\Gamma(\nu)} - g_{\Gamma(\mu)}\bigr)\,d\mu, \qquad g \in V_{\cP}^{\cR}.
+\]
+Let $D_{\cP} = \{d_{\mu,\nu} : \mu,\nu \in \cP,\ \Gamma(\mu) \neq \Gamma(\nu)\}$ inside $\R^{V_{\cP}^{\cR}}$ equipped with the product (pointwise) topology. A \emph{weak loss} (or \emph{witness}) is an array $g \in V_{\cP}^{\cR}$ with $d(g) \ge 0$ for all $d \in D_{\cP}$; it \emph{exposes} $d$ if $d(g) > 0$. Unoccupied reports impose no obstruction: if $\cP \neq \emptyset$ and $g$ strictly separates all occupied reports, assigning $g_{r_0} + 1$ (for any fixed $r_0 \in \Gamma(\cP)$) to every $r \notin \Gamma(\cP)$ yields an eliciting loss on $\cR$.
+
+Formally, the four questions from Section~1 correspond to four progressively weaker conditions on $(\cP, \Gamma)$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+\item $\mathbf{G}$ (\emph{Global elicitability}): some single loss $L : \cR \to V_{\cP}$ elicits $\Gamma$ in the sense of~\eqref{eq:elicit}.
+\item $\mathbf{S}$ (\emph{Countable covering}): some countable menu $(g^n)_{n \in \N}$ of weak losses exposes every directed transfer $d \in D_{\cP}$.
+\item $\mathbf{I}$ (\emph{Individual irreversibility}): every directed transfer $d \in D_{\cP}$ is exposed by some weak loss $g$ (allowed to depend on $d$).
+\item $\mathbf{C}$ (\emph{Countable determination}): every countable restriction $\Gamma|_{\cQ}$ ($\cQ \subseteq \cP$ countable) is elicitable by some loss $L^{\cQ}$ (allowed to depend on $\cQ$).
+\end{itemize}
+
+In any real locally convex topological vector space $E$, define the \emph{evenly convex hull} $H(A)$ and \emph{closed pointed cone} $K(A)$ of $A \subseteq E$ by
+\[
+H(A) = \bigcap\bigl\{U \subseteq E : U \text{ open, convex, } A \subseteq U\bigr\}, \qquad K(A) = \overline{\cone}(A),
+\]
+where $\cone(A)$ consists of finite nonnegative linear combinations of elements of $A$ (including $0$). By geometric Hahn--Banach separation, $0 \notin H(A)$ if and only if some continuous linear functional $\varphi \in E^*$ satisfies $\varphi(a) > 0$ for all $a \in A$, and $K(A) = H(\cone(A))$.
+
+\begin{theorem}[Universal Evenly Convex Criterion and Hierarchy]\label{thm:universal}
+For any measurable space $(Y,\cA)$, law family $\cP$, report set $\cR$, and property $\Gamma : \cP \to \cR$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Global ($\mathbf{G}$):} $\Gamma$ is elicitable if and only if $0 \notin H(D_{\cP})$.
+\item \emph{Individual ($\mathbf{I}$):} Every wrong move is exposed by some weak loss if and only if $-d \notin K(D_{\cP})$ for every $d \in D_{\cP}$.
+\item \emph{Countable ($\mathbf{C}$):} Every countable restriction $\Gamma|_{\cQ}$ ($\cQ \subseteq \cP$ countable) is elicitable if and only if for every countable $\cQ \subseteq \cP$ and every $d \in D_{\cQ}$, $-d \notin K(D_{\cQ})$ in $\R^{V_{\cQ}^{\cR}}$.
+\item \emph{Hierarchy:} $\mathbf{G} \Rightarrow \mathbf{S} \Rightarrow \mathbf{I} \Rightarrow \mathbf{C}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Every continuous linear functional $\varphi$ on the product space $\R^{V_{\cP}^{\cR}}$ is a finite linear combination of coordinate projections $\pi_{g^{(j)}}$. Because $d_{\mu,\nu}(g)$ is linear in $g \in V_{\cP}^{\cR}$, any such combination $\sum_j c_j \pi_{g^{(j)}}$ agrees on $D_{\cP}$ with evaluation at $g = \sum_j c_j g^{(j)} \in V_{\cP}^{\cR}$.
+
+For~(1), if $L$ elicits $\Gamma$ then $\{x : x(L) > 0\}$ is an open convex superset of $D_{\cP}$ missing $0$, so $0 \notin H(D_{\cP})$. Conversely, $0 \notin H(D_{\cP})$ yields a continuous linear $\varphi$ strictly positive on $D_{\cP}$, represented by $g \in V_{\cP}^{\cR}$; extending $g$ to unoccupied reports by $g_{r_0}+1$ elicits $\Gamma$. For~(2), separating $-d$ from the closed convex cone $K(D_{\cP})$ produces $\varphi$ nonnegative on $D_{\cP}$ with $\varphi(d) > 0$, represented by a weak loss exposing $d$; the converse is immediate by evaluation.
+
+For~(3) and $\mathbf{I} \Rightarrow \mathbf{C}$, we prove \emph{countable-law cancellation}: if $\cQ$ is countable and satisfies $\mathbf{I}$, then $\Gamma|_{\cQ}$ is elicitable. If $D_{\cQ} = \emptyset$, the zero loss (plus $1$ on unoccupied reports) suffices. Otherwise enumerate the wrong-move pairs as $(\mu_n,\nu_n)_{n \in \N}$ (repeating if finite) and $\cQ \times \cQ$ as $(\alpha_j,\beta_j)_{j \in \N}$. By~(2), choose weak losses $g^n \in V_{\cQ}^{\cR}$ exposing $(\mu_n,\nu_n)$, and set
+\[
+M_{j,n} = \int_Y \bigl|g^n_{\Gamma(\beta_j)}\bigr|\,d\alpha_j, \qquad w_n = \frac{2^{-n}}{1 + \sum_{j=0}^{n} M_{j,n}} > 0.
+\]
+For every $j$ and all $n \ge j$, $w_n M_{j,n} \le 2^{-n}$, so $\sum_{n=0}^\infty w_n M_{j,n} < \infty$. For each $r \in \Gamma(\cQ)$, set $G_r(y) = \sum_{n=0}^\infty w_n g^n_r(y)$ where the series converges and $0$ otherwise. Then $G_r$ is measurable, Tonelli's theorem implies $\int \sum_n w_n |g^n_r|\,d\alpha < \infty$ for all $\alpha \in \cQ$ (so $G_r \in V_{\cQ}$), and dominated convergence gives $\int G_r\,d\alpha = \sum_n w_n \int g^n_r\,d\alpha$. Every wrong move on $\cQ$ has transfer equal to a sum of nonnegative terms with at least one positive term; extending $G$ to unoccupied reports elicits $\Gamma|_{\cQ}$. Applying this to every countable $\cQ \subseteq \cP$ yields~(3), and restricting global weak witnesses to $\cQ$ gives $\mathbf{I} \Rightarrow \mathbf{C}$. Finally, $\mathbf{G} \Rightarrow \mathbf{S}$ (constant cover) and $\mathbf{S} \Rightarrow \mathbf{I}$ (select the exposing index) are immediate.
+\end{proof}
+
+Call a nonnegative matrix $M : \mathcal{I} \times \N \to [0,\infty)$ \emph{$\sigma$-bounded} if there exist sequences $(B^k)_{k \in \N}$ in $\R^{\N}$ such that every $i \in \mathcal{I}$ satisfies $M_{i,n} \le B^k_n$ for all $n \in \N$ and some $k$.
+
+\begin{theorem}[Exact Summation Criterion and Closed-Simplex Covering]\label{thm:series}
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{General summation criterion.} A nonnegative matrix $M : \mathcal{I} \times \N \to [0,\infty)$ admits positive weights $(w_n)_{n \in \N}$ with $\sum_{n=0}^\infty w_n M_{i,n} < \infty$ for all $i \in \mathcal{I}$ if and only if $M$ is $\sigma$-bounded. Hence $\Gamma$ satisfies $\mathbf{G}$ if and only if there exists a countable cover $(g^n)_{n \in \N}$ whose cost matrix $M_{(\mu,r),n} = \int_Y |g^n_r|\,d\mu$ (on $\cP \times \Gamma(\cP)$) is $\sigma$-bounded.
+\item \emph{Countably generated midpoint families and closed simplices.} Call $\cP$ \emph{midpoint-closed} if for all $\mu,\nu \in \cP$ some $m \in \cP$ satisfies $\int f\,d\mu + \int f\,d\nu = 2\int f\,dm$ for all $f \in V_{\cP}$, and \emph{finitely generated by countably many laws in $\cP$} if there exist $(\alpha_j)_{j \in J} \subseteq \cP$ ($J$ countable) such that each $\mu \in \cP$ has a finite support $s(\mu) \subset J$ and weights $w_\mu(j) \ge 0$ with $\int f\,d\mu = \sum_{j \in s(\mu)} w_\mu(j) \int f\,d\alpha_j$ for all $f \in V_{\cP}$. Under both hypotheses, $\mathbf{I} \Leftrightarrow \mathbf{S}$. In particular, on the full closed finite simplex $\Delta_k$ ($|Y|=k$), $\mathbf{I} \Leftrightarrow \mathbf{S}$, and $\Gamma$ satisfies $\mathbf{G}$ if and only if some cover $(g^n)$ has $\sigma$-bounded \emph{vertex regrets}
+\[
+\rho_{(y,r),n} = g^n_r(y) - g^n_{\Gamma(\delta_y)}(y) \ge 0, \qquad (y,r) \in Y \times \Gamma(\Delta_k).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Given positive weights $(w_n)$ summing every row, each $i$ has $\sup_n w_n M_{i,n} \le k$ for some $k \in \N$, so $M_{i,n} \le k/w_n =: B^k_n$. Conversely, given $(B^k)$, set $w_n = 2^{-n}/(1 + \max_{0 \le k \le n} |B^k_n|) > 0$; if $M_{i,n} \le B^k_n$ for all $n$, then $w_n M_{i,n} \le 2^{-n}$ for $n \ge k$. Applying Tonelli and dominated convergence as in Theorem~\ref{thm:universal} yields an eliciting loss $G_r = \sum_n w_n g^n_r$ on $\Gamma(\cP)$, extended to $\cR$. Conversely, an eliciting loss supplies the constant cover, trivially $\sigma$-bounded by $B^k_n = k$.
+
+(2) Assume $\cP$ is midpoint-closed, generated by $(\alpha_j)_{j \in J}$, and satisfies $\mathbf{I}$. For each finite $F \subset J$, topologize the stratum $\cP_F = \{\mu \in \cP : s(\mu) = F\}$ by the weight map $\mu \mapsto (w_\mu(j))_{j \in F} \in [0,\infty)^F$, which is second-countable. For any weak loss $g$, set
+\[
+q_g(\mu,\nu) = \int g_{\Gamma(\nu)}\,d\mu - \sum_{j \in s(\mu)} w_\mu(j) \int g_{\Gamma(\alpha_j)}\,d\alpha_j \ge 0,
+\]
+nonnegative by weak truthfulness at each $\alpha_j$. Then $q_g(\mu,\nu) - q_g(\mu,\eta) = \int(g_{\Gamma(\nu)} - g_{\Gamma(\eta)})\,d\mu$ and $q_g(\mu,\mu) \le q_g(\mu,\nu)$. For any $\mu \in \cP_F$ and $t \in (0,1)$, all $\mu' \in \cP_F$ sufficiently near $\mu$ satisfy $w_{\mu'}(j) \ge t\,w_\mu(j)$ on $F$, hence $q_g(\mu',\eta) \ge t\,q_g(\mu,\eta)$ uniformly in $\eta \in \cP$.
+
+Given $(\mu,\nu) \in \cP_{F_1} \times \cP_{F_2}$ with $\Gamma(\mu) \neq \Gamma(\nu)$, let $m$ be their midpoint; $\Gamma(m)$ differs from at least one endpoint label, so $\mathbf{I}$ yields a weak loss $g$ with $q_g(\mu,\mu) + q_g(\nu,\nu) < q_g(\mu,m) + q_g(\nu,m)$. Moreover, by midpoint closure and weak truthfulness at $m$, $q_g(\mu,m) + q_g(\nu,m) \le q_g(\mu,\eta) + q_g(\nu,\eta)$ for every $\eta \in \cP$. Choosing $t \in (0,1)$ with $q_g(\mu,\mu) + q_g(\nu,\nu) < t\,[q_g(\mu,m) + q_g(\nu,m)]$, and combining continuity of $\mu' \mapsto q_g(\mu',\mu)$ and $\nu' \mapsto q_g(\nu',\nu)$ (with $q_g(\mu',\mu') \le q_g(\mu',\mu)$ and $q_g(\nu',\nu') \le q_g(\nu',\nu)$) against the uniform lower bound $q_g(\mu',\eta) + q_g(\nu',\eta) \ge t\,[q_g(\mu,\eta) + q_g(\nu,\eta)]$, yields an open neighborhood $U \subseteq \cP_{F_1} \times \cP_{F_2}$ of $(\mu,\nu)$ on which $q_g(\mu',\mu') + q_g(\nu',\nu') < q_g(\mu',\eta) + q_g(\nu',\eta)$ for all $\eta \in \cP$. Taking $\eta = \nu'$ cancels $q_g(\nu',\nu')$ and gives $q_g(\mu',\mu') < q_g(\mu',\nu')$, so $g$ exposes every wrong move in $U$. Second-countability on each of the countably many pairs $(\cP_{F_1}, \cP_{F_2})$ yields a countable cover $\mathbf{S}$.
+
+On $\Delta_k$ (generated by the $k$ Dirac masses $\delta_y$), subtracting the vertex baseline $b(y) = g^n_{\Gamma(\delta_y)}(y)$ preserves all transfers while making every occupied row equal to the nonnegative vertex regret $\rho_{(y,r),n}$. Each law's absolute cost $\sum_y \mu(\{y\})\rho_{(y,r),n}$ is a convex combination of vertex regrets, so $\sigma$-boundedness of $\rho$ is equivalent to $\sigma$-boundedness of the anchored costs and hence to $\mathbf{G}$ by~(1).
+\end{proof}
+
+\section{Positive Regimes Where Cancellation Suffices}\label{sec:positive}
+
+\begin{theorem}[Relative Faces on Finite Alphabets]\label{thm:faces}
+Let $Y$ be a finite alphabet with all singletons measurable, and identify each $\mu \in \cP$ with its mass vector $x_\mu \in \R^Y$. Call an occupied cell $\Gamma^{-1}(r)$ ($r \in \Gamma(\cP)$) \emph{trapped} if there exists $v \in \R^Y$ such that $x_\mu \cdot v \ge 0$ for all $\mu \in \cP$, $x_\mu \cdot v = 0$ for all $\mu \in \Gamma^{-1}(r)$, and $x_{\mu_0} \cdot v > 0$ for some $\mu_0 \in \cP$ (i.e., $\Gamma^{-1}(r)$ lies in a proper exposed face of $\cone(\cP)$); otherwise call $\Gamma^{-1}(r)$ \emph{free}.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item If at most countably many occupied cells are trapped, then $\mathbf{C} \Leftrightarrow \mathbf{I}$ (without any convexity assumption).
+\item If at most countably many occupied cells are trapped and $\cP$ is midpoint-closed, then $\mathbf{G} \Leftrightarrow \mathbf{S} \Leftrightarrow \mathbf{I} \Leftrightarrow \mathbf{C}$.
+\end{enumerate}
+In particular, if the positive ray cone $\R_{>0}\cP = \{c\,x_\mu : \mu \in \cP,\, c > 0\}$ is open in $\R^Y$, no cell is trapped, so $\mathbf{C} \Leftrightarrow \mathbf{I}$ holds unconditionally and $\mathbf{G} \Leftrightarrow \mathbf{S} \Leftrightarrow \mathbf{I} \Leftrightarrow \mathbf{C}$ holds whenever $\cP$ is convex (including $\intr(\Delta_k)$). Part~(2) does not require $\cone(\cP)$ to have nonempty interior.
+\end{theorem}
+
+\begin{proof}
+Let $N = \{v \in \R^Y : x_\mu \cdot v = 0 \;\forall \mu \in \cP\}$ be the annihilator of $\cP$, choose a complement $M \subseteq \R^Y$ with $\R^Y = N \oplus M$, and compactify rows in $M$ onto the upper hemisphere
+\[
+\Sigma = \bigl\{(v,\lambda) \in M \times [0,\infty) : \|v\|^2 + \lambda^2 = 1\bigr\}.
+\]
+A point $(v,\lambda) \in \Sigma$ represents $v/\lambda \in M$ when $\lambda > 0$ and a \emph{ray at infinity} when $\lambda = 0$. The central observation is that no ray at infinity $(v,0) \in \Sigma$ can satisfy $x_\mu \cdot v \ge 0$ on $\cP$ and $x_\mu \cdot v = 0$ on a whole free cell: since $v \in M \setminus \{0\}$, $v \notin N$, so $x_{\mu_0}\cdot v > 0$ for some $\mu_0 \in \cP$, making the cell trapped.
+
+\emph{Step 1 ($\mathbf{C} \Rightarrow \mathbf{I}$ via sample extension).} Given a countable $A \subseteq \cP$, enlarge $A$ to a countable $C \subseteq \cP$ such that: (i) $C$ meets every trapped cell (and is nonempty if $\cP \neq \emptyset$); (ii) for every $n \ge 1$, same-label $n$-tuples from $C$ are dense in all same-label $n$-tuples from $\cP$ in $(\R^Y)^n$; and (iii) for every $r \in \Gamma(C)$, $\{x_\mu : \mu \in C \cap \Gamma^{-1}(r)\}$ is dense in $\{x_\mu : \mu \in \Gamma^{-1}(r)\}$. Any loss $L$ weak on $C$ extends to a loss $G$ weak on $\cP$ agreeing with $L$ on $\Gamma(C)$: let $\mathcal{U}(C,L) = \{w \in \R^Y : x_\mu \cdot L_{\Gamma(\mu)} \le x_\mu \cdot w\;\forall \mu \in C\}$ be the set of rows weakly above $L$ on $C$, and let $U = \{(v,\lambda) \in \Sigma : x_\mu \cdot v \ge \lambda (x_\mu \cdot L_{\Gamma(\mu)})\;\forall \mu \in C\}$. Say that $(v,\lambda) \in U$ \emph{contacts} $z \in \R^Y$ if $z \cdot v \le \lambda (z \cdot w)$ for all $w \in \mathcal{U}(C,L)$; this relation is closed in $(z,(v,\lambda))$. For any $r \in \Gamma(\cP)$ and any finite tuple $(\mu_1,\dots,\mu_n)$ in $\Gamma^{-1}(r)$, approximating by same-label tuples in $C$ (whose projected rows in $U$ contact each entry) and taking a limit in compact $U$ yields $(v,\lambda) \in U$ contacting every $x_{\mu_i}$. Compactness of $U$ gives a single $(v,\lambda) \in U$ contacting all of $\Gamma^{-1}(r)$. For $r \notin \Gamma(C)$, $\Gamma^{-1}(r)$ is free by~(i), so $\lambda > 0$ (otherwise $x_\mu \cdot v \ge 0$ on $C$ extends to $\cP$ by arity-1 density while $x_\mu \cdot v \le 0$ on $\Gamma^{-1}(r)$ against any $L_{\Gamma(a)} \in \mathcal{U}(C,L)$); thus $G_r = v/\lambda \in \mathcal{U}(C,L)$ satisfies $x_\mu \cdot G_r \le x_\mu \cdot w$ on $\Gamma^{-1}(r)$ for every $w \in \mathcal{U}(C,L)$. For $r \in \Gamma(C)$, keep $G_r = L_r \in \mathcal{U}(C,L)$, which satisfies the same inequality throughout $\Gamma^{-1}(r)$ by~(iii). Because every occupied $G_s$ lies in $\mathcal{U}(C,L)$, $G$ is mutually weak on all of $\cP$. Taking $A = \{\mu,\nu\}$ for any wrong move shows $\mathbf{C} \Rightarrow \mathbf{I}$.
+
+\emph{Step 2 ($\mathbf{I} \Rightarrow \mathbf{S}$ under midpoint closure).} For each weak loss $g$, let $U_g \subseteq \Sigma$ be the compact set of rays satisfying $x_\mu \cdot v \ge \lambda \E_\mu[g_{\Gamma(\mu)}]$ on $\cP$, and say $(v,\lambda) \in U_g$ \emph{hits} $z \in \R^Y$ if $z \cdot v \le \lambda (z \cdot g_r)$ for all $r \in \Gamma(\cP)$. For $\Gamma(\mu) \neq \Gamma(\nu)$ with midpoint $m$, exposing one endpoint against $\Gamma(m)$ yields a weak loss $g$ with $\E_\mu[g_{\Gamma(\mu)}] + \E_\nu[g_{\Gamma(\nu)}] < 2\E_m[g_{\Gamma(m)}]$, so no finite ray in $U_g$ can hit both $x_\mu$ and $x_\nu$. If $\Gamma^{-1}(\Gamma(\nu))$ is free, no ray at infinity in $U_g$ can hit all of $\Gamma^{-1}(\Gamma(\nu))$ either. By compactness of $U_g$, some finite tuple $\nu_1,\dots,\nu_n \in \Gamma^{-1}(\Gamma(\nu))$ has no common hitting ray in $U_g$ together with $x_\mu$. Because hitting is closed in $(z,(v,\lambda))$ independently of $\Gamma$ and $U_g$ is compact, the excluded set in $(\R^Y)^{n+1}$ is open; second-countability over each $n \ge 1$ gives countably many weak losses exposing every move into a free cell (if $g$ tied $\Gamma(\mu)$ and $\Gamma(\nu)$ at $\mu$, the projection of $g_{\Gamma(\nu)}$ modulo $N$ into $U_g$ would hit $x_\mu$ and all of $\Gamma^{-1}(\Gamma(\nu))$). For each of the countably many trapped target cells $r$, the sets $W_{r,g} = \bigcup_{a \in \cP} \{z \in \R^Y : z \cdot g_{\Gamma(a)} < z \cdot g_r\}$ are open in $\R^Y$ and cover $\{x_\mu : \Gamma(\mu) \neq r\}$; second-countability extracts countably many witnesses. Together these give $\mathbf{S}$.
+
+\emph{Step 3 ($\mathbf{S} \Rightarrow \mathbf{G}$ via projective norm control).} Assuming $\cP \neq \emptyset$ (else $\mathbf{G}$ is vacuous), reduce a cover $(g^n)$ modulo $N$ so $g^n_r \in M$, pick a countable sample $C$ meeting every trapped cell with arity-1 density, and rescale each $g^n$ so that $\sup_n \|g^n_r\| < \infty$ for every $r \in \Gamma(C)$ (enumerating $\Gamma(C)$ as $(r_j)$ and dividing $g^n$ by $1 + \max_{j \le n}\|g^n_{r_j}\|$). Fix any $r \notin \Gamma(C)$ (hence free) and any $r_0 \in \Gamma(C)$. For every $n$, $x_\mu \cdot g^n_r \ge x_\mu \cdot g^n_{\Gamma(\mu)}$ bounds $x_\mu \cdot g^n_r$ below uniformly on $C$, while $x_\mu \cdot g^n_r \le x_\mu \cdot g^n_{r_0}$ bounds $x_\mu \cdot g^n_r$ above uniformly on $\Gamma^{-1}(r)$. If $\|g^n_r\|$ were unbounded, any unit cluster point $v \in M$ of $g^n_r/\|g^n_r\|$ would satisfy $x_\mu \cdot v \ge 0$ on $\cP$ (by density of $C$) and $x_\mu \cdot v \le 0$ on $\Gamma^{-1}(r)$, contradicting that $\Gamma^{-1}(r)$ is free. Hence every occupied row norm $\sup_n \|g^n_r\|$ is finite, bounding $\int |g^n_r|\,d\mu \le \|g^n_r\|$ uniformly in $n$ (thus $\sigma$-bounded), and Theorem~\ref{thm:series}(1) yields $\mathbf{G}$.
+\end{proof}
+
+\begin{theorem}[One-Dimensional, Countably Controlled, and Sub-Continuum Convex Regimes]\label{thm:positive}
+\leavevmode
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{One-dimensional affine families and binary alphabets.} Suppose there exists $u \in V_{\cP}$ such that every measurable $f : Y \to \R$ admits $a,b \in \R$ with $\int f\,d\mu = a + b\int u\,d\mu$ whenever $f$ is $\mu$-integrable. Put $x(\mu) = \int u\,d\mu$, and let $I_r = \{t \in \R : \exists \alpha,\beta \in \Gamma^{-1}(r),\ x(\alpha) \le t \le x(\beta)\}$. Then all four conditions $\mathbf{G}, \mathbf{S}, \mathbf{I}, \mathbf{C}$ are equivalent, and they hold if and only if $x(\mu) \notin \overline{I_r}$ for every $\mu \in \cP$ and every $r \neq \Gamma(\mu)$.
+In particular, every subfamily $\cP$ on $|Y| = 2$ satisfies this hypothesis and enjoys complete collapse.
+\item \emph{Countably controlled families.} If $(Y,\cA)$ is countably generated, $\Gamma(\cP)$ is countable, and there exist $(\mu_k)_{k \in \N} \subseteq \cP$ such that every $\mu \in \cP$ satisfies $\mu \le c\,\mu_k$ for some $k \in \N$ and finite $c > 0$, then $\mathbf{G} \Leftrightarrow \mathbf{S} \Leftrightarrow \mathbf{I} \Leftrightarrow \mathbf{C}$. (The same collapse holds on any finite alphabet with countable $\Gamma(\cP)$ regardless of convexity.)
+\item \emph{Convex families below continuum.} If $\cP$ is convex on arbitrary $(Y,\cA)$ and $\cR$ and $\Gamma$ satisfies $\mathbf{C}$, then either $\Gamma$ is constant or there exists an injection $\R \hookrightarrow \Gamma(\cP)$. Hence whenever $|\Gamma(\cP)| < \mathfrak{c}$, $\mathbf{G} \Leftrightarrow \mathbf{S} \Leftrightarrow \mathbf{I} \Leftrightarrow \mathbf{C} \Leftrightarrow (\Gamma \text{ is constant})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) If $x(\mu)$ lies in the closure of the interval spanned by a rival cell $\Gamma^{-1}(r)$, pick $(\alpha_n),(\beta_n)$ in $\Gamma^{-1}(r)$ with $x(\alpha_n) \le t_n \le x(\beta_n)$ and $t_n \to x(\mu)$; on this countable set, the affine expected gap between $\Gamma(\mu)$ and $r$ is negative at $x(\mu)$ and positive at $t_n$, contradicting $t_n \to x(\mu)$. Conversely, call $t \in \R$ a \emph{cut} if $t$ lies in no open span $I_r^\circ = \{s : \exists \alpha,\beta \in \Gamma^{-1}(r),\, x(\alpha) < s < x(\beta)\}$. The open sets $I_r^\circ$ are pairwise disjoint by the closed-span condition; hence for $\Gamma(\mu) \neq \Gamma(\nu)$ with $x(\mu) < x(\nu)$, connectedness of $(x(\mu),x(\nu))$ gives a cut $t \in (x(\mu),x(\nu))$ (otherwise $(x(\mu),x(\nu)) \subseteq I_r^\circ \subseteq I_r$ for one $r$, placing both $x(\mu)$ and $x(\nu)$ in $\overline{I_r}$). Each cut $t$ yields a weak hinge loss assigning $t - u$ to reports with a law above $t$ and $0$ otherwise. If $\Gamma$ is constant, the zero loss suffices; otherwise the set of cuts is nonempty and choosing a countable dense sequence of cuts $(t_n)$ (in the subspace topology on cuts) gives a countable cover $(g^n)$ satisfying $\int |g^n_r|\,d\mu \le |t_n| + \int |u|\,d\mu$. Taking $B^k_n = |t_n| + k$ shows the cost matrix is $\sigma$-bounded, so Theorem~\ref{thm:series}(1) elicits $\Gamma$.
+
+(2) Since $(Y,\cA)$ is countably generated, each $L^1(\mu_k)$ is separable, so $\prod_{r \in \Gamma(\cP)} \prod_{k \in \N} L^1(\mu_k)$ is second-countable. Pull back this topology to $V_{\cP}^{\Gamma(\cP)}$. Domination makes every expectation $g \mapsto \int g_r\,d\mu$ continuous, so each violation $\{g : d_{\mu,\nu}(g) < 0\}$ is open. Countably many violations cover all violations; combining their endpoints with $(\mu_k)$ (which determines integrability on $\cP$) and a target move yields a countable $\cQ \subseteq \cP$ whose eliciting loss is globally weak and exposes the move, proving $\mathbf{I}$. Restricting the same topology to weak losses gives a countable dense cover $\mathbf{S}$, and damping the $n$-th witness by $2^{-n}/(1 + \sum_{k,j \le n} \|g^n_{r_j}\|_{L^1(\mu_k)})$ controls every $L^1(\mu)$ norm by domination, giving $\mathbf{G}$.
+
+(3) For $\Gamma(\mu_0) \neq \Gamma(\mu_1)$, put $\gamma(t) = \Gamma((1-t)\mu_0 + t\mu_1)$ on $[0,1]$. On countable subsets of $[0,1]$, $\mathbf{C}$ gives affine expected losses in $t$; testing sequences and triples shows each fiber $\gamma^{-1}(r)$ is a closed interval. By connectedness of $[0,1]$, any two distinct fibers $[a_1,b_1] < [a_2,b_2]$ leave a gap $(b_1,a_2)$ not covered by one closed interval, hence containing a third fiber strictly between them. Order-embedding $\Q$ into fiber representatives $e : \Q \hookrightarrow [0,1]$ and setting $c(u) = \sup\{e(q) : q < u\}$ injects $\R \hookrightarrow \Gamma(\cP)$: for $u < v$, rationals $u < a < b < v$ give $c(u) \le e(a) < e(b) \le c(v)$, so fiber convexity forces $\gamma(c(u)) \neq \gamma(c(v))$ (else $e(a),e(b)$ share a fiber).
+\end{proof}
+
+\section{The Closed Nine-Outcome Simplex Counterexample}\label{sec:nine}
+
+We now construct the main counterexample separating $\mathbf{S}$ from $\mathbf{G}$ on a full closed finite simplex.
+
+\begin{theorem}[Closed Nine-Outcome Simplex Counterexample]\label{thm:nine}
+On the full closed probability simplex $\Delta_9$ over nine outcomes:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item There exists a property $\Gamma : \Delta_9 \to \cR$ such that:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item for every $\mu,\nu \in \Delta_9$ with $\Gamma(\mu) \neq \Gamma(\nu)$, some weak loss is strict in \emph{both} directions at $\mu$ and $\nu$ (hence $\mathbf{I}$, $\mathbf{C}$, and---by Theorem~\ref{thm:series}(2)---$\mathbf{S}$ all hold);
+\item $\Gamma$ is not elicitable ($\mathbf{G}$ fails), and every countable cover of $\Gamma$ fails $\sigma$-boundedness of vertex regrets.
+\end{itemize}
+\item Two-sided strict weak separation (hence $\mathbf{I}, \mathbf{C}$) and failure of $\mathbf{G}$ transfer to all probability measures on any measurable space $(Y,\cA)$ with nine distinct measurable singletons, and to any family closed under the prescribed mixtures of nine laws separated by eight measurable sets $E_1,\dots,E_8$ with $\mu_j(E_i) = \1_{j=i}$.
+\item Since $|\cR| \le \mathfrak{c}$, composing $\Gamma$ with any injection $\cR \hookrightarrow \R$ yields a scalar real-valued property $\tilde{\Gamma} : \Delta_9 \to \R$ with the same properties under the topology-free report convention of~\eqref{eq:elicit}. (An analytic remark in Section~\ref{sec:verify}, outside the Lean audit, shows that $\Gamma$ already admits a \emph{Borel-measurable} scalar encoding into $\R$, whereas no \emph{continuous} scalar counterexample exists on any closed simplex $\Delta_k$.)
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Geometric blueprint.}
+Throughout this section we maximize affine scores ($S_r = -L_r$) and write $F(z) = \sup_r S_r(z)$ for the convex potential on the half-space $D = \{z \in \R^8 : t \ge 0\}$ embedded affinely in $\Delta_9$. Four ingredients drive the proof:
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+\item \emph{Compact-to-domain extension (Lemma~\ref{lem:ext}).} We define countably many affine score menus with unique optima on a compact test set $K \subset D$, close each label class by its closed convex hull, and assign exterior points unique fresh labels; compact separation gives two-sided strict weak separation across all of $D$.
+\item \emph{Perturbation-invariant base charts force quadratic curvature (Lemma~\ref{lem:quad}).} On the boundary $t=0$, countably many colors $m \in \N$ sit along the moment curve $v_m = (1, 2^{-m}, 2^{-2m}) \in \R^3$ (converging to $v_\infty=(1,0,0)$ to preserve compactness, while quadratic functionals $\ell_m$ linearly isolate each color). Each base point has coordinates $(x,p,q) \in [0,1]^3$ and auxiliary perturbations $(A,B) \in [0,1]^2$ that leave its label invariant. Having the same supporting affine row at $(A,B) \in \{(0,0),(1,0),(0,1)\}$ forces $p \mapsto F(\mathrm{base}_m(x,p,0))$ to be exactly quadratic on dyadic scales with curvature $C_m > 0$ independent of $x$.
+\item \emph{Lifted points transfer quadratic undershoot to the boundary line $t=0$.} Along the central line $(x,0,\dots,0,0)$ we place dense dyadic sites $(c_i)$ of color $m_i$ and scale $e_i = 2^{-n_i}$, and add lifted points $T_i = (c_i, 0, \dots, 0, h_i)$ at cubic height $h_i = e_i^3 \ll e_i^2$. An open-patch fee $b_m(u,p) = 2/e_i$ forces $T_i$ to share the label of $\mathrm{base}_{m_i}(c_i, e_i, 0)$.
+\item \emph{Baire category contradiction on vertical slopes.} Quadratic curvature makes the optimal row at $T_i$ undershoot $F(c_i,0,\dots,0,0)$ by at least $C_{m_i} e_i^2$, across a vertical lift of height only $h_i = e_i^3$ (Figure~\ref{fig:slope}); their ratio demands slopes of order $e_i^2/e_i^3 = 1/e_i \to \infty$. Because every boundary point $(x,0,\dots,0)$ would carry some finite vertical slope bound $N(x)$ if a global loss existed, the Baire category theorem traps a nonempty open interval $I_0 \subseteq (0,1)$ under a single common finite bound $N$, forcing $(1-h_i)C_m e_i^2 \le 2 N h_i = 2 N e_i^3$ and hence $C_m \le 4 N e_i \to 0$, contradiction.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.0, every node/.style={font=\small}]
+  % Axes: horizontal t (height off boundary), vertical score F
+  \draw[-{Stealth[length=5pt]}, thick] (0,0) -- (6.6,0) node[right] {boundary lift $t$};
+  \draw[-{Stealth[length=5pt]}, thick] (0,0) -- (0,3.25) node[above] {potential $F(c_i, \dots, t)$};
+
+  % Boundary point at t = 0
+  \fill[blue!70!black] (0,2.55) circle (2.2pt);
+  \node[above right, font=\scriptsize, text=blue!75!black] at (0.08,2.56) {$F(c_i,0)$};
+
+  % Lifted point T_i at t = h_i = e_i^3
+  \draw[dashed, gray] (1.35,0) -- (1.35,2.55);
+  \node[below, font=\scriptsize] at (1.35,0) {$h_i = e_i^3$};
+  \fill[red!70!black] (1.35,0.85) circle (2.2pt);
+  \node[right, font=\scriptsize, text=red!75!black] at (1.52,0.85) {row at $T_i$ (undershoot $\ge C_m e_i^2$)};
+
+  % Steep secant / required slope
+  \draw[thick, red!75!black] (0,2.55) -- (1.35,0.85);
+  \draw[thick, red!75!black, dashed] (1.35,0.85) -- (1.85,0.22);
+
+  % Uniform finite Baire slope bound N on interval I_0
+  \draw[thick, blue!65!black] (0,2.55) -- (5.5,1.65) node[right, font=\scriptsize, text=blue!70!black] {common finite bound $-N$ on $I_0$};
+
+  % Bracket showing gap of order e^2 vs height e^3
+  \draw[<->, thick, black!75] (-0.38,0.85) -- (-0.38,2.55) node[midway, left, font=\scriptsize, align=right] {required\\score gap\\$\Omega(e_i^2)$};
+  \draw[dotted, gray] (-0.38,0.85) -- (1.35,0.85);
+  \draw[dotted, gray] (-0.38,2.55) -- (0,2.55);
+
+  % Ratio callout
+  \node[draw=red!60!black, fill=red!4, rounded corners=2pt, font=\scriptsize, align=center] at (4.45,2.62) {Required slope $\ge \dfrac{\Omega(e_i^2)}{e_i^3} = \Omega\!\left(\dfrac{1}{e_i}\right) \to \infty$};
+\end{tikzpicture}
+\caption{Why no countable menu can be combined into a single real-valued loss on $\Delta_9$ (Theorem~\ref{thm:nine}). At site $c_i$ of scale $e_i = 2^{-n_i}$, quadratic curvature forces a score gap of order $e_i^2$ across a lift of cubic height $h_i = e_i^3$, demanding vertical slopes of order $1/e_i \to \infty$. A single global loss would induce a finite vertical slope at every boundary point, and Baire category would yield a common finite bound $N$ on an open interval $I_0$, contradicting $1/e_i \to \infty$.}
+\label{fig:slope}
+\end{figure}
+
+\begin{lemma}[Compact-to-Domain Extension]\label{lem:ext}
+Let $K$ be a compact subset of a finite-dimensional convex domain $D \subseteq \R^d$. Suppose each $m \in M$ indexes a menu of affine scores on $\R^d$ whose supremum $F_m(z)$ is finite and attained at every $z \in D$, with a unique optimal index $r_m(z) \in T$ for each $z \in K$. Put $r(z) = (r_m(z))_{m \in M}$ on $K$, let $H_b = \overline{\conv}\{z \in K : r(z) = b\}$ for $b \in T^M$, and define $\Lambda : D \to T^M \sqcup D$ by $\Lambda(z) = b$ if $z \in H_b$ and $\Lambda(z) = z$ otherwise. Then the hulls $H_b$ are pairwise disjoint, $\Lambda$ agrees with $r$ on $K$, and every pair $x,y \in D$ with $\Lambda(x) \neq \Lambda(y)$ admits a weakly truthful family of affine scores on $D$ strict in both directions at $x$ and $y$.
+\end{lemma}
+
+\begin{proof}
+\emph{Case 1: Distinct hulls.} Each fiber $K_b = \{z \in K : r(z) = b\}$ is closed in compact $K$, hence compact. If $b \neq b'$, choose $m$ with $b_m \neq b'_m$. Then $S_{m,b_m} - S_{m,b'_m} > 0$ on compact $K_b$, so it has a positive minimum on $K_b$ and hence on $H_b$; conversely, $S_{m,b'_m} > S_{m,b_m}$ on $H_{b'}$. Thus $H_b \cap H_{b'} = \emptyset$. Assigning $S_{m,b_m}$ to each hull $H_b$ and any optimal row of menu $m$ to exterior points separates $H_b$ and $H_{b'}$ strictly in both directions.
+
+\emph{Case 2: An exterior point.} Suppose $x \in D$ lies outside every hull $H_b$ and $\Lambda(y) \neq \Lambda(x)$. For each $m \in M$, pick an optimal row $A_m$ of menu $m$ at $x$. The simultaneous contact set $C_x = \{z \in K : \forall m,\, F_m(z) = A_m(z)\}$ lies in at most one fiber $K_b$ (by uniqueness on $K$), so $x \notin \overline{\conv}(C_x)$. Choose an affine functional $\psi$ with $\psi(x) > 0 > \psi(z)$ on $C_x$ ($\psi \equiv 1$ if $C_x = \emptyset$). The compact set $K_+ = K \cap \{\psi \ge 0\}$ is covered by the sets $\{F_m > A_m\}$, which are open by lower semicontinuity of $F_m$; extract a finite subcover $M_0 \subset M$ and set $F = \sum_{m \in M_0} F_m$ and $A = \sum_{m \in M_0} A_m$. As a lower semicontinuous function strictly positive on compact $K_+$, $F - A$ has a positive minimum $\delta > 0$ on $K_+$ (when $K_+ \neq \emptyset$). Pick $\eta > 0$ small enough that $B = A + \eta \psi$ satisfies $B < F$ on $K$ while $B(x) > F(x)$. Since $x \neq y$, choose an affine functional $\phi$ with $\phi(x) < 0 < \phi(y)$ and set $B' = B + \varepsilon \phi$ with $\varepsilon > 0$ small enough that $B' < F$ on compact $K$ while $B'(x) < B(x)$ and $B'(y) > B(y)$. Enlarge the finite-sum menu $\{\sum_{m \in M_0} S_{m,t_m}\}$ by adding $B$ and $B'$. On every hull $H_b$, its assigned finite-sum row strictly beats both $B$ and $B'$ (by affine comparison on compact $K_b$). Assign $B$ to $x$, any optimal row of the enlarged menu to every other exterior point, and the assigned finite-sum row to each hull. At $x$, $B$ strictly beats every other row; at $y$, its optimal row is at least $B'(y) > B(y)$ (if $y$ is exterior) or strictly beats $B(y)$ (if $y \in H_b$).
+\end{proof}
+
+\paragraph{Dyadic sites, menus, and compact test set.}
+Fix a sequence of anchors $(a_m)_{m \in \N}$ dense in $(0,1)$ and enumerate $\N^2$ by $i \mapsto (m_i, k_i)$, calling $m_i$ the \emph{color} of site $i$. Recursively choose integers $n_i > i$ and set
+\[
+e_i = 2^{-n_i}, \qquad c_i = a_{m_i} + 8 e_i, \qquad h_i = e_i^3, \qquad J_i = (c_i - 2e_i,\, c_i + 2e_i),
+\]
+taking $n_i$ large enough that $c_i \in (0,1)$ and, for every $j < i$: (i) $2e_i < e_j$, (ii) $c_j \notin J_i$, and (iii) if $c_i \in J_j$ then $|c_i - c_j| + 2e_i \le 2e_j$. Since $J_i = (a_{m_i} + 6e_i, a_{m_i} + 10e_i)$ shrinks into $(a_{m_i}, a_{m_i}+\varepsilon)$, such $n_i$ exists at each step. Same-color intervals $J_i$ are pairwise disjoint (if $j < i$ and $m_i = m_j$, then $c_i + 2e_i = a_{m_i} + 10e_i < a_{m_i} + 6e_j = c_j - 2e_j$). Whenever $i \neq j$ and $c_i \in J_j$, we have $j < i$, hence $2e_i < e_j$, $m_i \neq m_j$, and $\dist(c_i, \R \setminus J_j) \ge 2e_i$. Every nonempty open subinterval of $(0,1)$ contains some anchor $a_m$ and thus sites $c_i$ of color $m$ with arbitrarily small $e_i$.
+
+In $\R^8$, write coordinates as $z = (x, y_0, y_1, y_2, \zeta, A, B, t)$ with $y = (y_0,y_1,y_2) \in \R^3$ and $D = \{t \ge 0\}$. Put $s_m = 2^{-m}$, $v_m = (1, s_m, s_m^2)$ for $m \in \N$, and $v_\infty = (1,0,0)$. Let $\ell_m : \R^3 \to \R$ be the linear functional representing $s \mapsto 1 - (s - s_m)^2/(s_m - s_{m+1})^2$, so $\ell_m(v_m) = 1$ and $\ell_m(v_j) \le 0$ for all $j \in (\N \cup \{\infty\}) \setminus \{m\}$. Set
+\[
+P_m(y,\zeta) = \ell_m(y) - y_0 + \zeta, \qquad Q_m(y,\zeta) = \ell_m(y) - \zeta.
+\]
+On $y = (P+Q)v_j$, $\zeta = P$ ($P,Q \ge 0$), these equal $(P,Q)$ when $j=m$ and are both nonpositive when $j \neq m$. For each color $m \in \N$, menu $m$ has compact report cube $(u,p,q) \in [0,1]^3$ and affine score
+\[
+S_{m,(u,p,q)}(z) = 2ux - u^2 + 2p P_m(y,\zeta) + 2q Q_m(y,\zeta) - p^2 - q^2 - A p^2 - B(p+q)^2 - t\,b_m(u,p),
+\]
+where $b_m(u,p) = 2/e_i$ if some site $i$ of color $m$ has $u \in J_i$ and $p < e_i$, and $b_m(u,p) = 0$ otherwise. By same-color disjointness, $b_m$ is well-defined, nonnegative, and lower semicontinuous on $[0,1]^3$; thus $S_{m,\cdot}(z)$ is upper semicontinuous and attains its finite maximum on $[0,1]^3$ for every $z \in D$.
+
+Define the test set $K \subset D$ to contain:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Base points:} for $j \in \N \cup \{\infty\}$ and $(x,p,q,A,B) \in [0,1]^5$, put $\mathrm{base}(j,x,p,q,A,B)$ by
+\[
+P = (1+A)p + B(p+q), \quad Q = q + B(p+q), \quad y = (P+Q)v_j, \quad \zeta = P, \quad t = 0.
+\]
+For $m = j$, $S_{m,(x,p,q)}(z) - S_{m,(u,r,s)}(z) = (u-x)^2 + (1+A)(r-p)^2 + (s-q)^2 + B(r+s-p-q)^2$, uniquely maximized at $(x,p,q)$. For $m \neq j$, $P_m, Q_m \le 0$ and $A,B \ge 0$ give unique maximizer $(x,0,0)$. Hence the label of $\mathrm{base}(j,x,p,q,A,B)$ is independent of $(A,B)$.
+\item \emph{Lifted points:} for each $i \in \N$, put $T_i = (c_i, 0, 0, 0, 0, 0, 0, h_i)$. Maximizing menu $m$ at $T_i$ minimizes $(u-c_i)^2 + p^2 + q^2 + h_i b_m(u,p)$ over $[0,1]^3$. For $m = m_i$, $(c_i, e_i, 0)$ gives cost $e_i^2$; any point with $p < e_i$ either stays in $J_i$ (cost $\ge h_i(2/e_i) = 2e_i^2$) or leaves $J_i$ (cost $\ge 4e_i^2$). For $m \neq m_i$, if $c_i$ lies outside all patches of color $m$ then $(c_i,0,0)$ costs $0$; otherwise $c_i \in J_k$ for a unique site $k$ of color $m$, with $2e_i < e_k$ and $\dist(c_i, \R \setminus J_k) \ge 2e_i$. Inside $J_k \times [0,e_k)$ the unique minimum is $2e_i^3/e_k < e_i^2$ at $(c_i,0,0)$, while leaving $J_k$ in $u$ costs $\ge 4e_i^2$ and leaving $[0,e_k)$ in $p$ costs $\ge e_k^2 > 4e_i^2$. Therefore $\Lambda(T_i) = \Lambda(\mathrm{base}(m_i, c_i, e_i, 0, 0, 0))$.
+\end{enumerate}
+Because the base set is the continuous image of $(\{0\} \cup \{2^{-m}\}) \times [0,1]^5$ and $h_i \to 0$, $K$ is compact; moreover $K \subseteq [0,8]^8$ since $P \le 4$, $Q \le 3$, and $P+Q \le 7$.
+
+\begin{lemma}[Calculus-Free Quadratic Rigidity]\label{lem:quad}
+Suppose a strictly truthful family of affine scores on $[0,8]^8$ elicits $\Lambda$, with convex potential $F$. Fix $m \in \N$ and put $f(x,p,q) = F(\mathrm{base}(m,x,p,q,0,0))$. Then there exists $C_m > 0$ such that for all $x \in [0,1]$ and every dyadic $e = 2^{-n}$,
+\[
+f(x,0,0) - 2f(x,e/2,0) + f(x,e,0) = C_m e^2.
+\]
+\end{lemma}
+
+\begin{proof}
+First observe that if $G_1, G_2 : [0,1] \to \R$ share a supporting slope function $d : [0,1] \to \R$ with $(b-a)d(a) \le G_j(b) - G_j(a)$ for all $a,b \in [0,1]$, then $|(G_1-G_2)(b)-(G_1-G_2)(a)| \le (b-a)(d(b)-d(a))$ for $a < b$; subdividing $[0,1]$ into $2^r$ equal intervals and summing gives $|(G_1-G_2)(1)-(G_1-G_2)(0)| \le 2^{-r}(d(1)-d(0)) \to 0$, so $G_1(1)-G_1(0) = G_2(1)-G_2(0)$.
+
+Write $k(x,p,q) = F(\mathrm{base}(m,x,p,q,1,0))$ and $\ell(x,p,q) = F(\mathrm{base}(m,x,p,q,0,1))$. Because $\Lambda$ is independent of $(A,B)$, the same affine row supports $F$ on all three charts at $(x,p,q)$. Along lines varying $x$ or $q$, the displacement in $k$ matches $f$, so $k - f$ is constant in $x,q$; along lines varying $p$, the $(y,\zeta)$-displacement in $k$ doubles, so $k - 2f$ is constant in $p$. Eliminating $k$ gives $f(x,p,q) = f(x,0,q) + g(p)$ with $g(p) = f(0,p,0) - f(0,0,0)$ independent of $(x,q)$ and $g(0)=0$. Similarly, in chart $\ell$, along $(p,q)$ variations $(t,-t)$ the displacement matches $f$ ($\ell - f$ constant), while along $(t,t)$ the $(y,\zeta)$-displacement triples ($\Delta P=\Delta Q=3t$, $\ell - 3f$ constant). Thus $f(x,p+t,q+t) - f(x,p,q)$ depends only on $p+q$ and $t$. Comparing $(p,q)$ with $(p+q,0)$ and subtracting the $p=0$ case yields
+\[
+D_t(p+q) = D_t(p) + D_t(q), \qquad D_t(p) := g(p+t) - g(p) - g(t) \qquad (p,q,t \ge 0,\ p+q+t \le 1).
+\]
+Since $D_t(p) = D_p(t)$, $D$ is bi-additive, so $D_{2v}(2v) = 4 D_v(v)$ whenever $4v \le 1$. By induction, $f(x,0,0) - 2f(x,e/2,0) + f(x,e,0) = D_{e/2}(e/2) = C_m e^2$ for every $e = 2^{-n}$, where $C_m := D_{1/2}(1/2)$. Finally, evaluating the optimal affine row at $p=1/2$ against the distinct labels at $p=0$ and $p=1$ gives strict inequalities whose average is $C_m > 0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:nine}]
+\emph{Step 1 (Baire contradiction on $[0,8]^8$).} Suppose a strictly truthful family of affine scores on $[0,8]^8$ elicits $\Lambda$, with convex potential $F$. Put $U(x,t) = F(x,0,\dots,0,t)$ for $x \in (0,1)$, $t \in [0,1]$. Each horizontal slice $x \mapsto U(x,t)$ is finite and convex on $(0,1)$, hence continuous. At each $x \in (0,1)$, the finite supporting row at $t=0$ supplies an integer $N \in \N$ such that $U(x,1) - U(x,0) \le N$ and $U(x,t) \ge U(x,0) - Nt$ for all $t \in [0,1]$. The set $E_N \subseteq (0,1)$ of such $x$ is closed in $(0,1)$ and $\bigcup_{N \in \N} E_N = (0,1)$. By Baire category, some $E_N$ contains a nonempty open interval $I_0 \subseteq (0,1)$.
+
+Pick a color $m$ with anchor $a_m \in I_0$. For any site $i$ of color $m$ with $c_i \in I_0$, let $R$ be the optimal affine score at $T_i$. Since $\Lambda(T_i) = \Lambda(\mathrm{base}(m,c_i,e_i,0,0,0))$, $R$ equals $f(c_i,e_i,0)$ at $p=e_i$ and is at most $f(c_i,e_i/2,0)$ at $p=e_i/2$. By affinity of $R$ and Lemma~\ref{lem:quad},
+\[
+R(c_i,0,\dots,0,0) = 2R(\mathrm{base}(m,c_i,e_i/2,0,0,0)) - R(\mathrm{base}(m,c_i,e_i,0,0,0)) \le U(c_i,0) - C_m e_i^2.
+\]
+At $t=1$, $R(c_i,0,\dots,0,1) \le U(c_i,1) \le U(c_i,0) + N$. Interpolating linearly to $T_i$ at height $h_i \in (0,1/2]$ yields
+\[
+U(c_i,0) - N h_i \le U(c_i,h_i) = R(T_i) \le U(c_i,0) - (1-h_i) C_m e_i^2 + N h_i,
+\]
+whence $(1-h_i)C_m e_i^2 \le 2 N h_i = 2 N e_i^3$. Since $1 - h_i \ge 1/2$, $C_m \le 4 N e_i$; sending $e_i \downarrow 0$ forces $C_m \le 0$, contradicting Lemma~\ref{lem:quad}.
+
+\emph{Step 2 (Embedding in $\Delta_9$, general spaces, and scalar reports).} Embed $[0,8]^8 \hookrightarrow \Delta_9$ via $w(z) = (1 - \frac{1}{64}\sum_{j=1}^8 z_j, z_1/64, \dots, z_8/64)$ and decode $\pi : \Delta_9 \to D$ by $\pi(\mu) = (64\,\mu(\{1\}),\dots,64\,\mu(\{8\}))$, so $\pi(\mu)_8 \ge 0$ everywhere and $\pi(w(z)) = z$. Setting $\Gamma = \Lambda \circ \pi : \Delta_9 \to \cR$ with $\cR = ([0,1]^3)^{\N} \sqcup D$ pulls back Lemma~\ref{lem:ext} to give two-sided strict weak separation on $\Delta_9$ (hence $\mathbf{I}$, $\mathbf{C}$, and $\mathbf{S}$ by Theorem~\ref{thm:series}(2)), whereas any eliciting loss on $\Delta_9$ evaluates via $w$ as a strictly truthful affine family on $[0,8]^8$, contradicting Step~1. By Theorem~\ref{thm:series}(2), every cover of $\Gamma$ fails $\sigma$-boundedness of vertex regrets. The same decoding $\mu \mapsto (64\,\mu(E_1),\dots,64\,\mu(E_8))$ transfers the result to any family containing all $w(z)$-mixtures of nine laws separated by eight measurable sets $E_1,\dots,E_8$ (in particular, all laws on any space with nine measurable singletons). Finally, $|\cR| = |([0,1]^3)^{\N}| + |D| = \mathfrak{c}$, so composing $\Gamma$ with any injection $\cR \hookrightarrow \R$ proves~(3).
+\end{proof}
+
+\section{Low-Dimensional Finite-Alphabet Sharp Separations}\label{sec:lowdim}
+
+\begin{theorem}[Sharp Three-Outcome Nonconvex Threshold]\label{thm:three}
+Let $C \subset [0,1]$ be the middle-thirds Cantor set, $d(x) = \dist(x,C)$, and $h(x) = 1 + d(x)$. Define the compact nonconvex family $\cP_{\mathrm{C}} \subset \intr(\Delta_3)$ of laws
+\[
+\mu(x,\sigma) = \frac{1}{12}\bigl(4+x,\ 4+\sigma h(x),\ 4-x-\sigma h(x)\bigr), \qquad x \in [0,1],\ \sigma \in \{-1,+1\}.
+\]
+For any $S \subseteq C$, set $\Gamma_S(\mu(x,\sigma)) = (x,\sigma)$ if $x \in S$ and $(x,-1)$ otherwise. Then $\Gamma_S$ satisfies $\mathbf{I}$ and $\mathbf{C}$, and $\mathbf{G} \Leftrightarrow \mathbf{S} \Leftrightarrow (S \text{ is countable})$. Taking $S = C$ gives a Borel separation strictly inside $\Delta_3$.
+\end{theorem}
+
+\begin{proof}
+Maximize affine scores $ax + by + c$ on $(x,y) \in [0,1] \times [-2,2]$. The menu $2ux - u^2$ exposes all distinct-$x$ moves. For each $u \in S$, assign $u-x$ to reports with first coordinate $< u$, $x-u$ to those $> u$, $y-1$ to $(u,+1)$, and $-y-1$ to $(u,-1)$. Everywhere on the two graphs, $\pm h(x) - 1 \le d(x) \le |x-u|$ (as $u \in C$), with equality at $x=u$ for the matching sign and gap $2$ for the opposite sign. Thus $\mathbf{I}$ (and $\mathbf{C}$) always hold. If $S$ is countable, these menus form a countable cover with $|a|,|b|,|c| \le 2$ on occupied reports (outcome losses bounded by $26$), so a geometrically weighted sum elicits $\Gamma_S$.
+
+Conversely, for any weak score menu $f$, write $a_\pm(x)x + b_\pm(x)y + c_\pm(x)$ for the row at $(x,\pm h(x))$, and put $A(x) = a_+(x)+a_-(x)$, $B(x) = b_+(x)-b_-(x)$. Within-column comparisons give $B \ge 0$ (strict whenever the split at $x$ is exposed) and $B(x)d(x) = 0$. Summing the four weak comparisons $(x,+1)\leftrightarrow(t,+1)$ and $(x,-1)\leftrightarrow(t,-1)$ cancels all intercepts and yields
+\[
+(A(t)-A(x))(t-x) \ge B(x)d(t) + B(t)d(x) \ge 0,
+\]
+so $A$ is nondecreasing on $[0,1]$. For $x \in S \subseteq C$ and any $n \in \N$, let $t$ be the midpoint of the length-$3^{-n}$ Cantor interval containing $x$; then $|t-x| \le 3^{-n}$ and $d(t) \ge 3^{-n}/6$, forcing $|A(t)-A(x)| \ge B(x)/6$. Every exposed split is a discontinuity of the monotone function $A$, of which there are at most countably many. Hence $\mathbf{S}$ implies $S$ is countable.
+\end{proof}
+
+\begin{theorem}[Separating $\mathbf{I} \not\Rightarrow \mathbf{S}$ and $\mathbf{S} \not\Rightarrow \mathbf{G}$ Inside $\intr(\Delta_4)$]\label{thm:four}
+Let $B = \{(x,y,z) \in [0,1]^3 : x^2 \le z\}$ with parabolic rim $r(x,y) = (x,y,x^2)$, embedded affinely into $\intr(\Delta_4)$ by $w(x,y,z) = \frac{1}{20}(5+x, 5+y, 5+z, 5-x-y-z)$. For any $S \subseteq [0,1]$, let $\Gamma_S$ collapse each rim segment $r(x,[0,1])$ to $r(x,0)$ when $x \notin S$ and keep every other point distinct. Then:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item $\Gamma_S$ satisfies $\mathbf{I}$ and $\mathbf{C}$ for every $S \subseteq [0,1]$.
+\item $\Gamma_S$ satisfies $\mathbf{S}$ if and only if $S$ is $F_\sigma$ (equivalently, $\sigma$-compact in $[0,1]$).
+\item $\Gamma_S$ satisfies $\mathbf{G}$ if and only if both $S$ and $[0,1]\setminus S$ are $F_\sigma$.
+\end{enumerate}
+Taking $D \subset [0,1]$ countable dense, $S = [0,1]\setminus D$ separates $\mathbf{I}$ from $\mathbf{S}$, while $S = D$ separates $\mathbf{S}$ from $\mathbf{G}$, both with Borel split sets.
+\end{theorem}
+
+\begin{proof}
+Maximize affine scores on $B$.
+
+\emph{Necessity.} For any weak score $f$, let $V_v(x)$ be its optimal value at $r(x,v)$ ($v \in \{0,1/2,1\}$) and put $G_f(x) = V_0(x) + V_1(x) - 2V_{1/2}(x) \ge 0$. On a collapsed segment ($x \notin S$), $G_f(x) = 0$; exposing $r(x,0)$ against $r(x,1/2)$ forces $G_f(x) > 0$. For each $n \in \N$, the set
+\[
+E_n = \bigl\{x \in [0,1] : \forall v \in \{0,1/2,1\},\ \forall u \in [0,1],\ V_v(x) \le V_v(u) + n\|r(x,v)-r(u,v)\|\bigr\}
+\]
+is closed (as each $V_v$ is lower semicontinuous), and $\bigcup_n E_n = [0,1]$ (pick $n$ bounding the linear parts of the three winning rows at $x$). On each $E_n$, every $V_v$ is Lipschitz, so $G_f|_{E_n}$ is continuous. Thus $\{G_f = 0\} = \bigcup_n (E_n \cap \{G_f = 0\})$ and $\{G_f > 0\} = \bigcup_{n,k} (E_n \cap \{G_f \ge 1/(k+1)\})$ are $F_\sigma$. Hence $\mathbf{S}$ forces $S = \bigcup_n \{G_{f^n} > 0\}$ to be $F_\sigma$, and $\mathbf{G}$ forces both $S$ and $S^c$ to be $F_\sigma$.
+
+\emph{Sufficiency.} Put $\delta(p) = z - x^2 \ge 0$ and $\tau(p) = \delta(p)/(2-y) \in [0,1]$ for $p=(x,y,z)\in B$. For $q=(u,v,w)\in B$ with $t = \tau(q)$, define the affine score
+\[
+A_q(p) = (3-2t)(2ux - u^2) + 2wz - w^2 + 2tz - t^2(2-y),
+\]
+which is constant along each rim segment ($t=0$). Direct expansion gives
+\[
+A_p(p) - A_q(p) = (3-2t)(x-u)^2 + (z-w)^2 + (2-y)(\tau(p)-t)^2 \ge 0,
+\]
+vanishing for $p \neq q$ only on a common rim segment.
+
+Now suppose $S$ and $S^c$ are both $F_\sigma$. Enumerate their closed pieces jointly as $(K_j)_{j \in \N}$, each lying wholly in $S$ or wholly in $S^c$, set $j(x) = \min\{j : x \in K_j\}$, and define $H(x,y) = (1 - 2^{-j(x)}) + \1_S(x)\,2^{-j(x)} y^2/4 \in [0,1]$, nondecreasing in $j(x)$. Let $\cF$ be the set of affine planes
+\[
+P_{a,b,u,v,R}(x,y,z) = a + b(2vy - v^2) - R(z - 2ux + u^2) \qquad (a,b,u,v \in [0,1],\ R \ge 0)
+\]
+satisfying $P_{a,b,u,v,R}(r(x,y)) \le H(x,y)$ on $[0,1]^2$; note $z - 2ux + u^2 = \delta(x,y,z) + (x-u)^2 \ge 0$ and $0 \in \cF$. At each $r(u,v)$, choosing $a = 1 - 2^{-j(u)}$, $b = \1_S(u)\,2^{-j(u)}/4$, and $R \ge 0$ with $R(x-u)^2 \ge 1$ on the disjoint closed set $\bigcup_{j < j(u)} K_j$ puts $P_{a,b,u,v,R} \in \cF$ with value $H(u,y) - b(y-v)^2$ along its rim segment. At any bulk point ($\delta(p) > 0$), any plane in $\cF$ scoring $\ge 0$ has $R \le 2/\delta(p)$, so $\sup_{\cF} P(p)$ is attained on a compact coefficient set. Taking a maximizer in the bulk and the tangent plane on each rim report (with $v=0$ on collapsed segments) yields a weak score strict between distinct reports on the same rim segment; adding $A$ yields $\mathbf{G}$.
+
+Finally, for any closed $K \subseteq S$, $K^c$ is open (hence $F_\sigma$), so the strict score for $\Gamma_K$ pulls back to a weak score for $\Gamma_S$ exposing every split in $K$. Taking $K = \emptyset$ or a singleton yields $\mathbf{I}$ (and $\mathbf{C}$) for arbitrary $S$, and covering an $F_\sigma$ set $S = \bigcup_n K_n$ yields $\mathbf{S}$.
+\end{proof}
+
+\section{Infinite-Alphabet Separations by Implication Broken}\label{sec:infinite}
+
+On infinite outcome spaces, measurability and integrability constraints break two further implications that collapse on finite alphabets with finitely many trapped cells. We organize these examples by the implication each breaks.
+
+\subsection{Breaking \texorpdfstring{$\mathbf{C} \Rightarrow \mathbf{I}$}{C => I}: Nonatomic Mass on \texorpdfstring{$\R$}{R}}
+
+\begin{theorem}[Separating $\mathbf{C}$ from $\mathbf{I}$: Nonatomic Mass on $\R$]\label{thm:atoms}
+For each Borel probability measure $\mu$ on $\R$, let $A(\mu) = \{y \in \R : \mu(\{y\}) > 0\}$ and define the bounded affine property $\Gamma(\mu) = \mu(\R \setminus A(\mu)) \in [0,1]$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item On all Borel probability measures on $\R$, $\Gamma$ satisfies $\mathbf{C}$ yet violates $\mathbf{I}$: every weak loss ties $\Gamma(\mu)$ with report $0$ at every $\mu$.
+\item On $\cP_0 = \{\mathrm{Unif}[0,1]\} \cup \{\delta_y : y \in \R\}$, $\Gamma$ takes only two values $\{0,1\}$, satisfies $\mathbf{C}$, and violates $\mathbf{I}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For any countable $\cQ \subseteq \cP$, the set $A_{\cQ} = \bigcup_{\mu \in \cQ} A(\mu)$ is countable (hence Borel), and $\Gamma(\mu) = \mu(A_{\cQ}^c)$ for all $\mu \in \cQ$; thus squared loss $L_r(y) = (r - \1_{A_{\cQ}^c}(y))^2$ elicits $\Gamma|_{\cQ}$, giving $\mathbf{C}$. Conversely, for any weak loss $g$ on $\cP$ (or $\cP_0$), truthfulness at every $\delta_y$ (where $\Gamma(\delta_y)=0$) forces $g_0(y) \le g_r(y)$ for all $y \in \R$ and all occupied $r$. Integrating against $\mu$ gives $\int g_0\,d\mu \le \int g_{\Gamma(\mu)}\,d\mu$, forcing equality with weak truthfulness at $\mu$. Hence no weak loss exposes the move from $\Gamma(\mu)$ to $0$ when $\Gamma(\mu) > 0$.
+\end{proof}
+
+\subsection{Breaking \texorpdfstring{$\mathbf{I} \Rightarrow \mathbf{G}$}{I => G} via Measurability: Point Masses}
+
+\begin{proposition}[Point Masses and Measurability]\label{prop:dirac}
+On $\cP_\delta = \{\delta_y : y \in Y\}$ over a space $(Y,\cA)$ with measurable singletons, every property satisfies $\mathbf{I}$ (and $\mathbf{C}$). When $\Gamma(\cP_\delta)$ is countable, $\Gamma$ satisfies $\mathbf{G}$ if and only if $\{y \in Y : \Gamma(\delta_y) = r\} \in \cA$ for every $r$. A non-Borel subset of $\R$ gives a binary-report separation of $\mathbf{I}$ from $\mathbf{G}$.
+\end{proposition}
+
+\begin{proof}
+For $\Gamma(\delta_x) \neq \Gamma(\delta_z)$, setting $g_{\Gamma(\delta_z)} = \1_{\{x\}}$ and $g_r = 0$ elsewhere exposes $(\delta_x,\delta_z)$. With countable $\Gamma(\cP_\delta)$, an eliciting loss $L$ expresses each cell as $\bigcap_{s \in \Gamma(\cP_\delta) \setminus \{r\}} \{y : L_r(y) < L_s(y)\} \in \cA$; conversely $L_r = -\1_{\{\Gamma(\delta_y)=r\}}$ elicits $\Gamma$.
+\end{proof}
+
+\section{Formal Verification and Open Questions}\label{sec:verify}
+
+\paragraph{Lean 4 verification.}
+Every numbered theorem, lemma, and proposition in Sections~2--\ref{sec:infinite} is formalized and machine-checked in Lean~4.33.0 against Mathlib with \texttt{--trust=0}, zero \texttt{sorry}, \texttt{admit}, or \texttt{native\_decide}, and only the three standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), separately from informal remarks, open questions, and illustrative diagrams. From the companion Lean~4 artifact, the single command \texttt{./check} rebuilds all local modules and dependencies from source with \texttt{lean --trust=0} and executes \texttt{Audit.lean}, auditing all 30 modules in \texttt{Universal/} (including private and generated constants). Table~\ref{tab:audit} maps each paper result to its Lean declarations.
+
+\begin{table}[!ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{0.96}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.85cm} >{\raggedright\arraybackslash}p{3.25cm} >{\raggedright\arraybackslash}p{6.45cm} >{\raggedright\arraybackslash}p{2.15cm} @{}}
+\toprule
+Paper result & Lean module(s) & Key declaration(s) & Fidelity notes \\
+\midrule
+Thm.~\ref{thm:universal} (Criterion \& hierarchy) & \texttt{Space}, \texttt{Basics} & \texttt{universal}, \texttt{reverse\_iff}, \texttt{countable\_iff}, \texttt{no\_reverse\_iff} & Exact \\\addlinespace[1.5pt]
+Thm.~\ref{thm:series}(1) ($\sigma$-boundedness) & \texttt{Series} & \texttt{weights\_iff}, \texttt{Covers.elicit}, \texttt{series\_iff} & Exact \\\addlinespace[1.5pt]
+Thm.~\ref{thm:series}(2) (Generated / $\Delta_k$) & \texttt{Cover}, \texttt{Closed} & \texttt{Generated.cover}, \texttt{closed\_cover}, \texttt{closed\_iff} & Exact \\\addlinespace[1.5pt]
+Thm.~\ref{thm:faces} (Relative faces) & \texttt{Selection}, \texttt{Detection}, \texttt{Faces} & \texttt{detection}, \texttt{open\_detection}, \texttt{Faces.elicit}, \texttt{Faces.countable\_iff} & Exact \\\addlinespace[1.5pt]
+Thm.~\ref{thm:positive}(1) (1D / binary) & \texttt{Line} & \texttt{Line.classification}, \texttt{Line.binary} & Exact \\\addlinespace[1.5pt]
+Thm.~\ref{thm:positive}(2) (Controlled) & \texttt{Countable} & \texttt{detect}, \texttt{Controls.equivalences}, \texttt{finite\_alphabet}, \texttt{dominated} & Exact \\\addlinespace[1.5pt]
+Thm.~\ref{thm:positive}(3) (Convex $<\mathfrak{c}$) & \texttt{Segments} & \texttt{report\_dichotomy}, \texttt{below\_continuum} & Exact \\\addlinespace[1.5pt]
+Thm.~\ref{thm:nine} ($\Delta_9$ counterexample) & \texttt{Extension}, \texttt{Sites}, \texttt{Patches}, \texttt{Points}, \texttt{Menu}, \texttt{Slopes}, \texttt{Rigidity}, \texttt{Counter}, \texttt{Nine}, \texttt{Closed} & \texttt{Menus.separate}, \texttt{Truth.gap}, \texttt{Truth.contradiction}, \texttt{Nine.closed\_simplex}, \texttt{Nine.two\_sided}, \texttt{Nine.full\_family}, \texttt{Nine.closed\_simplex\_real}, \texttt{closed\_obstruction} & Real variant uses \texttt{Label $\hookrightarrow \R$} (non-topological) \\\addlinespace[1.5pt]
+Thm.~\ref{thm:atoms} (Nonatomic mass) & \texttt{Atoms} & \texttt{Atoms.restrictions}, \texttt{Atoms.tie}, \texttt{Atoms.all\_real}, \texttt{Atoms.binary} & Exact \\\addlinespace[1.5pt]
+Prop.~\ref{prop:dirac} (Dirac masses) & \texttt{Dirac} & \texttt{Dirac.all\_moves}, \texttt{Dirac.measurable\_classes}, \texttt{Dirac.binary} & Exact \\\addlinespace[1.5pt]
+Thm.~\ref{thm:three} (Cantor $\Delta_3$) & \texttt{Holes}, \texttt{Plane}, \texttt{Three} & \texttt{Three.irreversible}, \texttt{Three.cover\_iff}, \texttt{Three.elicit\_iff}, \texttt{Three.failure} & Exact \\\addlinespace[1.5pt]
+Thm.~\ref{thm:four} (Curved rim $\Delta_4$) & \texttt{Strata}, \texttt{Cylinder}, \texttt{Fusion}, \texttt{Classify}, \texttt{Four} & \texttt{Four.cover\_iff}, \texttt{Four.elicit\_iff}, \texttt{Four.no\_cover}, \texttt{Four.no\_sum} & \texttt{IsSigmaCompact} $\Leftrightarrow F_\sigma$ on $[0,1]$ \\
+\bottomrule
+\end{tabular}
+\caption{One-to-one audit mapping between paper statements and verified Lean~4 declarations in \texttt{Universal/}.}
+\label{tab:audit}
+\end{table}
+
+\paragraph{Analytic remark on regular scalar reports (not formalized in Lean).}
+The Borel and continuous cases for scalar reports $\Delta_k \to \R$ split sharply:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item \emph{Borel-measurable counterexample on $\Delta_9$ (yes).} Theorem~\ref{thm:nine}'s property $\Lambda : D \to T^\N \sqcup D$ is already Borel measurable. On the compact base $K_{\mathrm{base}}$ ($t = 0$), the fee term vanishes, so each menu score is jointly continuous with a unique maximizer on compact $T = [0,1]^3$; hence $r|_{K_{\mathrm{base}}} : K_{\mathrm{base}} \to T^\N$ is continuous. By Carath\'eodory's theorem in $\R^8$, the base hull graph $G_0 = \{(z,b) : z \in \conv(K_{b,\mathrm{base}})\}$ is the continuous image of a compact set and thus compact. Each of the countably many lifted points $T_i$ enlarges a single compact hull $H_{b^{(i)}}$, so the full hull graph $G = G_0 \cup \bigcup_{i\in\N}(H_{b^{(i)}} \times \{b^{(i)}\})$ is $\sigma$-compact. Consequently, $H = \pi_D(G)$ is $F_\sigma$, $\Lambda^{-1}(F) = \pi_D(G \cap (D \times F))$ is $F_\sigma$ for every closed $F \subseteq T^\N$, and $\Lambda|_{D\setminus H}$ is the identity. Encoding $T^\N \sqcup D$ via indicators of a countable separating basis as ternary digits in $\{0,2\}^\N \hookrightarrow [0,1]$ yields a Borel-measurable scalar $\tilde{\Gamma} : \Delta_9 \to \R$ satisfying $\mathbf{S}$ and violating $\mathbf{G}$.
+\item \emph{Continuous scalar reports on any closed simplex $\Delta_k$ (no counterexample).} If $\Gamma : \Delta_k \to \R$ is continuous and satisfies $\mathbf{C}$ (in fact, truthfulness on every triple), then level sets are convex, and by the intermediate value theorem along segments every sublevel and superlevel set is convex. For every rational $q \in \mathbb{Q} \cap (\inf\Gamma, \sup\Gamma)$, both $\{\Gamma < q\}$ and $\{\Gamma > q\}$ are nonempty and relatively open (hence full-dimensional) in $\Delta_k$. Any nonconstant affine functional separating $\{\Gamma < q\}$ from $\{\Gamma \ge q\}$ therefore takes a strictly positive value somewhere on $\{\Gamma > q\}$, which forces it to be \emph{strictly} negative on all of $\{\Gamma < q\}$ (mixing a boundary zero slightly toward that positive point stays in $\{\Gamma < q\}$); the same argument separates $\{\Gamma \le q\}$ from $\{\Gamma > q\}$ strictly on $\{\Gamma > q\}$. Normalizing each separator by its maximum magnitude on the $k$ vertices of $\Delta_k$ and summing the resulting cut scores over an enumeration of $\mathbb{Q} \cap (\inf\Gamma, \sup\Gamma)$ with weights $2^{-n}$ gives a single bounded global eliciting loss ($\mathbf{G}$).
+\end{itemize}
+
+\paragraph{Open questions.}
+Two questions remain open:
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+\item \emph{Closed-simplex alphabet threshold.} Collapse $\mathbf{G} \Leftrightarrow \mathbf{C}$ holds on $\Delta_2$ (Theorem~\ref{thm:positive}(1)) and fails on $\Delta_9$ (Theorem~\ref{thm:nine}). What is the smallest $k \in \{3,\dots,9\}$ for which $\Delta_k$ admits a counterexample?
+\item \emph{Convex three-outcome threshold.} Does every convex (or compact convex) subfamily of $\Delta_3$ satisfy $\mathbf{G} \Leftrightarrow \mathbf{I}$, or does an analogue of Theorem~\ref{thm:four} exist on three outcomes?
+\end{enumerate}
+
+\begin{thebibliography}{99}\footnotesize\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+
+\bibitem{borgwardt2019}
+S.~Borgwardt and R.~M. Frongillo.
+\newblock Power diagram detection with applications to information elicitation.
+\newblock \emph{Journal of Optimization Theory and Applications}, 181(1):184--196, 2019.
+
+\bibitem{casalaina2017}
+S.~Casalaina-Martin, R.~Frongillo, T.~Morgan, and B.~Waggoner.
+\newblock Multi-observation elicitation.
+\newblock In \emph{Proceedings of the 30th Conference on Learning Theory (COLT)}, PMLR 65:449--464, 2017.
+
+\bibitem{fenchel1952}
+W.~Fenchel.
+\newblock A remark on convex sets and polarity.
+\newblock \emph{Meddelanden fr\aa n Lunds Universitets Matematiska Seminarium}, Supplementband till\"agnat Marcel Riesz, pages 82--89, 1952.
+
+\bibitem{fissler2024}
+T.~Fissler and Y.~Hoga.
+\newblock Backtesting systemic risk forecasts using multi-objective elicitability.
+\newblock \emph{Journal of Business \& Economic Statistics}, 42(2):485--498, 2024.
+
+\bibitem{fissler2016}
+T.~Fissler and J.~F. Ziegel.
+\newblock Higher order elicitability and Osband's principle.
+\newblock \emph{The Annals of Statistics}, 44(4):1680--1707, 2016.
+
+\bibitem{frongillo2015}
+R.~Frongillo and I.~A. Kash.
+\newblock Vector-valued property elicitation.
+\newblock In \emph{Proceedings of the 28th Conference on Learning Theory (COLT)}, PMLR 40:710--727, 2015.
+
+\bibitem{frongillo2021complexity}
+R.~M. Frongillo and I.~A. Kash.
+\newblock Elicitation complexity of statistical properties.
+\newblock \emph{Biometrika}, 108(4):857--879, 2021.
+
+\bibitem{frongillo2021geb}
+R.~M. Frongillo and I.~A. Kash.
+\newblock General truthfulness characterizations via convex analysis.
+\newblock \emph{Games and Economic Behavior}, 130:636--662, 2021.
+
+\bibitem{frongillo2016open}
+R.~Frongillo, I.~A. Kash, and S.~Becker.
+\newblock Open problem: Property elicitation and elicitation complexity.
+\newblock In \emph{Proceedings of the 29th Conference on Learning Theory (COLT)}, PMLR 49:1655--1658, 2016.
+
+\bibitem{frongillo2024}
+R.~Frongillo and B.~Waggoner.
+\newblock Recent trends in information elicitation.
+\newblock \emph{ACM SIGecom Exchanges}, 22(1):122--134, 2024.
+
+\bibitem{gneiting2011}
+T.~Gneiting.
+\newblock Making and evaluating point forecasts.
+\newblock \emph{Journal of the American Statistical Association}, 106(494):746--762, 2011.
+
+\bibitem{goberna2006}
+M.~A. Goberna and M.~M.~L. Rodr\'iguez.
+\newblock Analyzing linear systems containing strict inequalities via evenly convex hulls.
+\newblock \emph{European Journal of Operational Research}, 169(3):1079--1095, 2006.
+
+\bibitem{goberna2020}
+M.~A. Goberna, M.~M.~L. Rodr\'iguez, and J.~Vicente-P\'erez.
+\newblock Evenly convex sets, and evenly quasiconvex functions, revisited.
+\newblock \emph{Journal of Nonlinear and Variational Analysis}, 4(2):189--206, 2020.
+
+\bibitem{hu2025}
+L.~Hu and I.~A. Kash.
+\newblock Choice of scoring rules for indirect elicitation of properties with parametric assumptions.
+\newblock arXiv:2506.17880, 2025.
+
+\bibitem{hu2026}
+L.~Hu, H.~Luo, S.~Senapati, and V.~Sharan.
+\newblock Efficient swap multicalibration of elicitable properties.
+\newblock In \emph{Proceedings of the 39th Conference on Learning Theory (COLT)}, PMLR 336:3314--3348, 2026.
+
+\bibitem{jia2026}
+J.~Jia.
+\newblock An unbounded gap between identification and identifiable elicitation: Central moments.
+\newblock arXiv:2610.24009, 2026.
+
+\bibitem{lambert2019}
+N.~S. Lambert.
+\newblock Elicitation and evaluation of statistical forecasts.
+\newblock Working paper, Stanford Graduate School of Business, 2019.
+
+\bibitem{lambert2008}
+N.~S. Lambert, D.~M. Pennock, and Y.~Shoham.
+\newblock Eliciting properties of probability distributions.
+\newblock In \emph{Proceedings of the 9th ACM Conference on Electronic Commerce (EC)}, pages 129--138, 2008.
+
+\bibitem{osband1985}
+K.~Osband.
+\newblock \emph{Providing Incentives for Better Cost Forecasting}.
+\newblock PhD dissertation, University of California, Berkeley, 1985.
+
+\bibitem{ovcharov2015}
+E.~Y. Ovcharov.
+\newblock Existence and uniqueness of proper scoring rules.
+\newblock \emph{Journal of Machine Learning Research}, 16:2207--2230, 2015.
+
+\bibitem{ovcharov2018}
+E.~Y. Ovcharov.
+\newblock Proper scoring rules and Bregman divergence.
+\newblock \emph{Bernoulli}, 24(1):53--79, 2018.
+
+\bibitem{rokhlin2005}
+D.~B. Rokhlin.
+\newblock The Kreps--Yan theorem for $L^\infty$.
+\newblock \emph{International Journal of Mathematics and Mathematical Sciences}, 2005(17):2749--2756, 2005.
+
+\bibitem{savage1971}
+L.~J. Savage.
+\newblock Elicitation of personal probabilities and expectations.
+\newblock \emph{Journal of the American Statistical Association}, 66(336):783--801, 1971.
+
+\bibitem{schervish2025}
+M.~J. Schervish, T.~Seidenfeld, R.~Gong, J.~B. Kadane, and R.~B. Stern.
+\newblock Elicitation for sets of probabilities and distributions.
+\newblock In \emph{Proceedings of the 14th International Symposium on Imprecise Probabilities (ISIPTA)}, PMLR 290:242--251, 2025.
+
+\bibitem{sierpinski1918}
+W.~Sierpi\'nski.
+\newblock Un th\'eor\`eme sur les continus.
+\newblock \emph{T\^ohoku Mathematical Journal}, 13:300--303, 1918.
+
+\bibitem{steinwart2014}
+I.~Steinwart, C.~Pasin, R.~C. Williamson, and S.~Zhang.
+\newblock Elicitation and identification of properties.
+\newblock In \emph{Proceedings of the 27th Conference on Learning Theory (COLT)}, PMLR 35:482--526, 2014.
+
+\bibitem{waghmare2026}
+K.~Waghmare and J.~Ziegel.
+\newblock Proper scoring rules for estimation and forecast evaluation.
+\newblock \emph{Annual Review of Statistics and Its Application}, 13:271--296, 2026.
+
+\end{thebibliography}
+\end{document}

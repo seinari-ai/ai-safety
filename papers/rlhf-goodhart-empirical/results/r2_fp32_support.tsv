@@ -1,0 +1,2 @@
+task	prompts	mean_overlap	median_overlap	min_overlap	max_overlap	exact_256_prompts	shared_rows	median_abs_dlogit	max_abs_dlogit	median_abs_drm	max_abs_drm
+lex_bf16_vs_fp32	208	250.37980769230768	251	241	255	0	52079	0.11925125122070312	1.0171928405761719	0.078641533851623535	0.74529790878295898

@@ -1,0 +1,347 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Possibilistic Safety Motives: Operator-Algebraic Representation and Universal Factorization},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\Task}{Task}
+\DeclareMathOperator{\SafetyMotiveCat}{SafetyMotiveCat}
+\DeclareMathOperator{\SafetyMotive}{SafetyMotive}
+\DeclareMathOperator{\Agency}{Agency}
+\DeclareMathOperator{\Feedback}{Feedback}
+\DeclareMathOperator{\Sim}{Sim}
+\DeclareMathOperator{\Bisim}{Bisim}
+\DeclareMathOperator{\Compile}{Compile}
+\DeclareMathOperator{\Shift}{Shift}
+\DeclareMathOperator{\Stable}{Stable}
+\DeclareMathOperator{\Mono}{Mono}
+\DeclareMathOperator{\mask}{mask}
+\DeclareMathOperator{\seq}{seq}
+\DeclareMathOperator{\join}{join}
+\DeclareMathOperator{\meet}{meet}
+\DeclareMathOperator{\chooseop}{choose}
+\DeclareMathOperator{\glue}{glue}
+\DeclareMathOperator{\motive}{motive}
+\DeclareMathOperator{\compile}{compile}
+\DeclareMathOperator{\envelope}{envelope}
+\DeclareMathOperator{\fold}{fold}
+\DeclareMathOperator{\copair}{copair}
+\DeclareMathOperator{\id}{id}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cC}{\mathcal{C}}
+
+\title{Possibilistic Safety Motives:\\Operator-Algebraic Representation and Universal Factorization}
+\author{Seinari Research}
+\date{December 2026}
+
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When can an arbitrary safety evaluation functional on closed-loop agent-environment decision systems be factored canonically through a single intrinsic invariant? This formal research note presents three machine-checked Lean~4.33.0 (\texttt{--trust=0}) modules (\texttt{SafetyMotive.Experiment}, \texttt{SafetyMotive.Agency}, and \texttt{SafetyMotive.Factorization}; 4~modules including the root import, 312~declarations, 161~theorems, standard axioms only) developing a possibilistic (set-valued, worst-case) comparison and universal-factorization theory for total closed-loop agencies.
+
+First, without mentioning agencies, simulations, or equivalence relations, we define the ordered algebra $\SafetyMotiveCat(W)$ of monotone, top-preserving endomaps on ambiguity tasks $\Task(W)$ that commute with all world-restriction masks (\texttt{localize}), and derive root determination (\texttt{root}, \texttt{le\_iff\_root}), extensivity (\texttt{extensive}), finiteness for finite $W$, and closure under sequential composition (\texttt{seq}), principal choice (\texttt{join}), adversarial branching (\texttt{meet}), and masking (\texttt{restrictTo}). Second, we construct the non-thin category $\Agency(W)$ of total closed-loop decision systems whose morphisms are plan-compiler and world-blind transcript-decoder pairs (\texttt{Sim}), and prove a possibilistic Blackwell full-abstraction theorem over nonempty $W$: $\motive(A) \le \motive(B) \iff \mathrm{Nonempty}(A \to B)$ (\texttt{comparison}). We show that $\motive$ is an exact homomorphism for principal choice, adversarial gluing, and adaptive sequential composition (\texttt{motive\_choose}, \texttt{motive\_glue}, \texttt{motive\_seq}), and construct a functorial section $\Compile(W)$ (\texttt{representation}, \texttt{compile\_section}) realizing every algebraic operator as a concrete agency (finite whenever $W$ is finite, \texttt{finite\_implementation}), with natural world-change pullbacks (\texttt{shift\_natural}). Third, for an arbitrary (possibly non-thin) target category $\cC$, we show that a single local axiom---that $\Phi$ maps duplicate-menu folding $\fold(A) : A.\chooseop(A) \to A$ to a monomorphism (\texttt{Stable})---is equivalent to identifying all parallel simulations (\texttt{stable\_iff\_parallel}) and is necessary and sufficient for factorization $\Phi \cong \SafetyMotive(W) \ggg R$ up to canonical natural isomorphism (\texttt{universal\_factorization}, \texttt{canonical\_iso}). For partially ordered targets $L$, factorization is strictly unique without stability assumptions (\texttt{unique\_realization}) and automatically preserves all three binary operations (\texttt{algebraic\_factorization}).
+
+We preserve the exact scope of the formalization as a research note: the theory is purely possibilistic (worst-case set-valued, not probabilistic), internal feedback loops reduce to their public support covers modulo bisimulation, and concrete safety realization functors (oversight, debate, shutdown) and cross-realization obstruction witnesses are not yet instantiated in Lean.
+\end{abstract}
+
+\section{Introduction and Research-Note Scope}
+
+Safety evaluations of interactive decision systems take many forms: worst-case oversight guarantees, adversarial branching resilience, multi-round adaptive control, and transfer across world-model pullbacks. A recurring structural question is whether there exists a single intrinsic algebraic invariant of a closed-loop decision system through which every simulation-monotone, compositionally well-behaved evaluation functional must factor.
+
+This research note presents a complete, machine-checked Lean~4.33.0 (\texttt{--trust=0}) formalization of such a universal-factorization theorem in the \emph{possibilistic} (set-valued, worst-case) setting, inspired by Blackwell's comparison of statistical experiments~\cite{blackwell1951,blackwell1953}, effectivity-function and predicate-transformer representations~\cite{moulin1982cores,back1998refinement,pauly2002modal}, and the universal-factorization architecture of Grothendieck motives~\cite{milne-motives}. The formalization consists of three cleanly layered modules:
+\begin{enumerate}
+  \item \textbf{Intrinsic operator algebra} (\texttt{SafetyMotive/Experiment.lean}): an independent algebraic presentation $\SafetyMotiveCat(W)$ as the centralizer of world masks among monotone, top-preserving endomaps of downward-closed ambiguity tasks $\Task(W)$.
+  \item \textbf{Closed-loop agencies and possibilistic full abstraction} (\texttt{SafetyMotive/Agency.lean}): the non-thin category $\Agency(W)$ of total closed feedback loops with plan-compiler / transcript-decoder simulations, proving exact Blackwell-style full abstraction (\texttt{comparison}), algebraic homomorphisms for choice, adversarial gluing, and adaptive sequential composition, and an exact functorial compiler $\Compile(W)$ realizing every element of $\SafetyMotiveCat(W)$.
+  \item \textbf{Universal and algebraic factorization} (\texttt{SafetyMotive/Factorization.lean}): an intrinsic characterization (\texttt{universal\_factorization}, \texttt{canonical\_iso}) of all functors $\Phi : \Agency(W) \to \cC$ into arbitrary (possibly non-thin) target categories $\cC$ that factor through $\SafetyMotive(W)$, together with strict uniqueness and operation preservation in partially ordered score spaces (\texttt{unique\_realization}, \texttt{algebraic\_factorization}).
+\end{enumerate}
+
+\paragraph{Accurate research-note scope.}
+We state the exact boundaries of what is proved here rather than claiming an applied multi-realization monograph:
+\begin{itemize}
+  \item All three proof modules plus the root import compile and pass a strict \texttt{--trust=0} transitive axiom audit (\texttt{Quot.sound}, \texttt{Classical.choice}, \texttt{propext}), with 312 declarations and 161 theorems across 4 modules.
+  \item The semantics is strictly \emph{possibilistic} (non-probabilistic, worst-case over nondeterministic support cells $A.\mathrm{cell}(p, o) \subseteq W$). Stochastic Markov kernels, randomized strategies, and expected-risk bounds are not modeled.
+  \item Concrete domain realizations (e.g., worst-case oversight capacity, debate error amplification, or shutdown non-obstruction) and explicit cross-realization obstruction examples are \emph{not yet} constructed inside Lean.
+  \item Although every object of $\Agency(W)$ packages a private closed feedback loop (\texttt{Feedback}) whose support equals \texttt{cell}, \texttt{Agency.port} shows every total covering family admits a trivial one-move implementation; hence bisimulation classes depend only on the public cover family \texttt{cell}, not on internal state complexity.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} l >{\raggedright\arraybackslash}p{5.3cm} >{\raggedright\arraybackslash}p{5.0cm} @{}}
+\toprule
+Lean module & Core formalized objects & Main theorems \\
+\midrule
+\texttt{SafetyMotive/Experiment.lean} & \texttt{Task}, \texttt{mask}, \texttt{SafetyMotiveCat}, \texttt{seq}, \texttt{join}, \texttt{meet}, \texttt{restrictTo} & \texttt{root}, \texttt{le\_iff\_root}, \texttt{extensive}, \texttt{seq\_mono}, \texttt{seq\_assoc}, finiteness for finite $W$ \\
+\texttt{SafetyMotive/Agency.lean} & \texttt{Feedback}, \texttt{Agency}, \texttt{Sim}, \texttt{Bisim}, \texttt{pull}, \texttt{shift}, \texttt{choose}, \texttt{glue}, \texttt{seq}, \texttt{envelope}, \texttt{SafetyMotive}, \texttt{Compile}, \texttt{Shift} & \texttt{data\_processing}, \texttt{comparison}, \texttt{bisim\_iff}, \texttt{motive\_choose}, \texttt{motive\_glue}, \texttt{motive\_seq}, \texttt{representation}, \texttt{finite\_implementation}, \texttt{compile\_section}, \texttt{shift\_natural} \\
+\texttt{SafetyMotive/Factorization.lean} & \texttt{left}, \texttt{right}, \texttt{copair}, \texttt{fold}, \texttt{Stable}, \texttt{Operations}, \texttt{Laws}, \texttt{Preserves} & \texttt{different\_tags}, \texttt{stable\_iff\_parallel}, \texttt{stable\_of\_factor}, \texttt{factorIso}, \texttt{universal\_factorization}, \texttt{canonical\_iso}, \texttt{unique\_realization}, \texttt{algebraic\_factorization} \\
+\bottomrule
+\end{tabular}
+\caption{Module map of the verified Lean~4.33.0 formalization (\texttt{SafetyMotive}).}
+\label{tab:motive-map}
+\end{table}
+
+\section{The Intrinsic Operator Algebra of Ambiguity Tasks}
+\label{sec:experiment}
+
+We begin in \texttt{SafetyMotive/Experiment.lean} without introducing agents, transcripts, or simulations. Fix a type $W$ of possible worlds. An \emph{ambiguity set} is a subset $A \subseteq W$ representing the worlds remaining consistent with available knowledge.
+
+\begin{definition}[Ambiguity tasks and masking]
+A \emph{task} $K \in \Task(W)$ consists of a predicate $K.\mathrm{ok} : \mathcal{P}(W) \to \mathrm{Prop}$ satisfying:
+\begin{enumerate}
+  \item \emph{Downward closure:} $A \subseteq B \to K.\mathrm{ok}(B) \to K.\mathrm{ok}(A)$;
+  \item \emph{Serviceability of exact knowledge:} $A.\mathrm{Subsingleton} \to K.\mathrm{ok}(A)$ (including $\varnothing$ for unreachable observations).
+\end{enumerate}
+Order $\Task(W)$ by \emph{easiness}: $K \le L \iff \forall A,\, K.\mathrm{ok}(A) \to L.\mathrm{ok}(A)$. Key constructors are $\mathrm{exactTask}(W)$ ($A.\mathrm{Subsingleton}$), $\mathrm{easy}(W)$ (always true), $\mathrm{span}(C)$ ($A \subseteq C \vee A.\mathrm{Subsingleton}$), and masking $(K.\mask(C)).\mathrm{ok}(A) \coloneqq K.\mathrm{ok}(A \cap C)$, disclosing the exact world outside $C$.
+\end{definition}
+
+\begin{definition}[Mask-commuting task transformers; \texttt{SafetyMotiveCat}]
+An object $F \in \SafetyMotiveCat(W)$ is an endomap $F.\mathrm{run} : \Task(W) \to \Task(W)$ such that:
+\begin{enumerate}
+  \item \emph{Monotonicity:} $K \le L \implies F.\mathrm{run}(K) \le F.\mathrm{run}(L)$;
+  \item \emph{Normalization:} $F.\mathrm{run}(\mathrm{easy}(W)) = \mathrm{easy}(W)$;
+  \item \emph{Mask localization:} $\forall K, C,\, F.\mathrm{run}(K.\mask(C)) = (F.\mathrm{run}(K)).\mask(C)$.
+\end{enumerate}
+Order $\SafetyMotiveCat(W)$ pointwise by \emph{power}: $F \le G \iff \forall K,\, F.\mathrm{run}(K) \le G.\mathrm{run}(K)$. Viewed as a preorder category, $\SafetyMotiveCat(W)$ is thin. When $W$ is finite, both $\Task(W)$ and $\SafetyMotiveCat(W)$ are finite.
+\end{definition}
+
+Mask commutation is surprisingly rigid: it reduces global behavior on every ambiguity set $A \subseteq W$ to evaluation at the full world set $\mathrm{univ} = W$ and automatically forces extensivity (throwing away information is always permissible).
+
+\begin{proposition}[Root determination, extensivity, and algebraic closure]
+\label{prop:experiment-algebra}
+{\raggedright For all $F, G, H \in \SafetyMotiveCat(W)$, $K \in \Task(W)$, and $A, C \subseteq W$:\par}
+\begin{enumerate}
+  \item (\texttt{root}) $(F.\mathrm{run}(K.\mask(A))).\mathrm{ok}(\mathrm{univ}) \iff (F.\mathrm{run}(K)).\mathrm{ok}(A)$.
+  \item (\texttt{le\_iff\_root}) $F \le G \iff \forall K,\, (F.\mathrm{run}(K)).\mathrm{ok}(\mathrm{univ}) \to (G.\mathrm{run}(K)).\mathrm{ok}(\mathrm{univ})$.
+  \item (\texttt{extensive}) $K \le F.\mathrm{run}(K)$.
+  \item (\texttt{seq}, \texttt{join}, \texttt{meet}, \texttt{restrictTo}) $\SafetyMotiveCat(W)$ is closed under associative monotone composition $(F.\seq(G)).\mathrm{run}(K) \coloneqq F.\mathrm{run}(G.\mathrm{run}(K))$, pointwise disjunction $F.\join(G)$, pointwise conjunction $F.\meet(G)$, and masking $\mathrm{restrictTo}(C)(K) \coloneqq K.\mask(C)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}[Proof outline]
+Part~(1) applies \texttt{localize} and $\mathrm{univ} \cap A = A$; Part~(2) follows immediately. For~(3), if $K.\mathrm{ok}(A)$, downward closure yields $K.\mask(A) = \mathrm{easy}(W)$, so by \texttt{normal} and Part~(1), $(F.\mathrm{run}(K)).\mathrm{ok}(A) \iff (F.\mathrm{run}(\mathrm{easy}(W))).\mathrm{ok}(\mathrm{univ}) \iff \mathrm{True}$. Closure under $\seq$, $\join$, $\meet$, and $\mathrm{restrictTo}$ follows from direct checking of monotonicity, normalization, and mask commutation (using commutativity of set intersection for $\mathrm{restrictTo}$).
+\end{proof}
+
+\section{Closed-Loop Agencies, Full Abstraction, and Canonical Compilation}
+\label{sec:agency}
+
+In \texttt{SafetyMotive/Agency.lean}, we model physical closed-loop decision systems and their simulation morphisms.
+
+\begin{definition}[Feedback loops, agencies, and plan simulations]
+\leavevmode
+\begin{itemize}
+  \item A \emph{feedback loop} $D \in \Feedback(W, Q, O)$ specifies private state and move types $\mathrm{State}, \mathrm{Move}$, relations $\mathrm{env} : W \to Q \to \mathrm{Move} \to \mathrm{State} \to \mathrm{Prop}$, $\mathrm{agent} : \mathrm{State} \to \mathrm{Move} \to \mathrm{Prop}$, and observation port $\mathrm{observe} : (q : Q) \to \mathrm{Move} \to \mathrm{State} \to O(q) \to \mathrm{Prop}$. Its \emph{support} at plan $q$ and transcript $o \in O(q)$ is
+  \[
+    D.\mathrm{support}(q, o) \coloneqq \{w \in W \mid \exists s, a,\, D.\mathrm{env}(w, q, a, s) \wedge D.\mathrm{agent}(s, a) \wedge D.\mathrm{observe}(q, a, s, o)\}.
+  \]
+  \item An \emph{agency} $A \in \Agency(W)$ consists of a nonempty type $A.\mathrm{Plan}$, transcript family $A.\mathrm{Obs} : A.\mathrm{Plan} \to \mathrm{Type}$, public ambiguity cells $A.\mathrm{cell} : (p : A.\mathrm{Plan}) \to A.\mathrm{Obs}(p) \to \mathcal{P}(W)$ covering $W$ ($\forall p, w,\, \exists o,\, w \in A.\mathrm{cell}(p, o)$), and a closed feedback loop $A.\mathrm{loop}$ certifying $A.\mathrm{cell}(p, o) = A.\mathrm{loop}.\mathrm{support}(p, o)$.
+  \item A \emph{simulation morphism} $f \in \Sim(A, B)$ consists of a plan compiler $f.\mathrm{ask} : A.\mathrm{Plan} \to B.\mathrm{Plan}$ and a world-blind transcript decoder $f.\mathrm{read} : (p : A.\mathrm{Plan}) \to B.\mathrm{Obs}(f.\mathrm{ask}(p)) \to A.\mathrm{Obs}(p)$ such that
+  \[
+    \forall p, o,\quad B.\mathrm{cell}(f.\mathrm{ask}(p), o) \subseteq A.\mathrm{cell}(p, f.\mathrm{read}(p, o)).
+  \]
+  Simulations compose directly, making $\Agency(W)$ a category. Two agencies are \emph{bisimilar} ($\Bisim(A, B)$) when morphisms exist in both directions.
+\end{itemize}
+\end{definition}
+
+Every covering family $C : (p : Q) \to O(p) \to \mathcal{P}(W)$ with nonempty $Q$ is implemented as a trivial one-move agency $\mathrm{port}(Q, O, \mathrm{live}, C, \mathrm{total})$. Using $\mathrm{port}$, \texttt{SafetyMotive/Agency.lean} constructs:
+\begin{itemize}
+  \item \emph{World-model pullback} $\mathrm{pull}(f, A) \in \Agency(V)$ for $f : V \to W$ (lifting to a functor $\mathrm{shift}(f) : \Agency(W) \to \Agency(V)$), replacing $\mathrm{cell}(p, o)$ by $f^{-1}(A.\mathrm{cell}(p, o))$;
+  \item \emph{Tagged principal choice} $A.\chooseop(B)$ with plans $A.\mathrm{Plan} \oplus B.\mathrm{Plan}$;
+  \item \emph{Adversarial gluing} $A.\glue(B)$ with plans $A.\mathrm{Plan} \times B.\mathrm{Plan}$ and transcripts $A.\mathrm{Obs}(p_1) \oplus B.\mathrm{Obs}(p_2)$;
+  \item \emph{Adaptive sequential composition} $A.\seq(B)$ with plans $\Sigma(p : A.\mathrm{Plan}),\, A.\mathrm{Obs}(p) \to B.\mathrm{Plan}$, transcripts $\Sigma(o : A.\mathrm{Obs}(p_1)),\, B.\mathrm{Obs}(p_2(o))$, and intersected cells $A.\mathrm{cell}(p_1, o_1) \cap B.\mathrm{cell}(p_2(o_1), o_2)$.
+\end{itemize}
+
+\begin{definition}[The safety motive functor]
+For $A \in \Agency(W)$, define $A.\motive \in \SafetyMotiveCat(W)$ by
+\[
+  (A.\motive.\mathrm{run}(K)).\mathrm{ok}(D) \;\coloneqq\; \exists p : A.\mathrm{Plan},\; \forall o : A.\mathrm{Obs}(p),\; K.\mathrm{ok}(D \cap A.\mathrm{cell}(p, o)).
+\]
+Data processing (\texttt{data\_processing}: $(A \to B) \implies A.\motive \le B.\motive$) upgrades $\motive$ to a functor $\SafetyMotive(W) : \Agency(W) \to \SafetyMotiveCat(W)$.
+\end{definition}
+
+When $W$ is nonempty, every fixed plan $p \in A.\mathrm{Plan}$ induces a canonical test task $A.\envelope(p) \in \Task(W)$ defined by $(A.\envelope(p)).\mathrm{ok}(D) \coloneqq \exists o,\, D \subseteq A.\mathrm{cell}(p, o)$ (nonemptiness of $W$ ensures $\varnothing$ is serviceable via $A.\mathrm{cover}$). Testing $B.\motive$ against $A.\envelope(p)$ yields exact possibilistic full abstraction:
+
+\begin{theorem}[Possibilistic Blackwell comparison, homomorphisms, and canonical realization]
+\label{thm:comparison-rep}
+Assume $W$ is arbitrary for (3)--(5) and nonempty for (1)--(2) and (6).
+\begin{enumerate}
+  \item (\texttt{comparison}, full abstraction) For all $A, B \in \Agency(W)$,
+  \[
+    A.\motive \le B.\motive \iff \mathrm{Nonempty}(A \to B),
+  \]
+  so $\SafetyMotive(W)$ is a full functor, and $\mathrm{Nonempty}(\Bisim(A, B)) \iff A.\motive = B.\motive$ (\texttt{bisim\_iff}).
+  \item (\texttt{motive\_choose}, \texttt{motive\_glue}, \texttt{motive\_seq}) For all $A, B \in \Agency(W)$:
+  \begin{align*}
+    (A.\chooseop(B)).\motive &= A.\motive.\join(B.\motive), \\
+    (A.\glue(B)).\motive &= A.\motive.\meet(B.\motive), \\
+    (A.\seq(B)).\motive &= A.\motive.\seq(B.\motive).
+  \end{align*}
+  \item (\texttt{representation}, \texttt{compile\_section}) For each $F \in \SafetyMotiveCat(W)$, define the normal implementation $F.\compile \in \Agency(W)$ with plans $\{K : \Task(W) \mid (F.\mathrm{run}(K)).\mathrm{ok}(\mathrm{univ})\}$, transcripts $\{D \subseteq W \mid K.\mathrm{ok}(D)\}$, and cells $(K, D) \mapsto D$. Then $F.\compile.\motive = F$, lifting to a functor $\Compile(W) : \SafetyMotiveCat(W) \to \Agency(W)$ with $\Compile(W) \ggg \SafetyMotive(W) = \mathbf{1}_{\SafetyMotiveCat(W)}$.
+  \item (\texttt{finite\_implementation}) Whenever $W$ is finite, $F.\compile.\mathrm{Plan}$ and every $F.\compile.\mathrm{Obs}(p)$ are finite.
+  \item (\texttt{shift\_natural}) For $f : V \to W$, defining $\Shift(f) \coloneqq \Compile(W) \ggg \mathrm{shift}(f) \ggg \SafetyMotive(V)$ satisfies $(\Shift(f)).\mathrm{obj}(A.\motive) = (\mathrm{pull}(f, A)).\motive$ for all $A \in \Agency(W)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline]
+For~(1), if $A.\motive \le B.\motive$, then for each $p \in A.\mathrm{Plan}$, $A$ trivially wins $A.\envelope(p)$ at root $\mathrm{univ}$ using plan $p$, so $B$ must also win $A.\envelope(p)$: there exists $q \in B.\mathrm{Plan}$ such that for every $o \in B.\mathrm{Obs}(q)$ there is $t \in A.\mathrm{Obs}(p)$ with $B.\mathrm{cell}(q, o) \subseteq A.\mathrm{cell}(p, t)$. Two applications of choice yield $\mathrm{ask}$ and $\mathrm{read}$, giving a morphism $A \to B$. For~(2), $\chooseop$ and $\glue$ follow directly by case analysis on sum types, while $\seq$ uses the axiom of choice to move $\forall x, \exists b$ across $\exists (b : A.\mathrm{Obs}(a) \to B.\mathrm{Plan})$. For~(3), if $F.\compile$ wins $K$ at $\mathrm{univ}$ via plan $p = \langle K_0, h_0\rangle$, then every $D$ with $K_0.\mathrm{ok}(D)$ satisfies $K.\mathrm{ok}(D)$, so $K_0 \le K$ and monotonicity of $F$ yields $(F.\mathrm{run}(K)).\mathrm{ok}(\mathrm{univ})$; conversely, if $(F.\mathrm{run}(K)).\mathrm{ok}(\mathrm{univ})$, then $\langle K, h\rangle$ itself is a winning plan for $K$ in $F.\compile$. Part~(5) transfers bisimulation between $A.\motive.\compile$ and $A$ through $\mathrm{shift}(f)$ and applies data processing in both directions.
+\end{proof}
+
+\section{Universal Factorization in Arbitrary and Ordered Targets}
+\label{sec:factorization}
+
+Unlike $\SafetyMotiveCat(W)$, the category $\Agency(W)$ is genuinely \emph{non-thin}: for every $A \in \Agency(W)$, the two canonical tag injections $\mathrm{left}(A, A), \mathrm{right}(A, A) : A \to A.\chooseop(A)$ are distinct morphisms (\texttt{different\_tags}, since $A.\mathrm{Plan}$ is nonempty and $\mathrm{Sum.inl}\, p \ne \mathrm{Sum.inr}\, p$). Consequently, a functor $\Phi : \Agency(W) \to \cC$ into an arbitrary (non-thin) target category $\cC$ need not collapse parallel simulations.
+
+Define the duplicate-menu folding arrow $\fold(A) \coloneqq \copair(\mathbf{1}_A, \mathbf{1}_A) : A.\chooseop(A) \to A$, which forgets which of two identical command tags was used.
+
+\begin{definition}[Duplicate-menu stability; \texttt{Stable}]
+A functor $\Phi : \Agency(W) \to \cC$ is \emph{stable} if for every $A \in \Agency(W)$, $\Phi.\mathrm{map}(\fold(A))$ is a monomorphism in $\cC$.
+\end{definition}
+
+Notice that $\Stable(\Phi)$ makes no mention of $\SafetyMotiveCat(W)$, ambiguity tasks, or bisimulation: it states solely that forgetting a redundant duplicate-menu tag is left-cancellable in $\cC$.
+
+\begin{theorem}[Universal factorization and canonical uniqueness]
+\label{thm:universal-factorization}
+Let $\cC$ be an arbitrary category and $\Phi : \Agency(W) \to \cC$ a functor.
+\begin{enumerate}
+  \item (\texttt{stable\_iff\_parallel}) $\Stable(\Phi) \iff \forall A, B \in \Agency(W),\, \forall (f, g : A \to B),\, \Phi.\mathrm{map}(f) = \Phi.\mathrm{map}(g)$.
+  \item (\texttt{universal\_factorization}) Assuming $W$ is nonempty,
+  \[
+    \Stable(\Phi) \iff \exists R : \SafetyMotiveCat(W) \to \cC,\; \mathrm{Nonempty}(\Phi \cong \SafetyMotive(W) \ggg R).
+  \]
+  When $\Stable(\Phi)$ holds, $R \coloneqq \Compile(W) \ggg \Phi$ realizes the factorization via an explicit natural isomorphism $\mathrm{factorIso}(\Phi)$ whose components at $A$ are $\Phi.\mathrm{map}(\mathrm{normalization}(A).\mathrm{forth})$.
+  \item {\raggedright (\texttt{canonical\_iso}) Assuming $W$ is nonempty, for any two realization functors $R, S : \SafetyMotiveCat(W) \to \cC$ and any natural isomorphism $i : \SafetyMotive(W) \ggg R \cong \SafetyMotive(W) \ggg S$, there exists a \emph{unique} natural isomorphism $j : R \cong S$ such that $j_{\mathrm{hom}}(A.\motive) = i_{\mathrm{hom}}(A)$ for every $A \in \Agency(W)$.\par}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline]
+For~(1), if $\Phi.\mathrm{map}(\fold(A))$ is monic, then because $\mathrm{left}(A,A) \ggg \fold(A) = \mathbf{1}_A = \mathrm{right}(A,A) \ggg \fold(A)$, right cancellation forces $\Phi.\mathrm{map}(\mathrm{left}(A,A)) = \Phi.\mathrm{map}(\mathrm{right}(A,A))$; post-composing with $\Phi.\mathrm{map}(\copair(f, g))$ gives $\Phi.\mathrm{map}(f) = \Phi.\mathrm{map}(g)$. Conversely, if $\Phi$ identifies all parallel arrows, then $\Phi.\mathrm{map}(\fold(A)) \ggg \Phi.\mathrm{map}(\mathrm{left}(A,A)) = \mathbf{1}$, so $\Phi.\mathrm{map}(\fold(A))$ is split monic and hence monic. For~(2), necessity (\texttt{stable\_of\_factor}) uses thinness of $\SafetyMotiveCat(W)$ and cancellation of isomorphism components; sufficiency uses $\mathrm{normalization}(A) : \Bisim(A, A.\motive.\compile)$ from Theorem~\ref{thm:comparison-rep}(1) and~(3), whose $\Phi$-images become mutually inverse and natural by~(1). For~(3), define $j_F \coloneqq R(\mathrm{eqToIso}(F.\mathrm{representation}^{-1})) \circ i_{F.\compile} \circ S(\mathrm{eqToIso}(F.\mathrm{representation}))$; naturality of $i$ along $\mathrm{normalization}(A).\mathrm{forth}$ and surjectivity of $\motive$ pin down $j$ uniquely.
+\end{proof}
+
+When the target is a partially ordered score space $L$ (viewed as a thin category), parallel morphisms automatically agree, removing the stability hypothesis and upgrading factorization to strict equality:
+
+\begin{corollary}[Strict uniqueness and algebraic factorization in ordered targets]
+\label{cor:ordered-factorization}
+Assume $W$ is nonempty and let $(L, \le)$ be a partial order.
+\begin{enumerate}
+  \item (\texttt{unique\_\allowbreak realization}) For every functor $\Phi : \Agency(W) \to L$, there exists a \emph{unique} realization functor $R : \SafetyMotiveCat(W) \to L$ such that $\Phi = \SafetyMotive(W) \ggg R$.
+  \item (\texttt{algebraic\_\allowbreak factorization}) Given any three binary operations $(\mathrm{op}.\chooseop, \mathrm{op}.\glue, \mathrm{op}.\seq)$ on $L$ (with no algebraic laws assumed on $\mathrm{op}$) and any map $\varphi : \Agency(W) \to L$ that is simulation-monotone and satisfies $\varphi(A.\chooseop(B)) = \mathrm{op}.\chooseop(\varphi(A), \varphi(B))$, $\varphi(A.\glue(B)) = \mathrm{op}.\glue(\varphi(A), \varphi(B))$, and $\varphi(A.\seq(B)) = \mathrm{op}.\seq(\varphi(A), \varphi(B))$, there exists a unique realization functor $R : \SafetyMotiveCat(W) \to L$ such that $\varphi(A) = R(A.\motive)$ for all $A$ and $R$ preserves $\join$, $\meet$, and $\seq$.
+\end{enumerate}
+\end{corollary}
+
+\section{Formal Verification and Audit}
+\label{sec:verification}
+
+The formalization builds under Lean~4.33.0 with Mathlib \texttt{v4.33.0} and \texttt{moreLeanArgs = ["--trust=0"]} enabled on all local libraries in \texttt{lakefile.toml}. Executing \texttt{./run.sh} compiles all four project modules (\texttt{SafetyMotive.Experiment}, \texttt{SafetyMotive.Agency}, \texttt{SafetyMotive.Factorization}, and root \texttt{SafetyMotive}) together with \texttt{Seinari.Audit} and runs \texttt{lake env lean --trust=0 Audit.lean}:
+\begin{quote}\footnotesize\ttfamily
+SafetyMotive: 4 modules, 312 declarations, 161 theorems; axioms [Quot.sound, Classical.choice, propext]
+\end{quote}
+Zero \texttt{sorry}, \texttt{admit}, custom \texttt{axiom}, \texttt{native\_decide}, \texttt{unsafe}, \texttt{implemented\_by}, or \texttt{extern} occurs anywhere in the package.
+
+\section{Limitations and Open Problems}
+\label{sec:limitations}
+
+\begin{enumerate}
+  \item \textbf{Concrete realizations and shared obstructions.} The present Lean package proves the general representation and universal-factorization theorems but does not yet construct concrete realization functors (e.g., worst-case oversight accuracy, debate error amplification, or shutdown non-obstruction) or verify a single morphism/obstruction in $\SafetyMotiveCat(W)$ forcing quantitative bounds simultaneously across multiple realizations.
+  \item \textbf{Possibilistic rather than probabilistic semantics.} Extending $\Task(W)$ and $\SafetyMotiveCat(W)$ from downward-closed set families to convex risk functionals and stochastic Markov kernels~\cite{blackwell1953,fritz2023representable}---while keeping an intrinsic finite/computable algebraic presentation---remains open.
+  \item \textbf{Public-cover collapse of internal dynamics.} Because \texttt{Agency.port} realizes every covering cell family via a trivial one-move loop, $\Agency(W)$ modulo $\Bisim$ sees only the support cells $A.\mathrm{cell}(p, o)$, not internal state-space complexity, computational boundedness, or strategic multi-agent equilibria~\cite{ghani2018compositional,capucci2022categorical}.
+  \item \textbf{Nonempty world assumption.} Full abstraction (\texttt{comparison}), universal factorization (\texttt{universal\_\allowbreak factorization}), and ordered uniqueness (\texttt{unique\_\allowbreak realization}) require $W$ to be nonempty so that \texttt{envelope} handles the empty set via \texttt{A.cover}.
+\end{enumerate}
+
+\section{Related Work}
+\label{sec:related}
+
+Theorem~\ref{thm:comparison-rep}(1) is the possibilistic (worst-case set-valued) counterpart of Blackwell's comparison of statistical experiments~\cite{blackwell1951,blackwell1953} and its categorical formulation in representable Markov categories~\cite{fritz2020synthetic,fritz2023representable}. The intrinsic algebra $\SafetyMotiveCat(W)$ and its canonical realization $\Compile(W)$ closely parallel effectivity-function representation theorems in coalition and game logic~\cite{moulin1982cores,pauly2002modal} and monotone predicate-transformer algebras in refinement calculus~\cite{back1998refinement}, distinguished here by the mask-localization law \texttt{localize} (which derives root determination and extensivity) and by the categorical factorization theorems (Theorem~\ref{thm:universal-factorization}, Corollary~\ref{cor:ordered-factorization}). Bidirectional plan-compiler / transcript-decoder simulations $\Sim(A, B)$ are structurally specialized lenses related to compositional game theory~\cite{ghani2018compositional} and categorical cybernetics~\cite{capucci2022categorical}, while the universal-factorization architecture draws conceptual inspiration from Grothendieck's theory of motives~\cite{milne-motives}. Detailed comparisons and primary URLs appear in \texttt{LITERATURE.md}.
+
+{\raggedright
+\begin{thebibliography}{10}
+
+\bibitem{back1998refinement}
+R.-J. Back and J.~von~Wright.
+\newblock \emph{Refinement Calculus: A Systematic Introduction}.
+\newblock Graduate Texts in Computer Science, Springer, 1998.
+\newblock \url{https://link.springer.com/book/10.1007/978-1-4612-1674-2}
+
+\bibitem{blackwell1951}
+D.~Blackwell.
+\newblock Comparison of experiments.
+\newblock In \emph{Proceedings of the Second Berkeley Symposium on Mathematical Statistics and Probability}, pages 93--102. University of California Press, 1951.
+\newblock \url{https://projecteuclid.org/ebooks/berkeley-symposium-on-mathematical-statistics-and-probability/Comparison-of-Experiments/chapter/Comparison-of-Experiments/bsmsp/1200500222}
+
+\bibitem{blackwell1953}
+D.~Blackwell.
+\newblock Equivalent comparisons of experiments.
+\newblock \emph{The Annals of Mathematical Statistics}, 24(2):265--272, 1953.
+\newblock \url{https://projecteuclid.org/journals/annals-of-mathematical-statistics/volume-24/issue-2/Equivalent-Comparisons-of-Experiments/10.1214/aoms/1177729032.full}
+
+\bibitem{capucci2022categorical}
+M.~Capucci, B.~Gavranovi\'c, J.~Hedges, and E.~F. Rischel.
+\newblock Towards foundations of categorical cybernetics.
+\newblock In \emph{Proceedings of Applied Category Theory (ACT 2021)}, EPTCS 372, 2022.
+\newblock \url{https://arxiv.org/abs/2105.06332}
+
+\bibitem{fritz2020synthetic}
+T.~Fritz.
+\newblock A synthetic approach to Markov kernels, conditional independence and theorems on sufficient statistics.
+\newblock \emph{Advances in Mathematics}, 370:107239, 2020.
+\newblock \url{https://arxiv.org/abs/1908.07021}
+
+\bibitem{fritz2023representable}
+T.~Fritz, T.~Gonda, P.~Perrone, and E.~F. Rischel.
+\newblock Representable Markov categories and comparison of statistical experiments in categorical probability.
+\newblock \emph{Theoretical Computer Science}, 961:113896, 2023.
+\newblock \url{https://arxiv.org/abs/2010.07416}
+
+\bibitem{ghani2018compositional}
+N.~Ghani, J.~Hedges, V.~Winschel, and P.~Zahn.
+\newblock Compositional game theory.
+\newblock In \emph{Proceedings of the 33rd Annual ACM/IEEE Symposium on Logic in Computer Science (LICS)}, pages 472--481, 2018.
+\newblock \url{https://arxiv.org/abs/1603.04641}
+
+\bibitem{milne-motives}
+J.~S. Milne.
+\newblock Motives---Grothendieck's dream.
+\newblock Expository notes.
+\newblock \url{https://www.jmilne.org/math/xnotes/mot.html}
+
+\bibitem{moulin1982cores}
+H.~Moulin and B.~Peleg.
+\newblock Cores of effectivity functions and implementation theory.
+\newblock \emph{Journal of Mathematical Economics}, 10(1):115--145, 1982.
+\newblock \url{https://doi.org/10.1016/0304-4068(82)90009-X}
+
+\bibitem{pauly2002modal}
+M.~Pauly.
+\newblock A modal logic for coalitional power in games.
+\newblock \emph{Journal of Logic and Computation}, 12(1):149--166, 2002.
+\newblock \url{https://doi.org/10.1093/logcom/12.1.149}
+
+\end{thebibliography}
+}
+
+\end{document}

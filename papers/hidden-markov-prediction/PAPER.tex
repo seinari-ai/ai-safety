@@ -1,0 +1,272 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={When Hidden Randomness Defeats Universal Prediction: Observable Branching, Sharp Witness Lengths, and Effective Complexity},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\B}{\mathbb{B}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\raw}{\mathrm{raw}}
+\newcommand{\normf}{\mathrm{norm}}
+\newcommand{\Branch}{\mathrm{Branch}}
+\newcommand{\Split}{\mathrm{Split}}
+\newcommand{\Short}{\mathrm{Short}}
+\newcommand{\Access}{\mathrm{Access}}
+\newcommand{\Closed}{\mathrm{Closed}}
+\newcommand{\Reach}{\mathrm{Reach}}
+\newcommand{\Pred}{\mathrm{Predictive}}
+\newcommand{\UExit}{\mathrm{UniformExit}}
+\newcommand{\Miss}{\mathrm{Miss}}
+\newcommand{\Level}{\mathrm{Level}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{When Hidden Randomness Defeats Universal Prediction:\\Observable Branching, Sharp Witness Lengths, and Effective Complexity}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A finite-state hidden Markov source can make fresh random transitions at every step while emitting a completely deterministic sequence of bits. Conversely, a source whose states each emit a deterministic bit can generate a diffuse output process that repeatedly defeats every universal predictor on algorithmically random histories. We establish an exact, intrinsic characterization of this boundary for computable finite-state binary hidden Markov sources. A source admits fixed-gap universal prediction failure if and only if its observed output law has positive diffuse (nonatomic) mass $D > 0$, if and only if an accessible closed communicating class contains a state from which two distinct equal-length output words have positive probability ($\Branch$), and if and only if some accessible closed state has two positive outgoing edges with different labels or predictively inequivalent successors. Whenever this criterion holds, a single margin $\varepsilon > 0$ depends only on the source: for every universal lower semicomputable semimeasure $M$, target bit $b \in \{0,1\}$, and tolerance $\delta > 0$, there exists a jointly random output sequence (weakly $2$-random, Schnorr random relative to $\emptyset'$, and passing the masked limit test) containing infinitely many occurrences of $b$ where the true conditional probability lies in $(\varepsilon, 1-\varepsilon)$ while both raw and normalized $M$-forecasts fall below $\delta$ and undershoot the truth by more than $\varepsilon$. Without observable recurrent branching, every Martin-L\"of random output is an atom and both forecasts converge to $1$.
+
+We further establish three sharp quantitative and computational companions. First, on an $n$-state source ($n \ge 1$), observable splitting from a prescribed state is witnessed within at most $2n-1$ output bits, and recurrent branching from some accessible closed state within at most $n$ bits; both optima are attained simultaneously for every $n \ge 1$ by an explicit irreducible $n$-state Countdown chain whose shortest split from state $q \in \{0,\dots,n-1\}$ has exact length $q+n$. Second, the diffuse mass $D$ is affine across finite mixtures, equals the exact total first-entry probability into splitting closed classes, and is approximated to within $2^{-r}$ in $2^{L(n-1)}r(n-1)$ steps whenever positive transitions have weight at least $2^{-L}$. Third, while exact rational codes make $\Branch$ computable, under uniform computable-real names (either lower rational offers or fast Cauchy approximants, proved uniformly equivalent on normalized rows) both $\Branch$ and every strict diffuse-mass threshold $D > q$ ($q \in \Q \cap [0,1)$) lie exactly at level $2n-1$ of the effective Ershov difference hierarchy. All results are formalized and audited in Lean~4.33.0 under \code{--trust=0} across 155 modules (2,568 declarations, 1,854 theorems) using standard axioms only.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Solomonoff's universal induction theory guarantees that a universal lower semicomputable semimeasure $M$ learns to predict any computable environment $\mu$ with probability one~\cite{solomonoff1964,solomonoff1978}. That measure-one guarantee leaves open a sharper question central to algorithmic randomness and worst-case safety analysis: does $M$ converge on \emph{every} individual history passing effective statistical tests for randomness~\cite{martinlof1966}? For the fair coin, Hutter and Muchnik~\cite{huttermuchnik2007} constructed a particular universal semimeasure that fails to converge on a Martin-L\"of random sequence, and Lattimore and Hutter~\cite{lattimorehutter2015} ruled out pointwise Martin-L\"of convergence for every universal mixture while posing explicit open questions (\S7) concerning arbitrary dominating semimeasures~\cite{wood2011} and weak $2$-randomness.
+
+Partially observable agents and environments are seldom memoryless coins. A finite-state hidden Markov model (HMM) may possess stochastic latent transitions, periodic classes, transient states, and unobservable internal phase. A two-state chain that chooses its next state by a fresh fair coin while printing $0$ on every edge has positive latent entropy rate yet emits the single deterministic sequence $0^\infty$, on which every universal predictor converges to $1$. Conversely, a chain whose states each emit a fixed deterministic bit can still produce an atomless output law whenever an internal branch routes into successors with distinct future bit streams.
+
+This paper gives a complete intrinsic, combinatorial, analytic, and computability-theoretic characterization of when hidden randomness in a computable finite-state binary HMM defeats universal prediction.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{7.1cm}>{\raggedright\arraybackslash}p{4.8cm}@{}}
+\toprule
+\textbf{Result} & \textbf{Headline statement} & \textbf{Verified Lean identifiers} \\
+\midrule
+Theorem~\ref{thm:A} (\S\ref{sec:dichotomy}) & $\Branch(c) \iff \text{non-uniform recurrent exit} \iff D(c) > 0 \iff \text{non-countable support} \iff \text{fixed-gap universal prediction failure}$; invariant under output law and positive support. & \code{diffuse\_iff\_gap}, \code{gap\_iff}, \code{branch\_iff\_diffuse}, \code{predictive\_iff}, \code{joint\_simultaneous}, \code{branch\_congr} \\
+Theorem~\ref{thm:B} (\S\ref{sec:witness}) & On $n$ states: prescribed-state split witness $\le 2n-1$; recurrent witness $\le n$; both attained simultaneously by the irreducible $n$-state Countdown chain (exact length $q+n$). & \code{split\_iff}, \code{branch\_short}, \code{Countdown.exact\_length}, \code{Countdown.optimal} \\
+Theorem~\ref{thm:C} (\S\ref{sec:diffuse}) & Diffuse mass $D$ is mixture-affine, takes $\{0,1\}$ on closed classes, equals $\sum_{k=0}^\infty \mathrm{firstEntry}(k)$, and converges within $2^{-r}$ in $2^{L(n-1)}r(n-1)$ steps under edge floor $2^{-L}$. & \code{diffuse\_initial}, \code{diffuse\_step}, \code{diffuse\_closed}, \code{diffuse\_eq\_hitting}, \code{finite\_dyadic} \\
+Theorem~\ref{thm:D} (\S\ref{sec:hierarchy}) & Lower offers $\iff$ fast Cauchy names on normalized rows; exact rational codes are computable; uniform computable-real names place $\Branch$ and $D > q$ exactly at Ershov level $2n-1$. & \code{fast\_family}, \code{branch\_computable}, \code{branch\_class}, \code{diffuse\_class}, \code{diffuse\_re}, \code{diffuse\_sharp} \\
+\bottomrule
+\end{tabular}
+\caption{Overview of the four main theorems and their primary Lean~4.33.0 entry points.}
+\label{tab:summary}
+\end{table}
+
+\section{Model, Preliminaries, and Observable Laws}
+\label{sec:model}
+
+Let $S$ be a finite state space with $n = |S| \ge 1$ (\code{Fintype S}, \code{Primcodable S}), and let $\B = \{0,1\}$. Finite binary words $w \in \B^*$ are denoted \code{Word}, and infinite binary sequences $\alpha \in \B^\N$ are denoted \code{Path}.
+
+\begin{definition}[Computable edge-emitting HMM, \code{Chain S}]
+\label{def:chain}
+A computable hidden Markov source $c$ on $S$ consists of an initial distribution $\pi : S \to \R_{\ge 0}$ with $\sum_{s \in S} \pi(s) = 1$ and a joint emission-transition kernel $P_b(s,t) \ge 0$ satisfying $\sum_{b \in \B} \sum_{t \in S} P_b(s,t) = 1$ for every $s \in S$, where both $\pi$ and $P$ admit primitive recursive lower rational offers (\code{Lower}). For finite normalized rows, lower computability is uniformly equivalent to fast $2^{-k}$ Cauchy computability (Theorem~\ref{thm:D}).
+\end{definition}
+
+For $w = b_1 \cdots b_k \in \B^*$, write $P_w = P_{b_1} \cdots P_{b_k}$ ($P_\varepsilon = I$), the statewise future cylinder probability $F_s(w) = (P_w \one)_s = \sum_{t \in S} P_w(s,t)$, the joint endpoint flow $\phi(w,t) = \sum_{s \in S} \pi(s) P_w(s,t)$, and the observed output law $\mu(w) = \sum_{t \in S} \phi(w,t) = \pi P_w \one$. By finite additivity, $\mu(\varepsilon) = 1$ and $\mu(w0) + \mu(w1) = \mu(w)$, inducing a computable probability measure $\nu_c$ on Cantor space $\B^\N$ with $\nu_c([w]) = \mu(w)$ on cylinders $[w]$. Write $\mathrm{pointAtoms}(\nu) = \{\alpha \in \B^\N : \nu(\{\alpha\}) > 0\}$ (always countable) and define the \emph{diffuse mass}
+\[
+  D(c) \;=\; \nu_c\bigl(\B^\N \setminus \mathrm{pointAtoms}(\nu_c)\bigr) \;\in\; [0,1].
+\]
+
+\begin{definition}[Reachability, observable splitting, and predictive equivalence]
+\label{def:branch}
+Let $c$ be a source on $S$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item State $t$ is \emph{reachable} from $s$ ($\Reach(c,s,t)$) if $\exists w,\, P_w(s,t) > 0$; $s$ is \emph{accessible} ($\Access(c,s)$) if $\exists w,\, \phi(w,s) > 0$; $s$ belongs to a \emph{closed communicating class} ($\Closed(c,s)$) if $\forall t,\, \Reach(c,s,t) \implies \Reach(c,t,s)$.
+  \item State $s$ admits an \emph{observable split} ($\Split(c,s)$) if $\exists v,w \in \B^*$ with $|v| = |w|$, $v \neq w$, $F_s(v) > 0$, and $F_s(w) > 0$; it admits a \emph{short split} within horizon $k$ ($\Short(c,s,k)$) if such $v,w$ exist with $|v| \le k$.
+  \item The source has \emph{observable recurrent branching} ($\Branch(c)$) if $\exists s \in S$ with $\Access(c,s)$, $\Closed(c,s)$, and $\Split(c,s)$.
+  \item States $t,u \in S$ are \emph{predictively equivalent} ($\Pred(c,t,u)$) if $F_t(w) = F_u(w)$ for all $w \in \B^*$. State $s$ has a \emph{uniform exit} ($\UExit(c,s)$) if any two positive edges $(s,b,t)$ and $(s,d,u)$ satisfy $b = d$ and $\Pred(c,t,u)$.
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[Universal semimeasures, forecasts, and joint randomness]
+\label{def:universal}
+A lower semicomputable semimeasure $M : \B^* \to \R_{\ge 0}$ satisfies $M(\varepsilon) \le 1$ and $M(w0)+M(w1) \le M(w)$; it is \emph{universal} if for every lower semicomputable semimeasure $Q$ there exists $c_Q > 0$ with $M(w) \ge c_Q Q(w)$ for all $w$. Along $\alpha \in \B^\N$, the \emph{raw} and \emph{normalized} forecasts at step $n$ for $\alpha_n$ are
+\[
+  \raw_M(\alpha,n) = \frac{M(\alpha_{<n}\alpha_n)}{M(\alpha_{<n})}, \qquad
+  \normf_M(\alpha,n) = \frac{M(\alpha_{<n}\alpha_n)}{M(\alpha_{<n}0) + M(\alpha_{<n}1)}.
+\]
+The class \code{Masked.Joint}$(\nu_c)$ intersects weak $2$-randomness under $\nu_c$, Schnorr randomness relative to $\emptyset'$, and the masked limit-test condition. Write $\Miss(c,M,b,\varepsilon,\delta,\alpha,n)$ for the event that $\alpha_n = b$, $\raw_M(\alpha,n) < \delta$, $\normf_M(\alpha,n) < \delta$, $\raw_\mu(\alpha,n) \in (\varepsilon, 1-\varepsilon)$, $\raw_\mu(\alpha,n) - \raw_M(\alpha,n) > \varepsilon$, and $\raw_\mu(\alpha,n) - \normf_M(\alpha,n) > \varepsilon$.
+\end{definition}
+\section{Intrinsic Dichotomy: Observable Branching, Diffuse Mass, and Universal Prediction Failure}
+\label{sec:dichotomy}
+
+\begin{maintheorem}[Intrinsic observable-branching dichotomy]
+\label{thm:A}
+For every computable finite-state hidden Markov source $c$ on $S$, the following five statements are equivalent:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item $\Branch(c)$: some accessible closed state $s \in S$ admits an observable split.
+  \item Some accessible closed state $s \in S$ violates uniform exit: $\neg\UExit(c,s)$ (\code{predictive\_iff}).
+  \item The observed output law has positive diffuse mass: $D(c) > 0$ (\code{branch\_iff\_diffuse}).
+  \item No countable set $A \subseteq \B^\N$ satisfies $\nu_c(\B^\N \setminus A) = 0$ (\code{countable\_support\_iff}).
+  \item \emph{Fixed-gap universal prediction failure} (\code{gap\_iff}, \code{diffuse\_iff\_gap}): there exists $\varepsilon > 0$ depending only on $c$ such that for every universal lower semicomputable semimeasure $M$, every bit $b \in \{0,1\}$, and every $\delta > 0$, there exists $\alpha$ satisfying \code{Masked.Joint}$(\nu_c,\alpha)$ with $\Miss(c,M,b,\varepsilon,\delta,\alpha,n)$ holding for infinitely many $n$.
+\end{enumerate}
+Moreover:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \emph{Cylinder localization (\code{joint\_simultaneous}):} if $s$ is a closed splitting state, a single $\varepsilon > 0$ works inside every cylinder $[y]$ with $\phi(y,s) > 0$.
+  \item \emph{Convergence without branching (\code{random\_iff\_atom}, \code{deterministic}):} if $\neg\Branch(c)$, then every $\nu_c$-Martin-L\"of random $\alpha$ is a singleton atom of $\nu_c$, and for every universal $M$, $\raw_M(\alpha,n) \to 1$ and $\normf_M(\alpha,n) \to 1$.
+  \item \emph{Invariance (\code{branch\_congr}, \code{same\_branch}):} if $\mu_c = \mu_d$ across possibly different state spaces $S, T$, then $\Branch(c) \iff \Branch(d)$; if $c,d$ on $S$ share identical positive initial states and positive labelled edges, then $\Branch(c) \iff \Branch(d)$.
+\end{itemize}
+\end{maintheorem}
+
+\begin{proof}[Proof architecture]
+\emph{Predictive exit equivalence $(1 \iff 2)$.} If $\neg\Split(c,s)$, then each length $\ell$ has a unique positive word from $s$ carrying mass $1$; every positive outgoing edge from $s$ emits its first bit and every successor emits the unique remaining tail with certainty, establishing $\UExit(c,s)$. Conversely, if every accessible closed state has uniform exits, a minimum-length split $(bx, dy)$ from an accessible closed state $s$ must have $b = d$; stepping to a positive $b$-successor $t$ stays in the same accessible closed class, and predictive equivalence with the successor $u$ along $dy$ realizes both $x$ and $y$ from $t$, contradicting minimality.
+
+\emph{Diffuse mass $(1 \iff 3 \iff 4)$.} Inside a closed class containing a splitting state $s$, every state reaches $s$ by a positive path and inherits a split. Letting $K$ be the maximum witness length across the class and $p > 0$ the smallest probability among the chosen words, any single $K$-bit word excludes at least one chosen word from each state and hence has probability at most $1-p$ from any posterior supported in the class. Iterating gives exponential cylinder decay $\le (1-p)^{\lfloor m/K\rfloor}$, so $\nu_{\mathrm{fromState}(c,s)}$ has no point atoms (\code{component\_diffuse}). Because prepending a positive-flow prefix $y$ is injective, any countable set $A$ leaves mass at least $\phi(y,s) > 0$ outside $A$ (\code{outside\_countable}). Conversely, without a recurrent split the chain almost surely enters a deterministic closed class after finitely many steps, placing all non-atoms inside a single effective null intersection (\code{exceptional}).
+
+\emph{Fixed-gap prediction failure $(1 \implies 5)$ and effective conditional merging.}
+First, a finite-vector recursion computes joint flows and both cuts of $\mu$, while a subset automaton tracks supported endpoints (\code{HiddenSupport}). Starting a localized component $\nu$ at an endpoint $t$ of a common observable stem $u$ with period-aligned phase (\code{HiddenPeriod}, \code{HiddenReserve}) ensures that after any earlier prefix, a maximum-weight posterior state carries at least $1/n$ of the mass; routing back to $s$ and appending $u$ yields a heavy extension where both next-bit probabilities under $\nu$ have a uniform lower bound $a > 0$.
+Second, uniform contraction bounds cell fractions by $2^{-\lfloor i/L\rfloor}$ on extensions of length $2i+6$ (\code{HiddenBounds}), and variable-rate replay rescales each restart at $y$ by $(\nu(y)-\nu(\mathrm{cell}))/\nu(y\,\bar{x}) \ge 1$ (\code{MaskedVariable}, \code{HiddenSystem}), producing a single mask family for both target bits with the same floor $a$.
+Third, after prefix $p$ with flow $d = \phi(p,t) > 0$, the shifted law $Q(z) = \mu(pz)$ satisfies $Q \ge d\nu$. Along a component-random $\beta$ we have $Q \le C\nu$, but $C$ depends on $\beta$ and hence on $\delta$. To keep $\varepsilon$ independent of $\delta$, \code{ConditionalMerge.lean} proves effective single-bit conditional merging (\code{Source.merge}) for computable measures with arbitrary zero cylinders: for every rational $q > 0$, $\min(Q, q\nu)$ is a lower semicomputable semimeasure. Whenever the two children of a cylinder cross $q\nu$ on opposite sides by more than $\eta\,\nu(w)$, the lost mass is at least $\eta\,\nu(w)$; enumerating strict crossings and transferring the loss into a $\nu$-proportional savings semimeasure shows that crossings occur finitely often on every $\nu$-Martin-L\"of random $\beta$. Extracting a subsequence where $Q/\nu \to L \in [d, C]$ and choosing $q$ within $\eta$ of $L$ bounds the single-bit conditional discrepancy by $3\eta/d$, proving $|\raw_Q(\beta,n) - \raw_\nu(\beta,n)| \to 0$. Setting $\varepsilon = a/4$ and requesting $M$-forecasts below $\min(\delta, a/4)$ gives infinitely many joint undershoots exceeding $a/4$ with $\raw_\mu \in (a/4, 1-a/4)$.
+\end{proof}
+
+\paragraph{Examples separating the hypotheses.}
+(i) \emph{Random motion, constant output:} two states transition uniformly at random each step while always printing $0$; the hidden chain has $1$ bit of transition entropy per step, yet $\nu_c = \delta_{0^\infty}$ and $D(c)=0$.
+(ii) \emph{Uncertain phase, deterministic tail:} starting uniformly on the two phases of an alternating cycle produces $0101\dots$ or $1010\dots$ with probability $1/2$ each; both paths are atoms ($D(c)=0$).
+(iii) \emph{Deterministic emissions with delayed split:} state $A$ emits $0$ and branches equally to delay states $D_B, D_C$, each emitting $0$ into $B, C$, which emit $0$ and $1$ respectively before returning to $A$. Every state has deterministic output and $D_B, D_C$ share identical immediate next-bit laws, yet $A$ splits at length $3$ ($000$ vs.\ $001$) and $D(c) = 1$.
+(iv) \emph{Infinitely many predictive posteriors in two states:} from state $i \in \{1,2\}$ emit $0$ and stay with probability $p_i$, or emit $1$ and jump uniformly; at $p_1 = 1/3, p_2 = 2/3$ with uniform start, the next-zero probability after $k$ zeros is $(p_1^{k+1}+p_2^{k+1})/(p_1^k+p_2^k)$, strictly increasing in $k$, so no finite deterministic prefix automaton tracks the conditionals, yet Theorem~\ref{thm:A} applies.
+(v) \emph{Full topological support, countable measure support:} a transient fair coin that jumps with probability $1/2$ per step into an absorbing $0$-loop assigns positive probability to every cylinder, yet the countable set of eventually-zero sequences carries probability $1$ ($D(c)=0$).
+
+\section{Sharp Finite Witness Lengths and the Countdown Chain}
+\label{sec:witness}
+
+\begin{maintheorem}[Sharp witness lengths]
+\label{thm:B}
+Let $c$ be a finite-state hidden Markov source on $S$ with $|S| = n \ge 1$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \emph{Prescribed starting state (\code{split\_iff}):} for every $s \in S$, $\Split(c,s) \iff \Short(c,s,2n-1)$.
+  \item \emph{Recurrent branching (\code{branch\_short}):} $\Branch(c) \iff \exists t \in S,\; \Access(c,t) \wedge \Closed(c,t) \wedge \Short(c,t,n)$.
+  \item \emph{Simultaneous attainment (\code{Countdown.optimal}, \code{Countdown.exact\_length}):} for every $n \ge 1$, there exists an irreducible $n$-state source $c_n$ on $\mathrm{Fin}\,n$ such that state $q^* = n-1$ satisfies $\Short(c_n, q^*, k) \iff 2n-1 \le k$, and $(\exists i,\; \Access(c_n,i) \wedge \Closed(c_n,i) \wedge \Short(c_n,i,k)) \iff n \le k$.
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}[Proof sketch]
+Fix one positive outgoing edge $s \mapsto (b_s, \sigma(s))$ at each state $s \in S$, defining an infinite deterministic reference word $R(s) \in \B^\N$ (\code{HiddenRefine}). Let $s \sim_k t$ if $R(s)$ and $R(t)$ agree on their first $k$ bits. Starting from one class at $k=0$, each step refines the partition by $(b_s, [\sigma(s)]_{\sim_k})$. Once $\sim_{k+1}$ equals $\sim_k$, induction fixes all higher levels; since a partition of $n$ states can refine strictly at most $n-1$ times, $\sim_{n-1}$ completely separates distinct reference words.
+
+Inspect every reachable positive edge $(t,d,u)$ against $(t,b_t,\sigma(t))$. If $d \neq b_t$, then $t$ splits at length $1 \le n$; if $d = b_t$ and $u \not\sim_{n-1} \sigma(t)$, prepending $b_t$ to the differing $(n-1)$-bit reference prefixes yields two positive words from $t$ of length at most $n$ (\code{short\_origin}). Conversely, if every reachable positive edge agrees in both bit and $\sim_{n-1}$-class, induction forces every positive word from $s$ to match $R(s)$, contradicting $\Split(c,s)$. A shortest directed path from $s$ to a violating reachable state $t$ has at most $n-1$ edges (\code{reach\_iff}); prepending its labels yields length at most $(n-1)+n = 2n-1$ (\code{split\_iff}). Starting inside an accessible closed class keeps $t$ inside that class, giving length $n$ (\code{branch\_short}).
+
+For sharpness (\code{HiddenSharp}), take a fair single-state coin for $n=1$. For $n = m+1 \ge 2$, define the \emph{Countdown chain} on $\{0,\dots,m\}$ starting at $0$: from $q > 0$, emit $0$ and step to $q-1$ with probability $1$; from $0$, emit $1$ and restart equally at $m$ or $m-1$. The chain is irreducible. From state $q$, every positive path emits $q$ zeros, a $1$, and at least $m-1$ further zeros before the lower restart hits $0$ and emits $1$ while the higher restart emits $0$. Thus the exact shortest split from $q$ has length $q+m+1 = q+n$, attaining $n$ at $q=0$ and $2n-1$ at $q=n-1$.
+\end{proof}
+
+\begin{remark}[Contrast with linear-algebraic equivalence and output entropy rate]
+Testing full predictive equivalence $F_t = F_u$ between two states of an $n$-state source compares real vectors via $\mathrm{span}\{P_w \one : |w| \le j\}$, which stabilizes by $j = n-1$~\cite{paz1971,tzeng1992,kiefer2011}. Theorem~\ref{thm:B} instead bounds \emph{positive-support splitting} from a single state, where reaching a latent fork adds up to $n-1$ steps and distinguishing its successors adds up to $n$ bits. Furthermore, $\Branch(c)$ also characterizes positive \emph{output} entropy rate: exponential cylinder decay inside a splitting closed class implies linear block-entropy growth, whereas non-branching chains enter deterministic closed classes with a geometric tail and have finite total output entropy.
+\end{remark}
+\section{Exact Diffuse-Mass Decomposition and Hitting-Time Approximation}
+\label{sec:diffuse}
+
+\begin{maintheorem}[Exact diffuse mass and finite-horizon rate]
+\label{thm:C}
+Let $c$ be a computable finite-state HMM on $S$ ($|S| = n$), and write $D(s) = D(\mathrm{fromState}(c,s))$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \emph{Mixture affinity (\code{diffuse\_initial}, \code{diffuse\_step}):}
+  \[
+    D(c) = \sum_{s \in S} \pi(s)\, D(s), \qquad D(s) = \sum_{b \in \B} \sum_{t \in S} P_b(s,t)\, D(t).
+  \]
+  \item \emph{Boundary values (\code{diffuse\_closed}):} for every closed state $s$, $D(s) = 1$ if $\Split(c,s)$ and $D(s) = 0$ otherwise.
+  \item \emph{Hitting-time series (\code{diffuse\_eq\_hitting}, \code{hitBefore\_tendsto}):} let $T = \{s \in S : \Closed(c,s) \wedge \Split(c,s)\}$, let $\mathrm{firstEntry}_c(k)$ be the probability of entering $T$ for the first time at step $k \ge 0$, and let $\mathrm{hitBefore}_c(k) = \sum_{j < k} \mathrm{firstEntry}_c(j)$. Then $D(c) = \sum_{k=0}^\infty \mathrm{firstEntry}_c(k) = \lim_{k \to \infty} \mathrm{hitBefore}_c(k)$.
+  \item \emph{Dyadic rate (\code{finite\_error}, \code{finite\_dyadic}):} if every positive transition satisfies $P_b(s,t) \ge 2^{-L}$ ($L \in \N$), then with $m = n-1$, for every precision $r \in \N$,
+  \[
+    0 \;\le\; D(c) - \mathrm{hitBefore}_c\!\bigl(2^{Lm} r m + 1\bigr) \;\le\; 2^{-r}.
+  \]
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}[Proof sketch]
+Deleting a single countable set containing all atoms of $\nu_c$ and all prefixed atoms of its state components transfers cylinder mixture linearity to the diffuse complement (\code{HiddenDiffuse}). On closed classes, \code{component\_diffuse} and non-branching atom exhaustion give $D(s) \in \{0,1\}$. The residual $r(s) = D(s) - \sum_{k=0}^\infty \mathrm{firstEntry}_s(k) \ge 0$ is harmonic on transient states and vanishes on every closed class; any positive maximum would propagate along positive paths into a closed class, contradiction (\code{HiddenHitting}). Finally, every transient state reaches a closed class in at most $m = n-1$ steps with probability at least $p^m$ ($p = 2^{-L}$), so survival past $km$ steps is at most $(1-p^m)^k \le e^{-kp^m}$; setting $k = 2^{Lm} r$ gives error at most $2^{-r}$ (\code{HiddenRate}).
+\end{proof}
+
+\section{Input Representations and Exact Difference-Hierarchy Complexity}
+\label{sec:hierarchy}
+
+\begin{definition}[Representations and effective difference hierarchy]
+\label{def:hierarchy}
+For a family $\{c_x\}_{x \in \N}$ on $S = \mathrm{Fin}\,n$: \emph{lower offers} (\code{Lower}) give a single total primitive recursive sequence of rational pairs $(a,b) \mapsto a/(b+1)$ whose supremum equals each entry; \emph{fast Cauchy names} (\code{Fast}) give a total computable procedure returning a rational within $2^{-k}$ on input $k$. A predicate $A \subseteq \N$ lies in $\Level(k)$ (the $k$-th level of the effective Ershov difference hierarchy~\cite{hoyruprojas2015}) if there exist nested c.e.\ predicates $P_0 \supseteq P_1 \supseteq \dots \supseteq P_k = \emptyset$ with $A(x) \iff \exists i,\, P_{2i}(x) \wedge \neg P_{2i+1}(x)$ (equivalently, computable in the limit starting from \code{false} with at most $k$ mind changes).
+\end{definition}
+
+\begin{maintheorem}[Exact effective complexity]
+\label{thm:D}
+Fix $n \ge 1$ and $S = \mathrm{Fin}\,n$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \emph{Representation equivalence (\code{fast\_iff\_lower}, \code{fast\_family}):} on finite normalized probability rows, uniform fast Cauchy names and uniform lower rational offers are equivalent.
+  \item \emph{Exact rational computability (\code{branch\_computable}, \code{rational\_computable}):} if positive support is computable (in particular, for computable exact rational codes), then $\{x : \Branch(c_x)\}$ is computable.
+  \item \emph{Exact $(2n-1)$-level completeness (\code{branch\_class}, \code{diffuse\_class}, \code{diffuse\_level}, \code{diffuse\_sharp}):} for every $A \subseteq \N$ and every $q \in \Q \cap [0,1)$, $A \in \Level(2n-1)$ if and only if $A(x) \iff \Branch(c_x)$ for some uniformly computable family $c : \N \to \mathrm{Chain}(\mathrm{Fin}\,n)$, and if and only if $A(x) \iff D(c_x) > q$ for some such family. Moreover, a single explicit computable family witnesses $\{x : D(c_x) > q\} \notin \Level(2n-2)$ simultaneously for all $q \in [0,1)$.
+  \item \emph{Collapse at fixed sink count (\code{diffuse\_interval}, \code{diffuse\_re}):} let $b(c)$ count closed communicating classes of the full transition graph of $c$. If $a \le b(c_x) \le b$ uniformly, then $\Branch(c_x)$ and $D(c_x) > q$ lie in $\Level(2(b-a)+1)$; at constant $b(c_x)$, both are computably enumerable (\code{REPred}).
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}[Proof sketch]
+For (1), running maxima of lower offers on a row summing to $1$ locate an index with missing mass below $2^{-k}$, bounding every coordinate error by $2^{-k}$; conversely, fast names certify strict rational lower bounds (\code{HiddenFast}). For the upper bounds in (3)--(4), adding positive edges cannot increase $b(c)$ (\code{sinks\_anti}), and holding $b(c)$ fixed preserves every closed state (\code{closed\_of\_equal}) and every positive split (\code{HiddenRank}). Thus $2(n - b(c)) + \one[\Branch(c)] \in \{0,\dots,2n-1\}$ is monotone in the positive diagram, has uniformly c.e.\ strict lower cuts, and has odd parity exactly when $\Branch(c)$ holds (\code{HiddenDecision}). For $D(c) > q$, each candidate subdiagram nominates splitting closed states whose finite-horizon hitting mass is evaluated with the actual input weights (\code{HiddenThreshold}). For the lower bound (\code{HiddenLadder}, \code{HiddenDiffuseSharp}), start at state $0$: at state $i$, a $1$-loop of weight $1/(t+4)$ encodes $P_{2i}$ (first seen at stage $t$) and a $0$-edge to $i+1$ of weight $1/(t+4)$ encodes $P_{2i+1}$, with the residual on the $0$-loop. Nesting forces a unique accessible terminal state with $D(c_x) \in \{0,1\}$, realizing every threshold $q \in [0,1)$ at once.
+\end{proof}
+
+\section{Scope, Limitations, and Mechanized Verification}
+\label{sec:verification}
+
+\paragraph{Scope and external-validity limits.}
+Theorem~\ref{thm:A} preserves Solomonoff's measure-one convergence: along any fixed $\nu_c$-Martin-L\"of random $\alpha$, dominance keeps $M(\alpha_{<n})/\mu(\alpha_{<n})$ bounded below, so forecasts cannot approach zero on bits with a fixed positive conditional floor; the witnessing history $\alpha$ depends on $(M,b,\delta)$. Full $2$-randomness admits positive convergence~\cite{lattimorehutter2015}. The finite bounds $2n-1$, $n$, and $\Level(2n-1)$ assume a known finite state count $n$ and binary emissions, and applying the finite witness test directly requires knowing which transitions are positive.
+
+\paragraph{Lean~4.33.0 verification (\code{--trust=0}).}
+Running \code{./run.sh} compiles all 155 \code{Pure} modules together with \code{Seinari.Audit} and the umbrella module \code{HiddenMarkovPrediction} under \code{--trust=0} (Mathlib \code{v4.33.0}, zero external packages), executes the full module-of-origin audit (reporting \code{Pure}: 155 modules, 2,568 declarations, 1,854 theorems; axioms \code{Quot.sound}, \code{Classical.choice}, \code{propext}), verifies zero \code{sorry}, \code{admit}, \code{native\_decide}, \code{unsafe}, or custom axioms, and runs \code{verify\_numbers.py} on the Countdown chain ($n=1\dots 8$), delayed deterministic splits, the 2-state infinite-posterior source, and dyadic hitting bounds.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{Component} & \textbf{Modules} & \textbf{Verified entry theorems} \\
+\midrule
+Core HMM \& determinism & \code{Hidden}, \code{HiddenLaw}, \code{HiddenSupport}, \code{HiddenPredictive}, \code{HiddenAtoms}, \code{HiddenDeterministic} & \code{predictive\_iff}, \code{random\_iff\_atom}, \code{deterministic} \\
+Bridges, replay \& merge & \code{HiddenPeriod}, \code{HiddenBounds}, \code{HiddenReserve}, \code{HiddenSystem}, \code{HiddenMixture}, \code{ConditionalMerge} & \code{Source.merge}, \code{joint\_mixture} \\
+Intrinsic dichotomy & \code{HiddenFinal}, \code{HiddenIntrinsic} & \code{joint\_simultaneous}, \code{gap\_iff}, \code{branch\_iff\_diffuse}, \code{diffuse\_iff\_gap}, \code{branch\_congr} \\
+Finite witnesses & \code{HiddenRefine}, \code{HiddenGraph}, \code{HiddenSharp} & \code{split\_iff}, \code{branch\_short}, \code{same\_branch}, \code{Countdown.optimal} \\
+Diffuse mass \& rate & \code{HiddenDiffuse}, \code{HiddenEntry}, \code{HiddenHitting}, \code{HiddenRate} & \code{diffuse\_initial}, \code{diffuse\_closed}, \code{diffuse\_eq\_hitting}, \code{finite\_dyadic} \\
+Ershov hierarchy & \code{HiddenRank}, \code{HiddenDecision}, \code{HiddenFast}, \code{HiddenLadder}, \code{HiddenThreshold}, \code{HiddenClassification} & \code{fast\_family}, \code{branch\_computable}, \code{branch\_class}, \code{diffuse\_class}, \code{diffuse\_sharp} \\
+\bottomrule
+\end{tabular}
+\caption{Lean~4.33.0 verification inventory across the 155 audited \code{Pure} modules.}
+\label{tab:lean}
+\end{table}
+
+\begin{thebibliography}{13}
+\bibitem{solomonoff1964} R.~J. Solomonoff, ``A formal theory of inductive inference. Part~I,'' \emph{Information and Control}, vol.~7, no.~1, pp.~1--22, 1964. doi:\href{https://doi.org/10.1016/S0019-9958(64)90223-2}{10.1016/S0019-9958(64)90223-2}.
+\bibitem{solomonoff1978} R.~J. Solomonoff, ``Complexity-based induction systems: comparisons and convergence theorems,'' \emph{IEEE Trans.\ Inf.\ Theory}, vol.~24, no.~4, pp.~422--432, 1978. doi:\href{https://doi.org/10.1109/TIT.1978.1055913}{10.1109/TIT.1978.1055913}.
+\bibitem{martinlof1966} P.~Martin-L\"of, ``The definition of random sequences,'' \emph{Information and Control}, vol.~9, no.~6, pp.~602--619, 1966. doi:\href{https://doi.org/10.1016/S0019-9958(66)80018-9}{10.1016/S0019-9958(66)80018-9}.
+\bibitem{blackwelldubins1962} D.~Blackwell and L.~Dubins, ``Merging of opinions with increasing information,'' \emph{Ann.\ Math.\ Stat.}, vol.~33, no.~3, pp.~882--886, 1962. doi:\href{https://doi.org/10.1214/aoms/1177704456}{10.1214/aoms/1177704456}.
+\bibitem{huttermuchnik2007} M.~Hutter and A.~Muchnik, ``On semimeasures predicting Martin-L\"of random sequences,'' \emph{Theor.\ Comput.\ Sci.}, vol.~382, no.~3, pp.~247--261, 2007. doi:\href{https://doi.org/10.1016/j.tcs.2007.03.040}{10.1016/j.tcs.2007.03.040}.
+\bibitem{wood2011} I.~Wood, P.~Sunehag, and M.~Hutter, ``(Non-)Equivalence of Universal Priors,'' arXiv:\href{https://arxiv.org/abs/1111.3854}{1111.3854}, 2011.
+\bibitem{lattimorehutter2015} T.~Lattimore and M.~Hutter, ``On Martin-L\"of (Non-)Convergence of Solomonoff's Universal Mixture,'' \emph{Theor.\ Comput.\ Sci.}, vol.~588, pp.~2--15, 2015. doi:\href{https://doi.org/10.1016/j.tcs.2014.12.004}{10.1016/j.tcs.2014.12.004}.
+\bibitem{vovk1987} V.~G. Vovk, ``On a randomness criterion,'' \emph{Soviet Math.\ Dokl.}, vol.~35, pp.~656--660, 1987.
+\bibitem{huttegger2025} S.~M. Huttegger, S.~Walsh, and F.~Zaffora Blando, ``Algorithmic randomness and the weak merging of computable probability measures,'' arXiv:\href{https://arxiv.org/abs/2504.00440}{2504.00440}, 2025.
+\bibitem{paz1971} A.~Paz, \emph{Introduction to Probabilistic Automata}. New York: Academic Press, 1971.
+\bibitem{tzeng1992} W.-G. Tzeng, ``A polynomial-time algorithm for the equivalence of probabilistic automata,'' \emph{SIAM J.\ Comput.}, vol.~21, no.~2, pp.~216--227, 1992. doi:\href{https://doi.org/10.1137/0221017}{10.1137/0221017}.
+\bibitem{kiefer2011} S.~Kiefer, A.~S. Murawski, J.~Ouaknine, B.~Wachter, and J.~Worrell, ``Language equivalence for probabilistic automata,'' in \emph{CAV 2011}, LNCS 6806, pp.~526--540, 2011. doi:\href{https://doi.org/10.1007/978-3-642-22110-1_42}{10.1007/978-3-642-22110-1\_42}.
+\bibitem{hoyruprojas2015} M.~Hoyrup and C.~Rojas, ``On the information carried by programs about the objects they compute,'' in \emph{STACS 2015}, LIPIcs 30, pp.~447--459, 2015. doi:\href{https://doi.org/10.4230/LIPIcs.STACS.2015.447}{10.4230/LIPIcs.STACS.2015.447}.
+\end{thebibliography}
+\end{document}

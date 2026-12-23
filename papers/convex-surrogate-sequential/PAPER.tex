@@ -1,0 +1,581 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Sequential Convex Calibration Dimension},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\codim}{codim}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cP}{\mathcal{P}}
+
+\title{Sequential Convex Calibration Dimension}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+How many real prediction coordinates must a sequence of conditional convex risk minimizations report to select an optimal decision or policy? In our sequential model, each step chooses an observation channel from a permitted menu, a nonempty convex report domain, and a convex outcome loss, all depending arbitrarily on earlier reports; every transcript of near-minimizers must decode to an optimal action (or emit irrevocable prefix decisions along the way). We establish exact population-level report-dimension characterizations across attainment regimes, partial feedback, irrevocable deadlines, acyclic Markov decision processes, and finite hypothesis spaces.
+
+Our central result is an unbounded separation between attained and nonattained conditional risk minima on the same family of finite sensor networks. For every integer height $h \ge 1$, we construct a finite-alphabet experiment with $2^h$ observation channels and $2^h + 1$ actions whose minimum total width over all adaptive timetables and conditional convex losses is exactly $2^h + 1$ under uniform value calibration, yet jumps to $(h+2)2^{h-1}$ as soon as even a single zero-tolerance minimizer path is required at the central tie---even under the weaker pointwise calibration test (while the matching upper bound achieves tree-wide attainment everywhere). At height $10$, the exact minima are $1{,}025$ versus $6{,}144$ real coordinates; the ratio $(h+2)2^{h-1}/(2^h+1) \sim (h+2)/2$ is unbounded. The $2^h + 1$ uniform upper bound relies explicitly on unbounded history-dependent conditional loss rescaling across one nonattained scalar precision slot.
+
+Driving this separation is a central-section reduction: every adaptive convex plan extracts a fixed linear measurement schedule whose first positive block is locked across accuracies, collapsing on-path center attainment to exact linear recovery (\texttt{Resolves}) and uniform calibration to limiting linear recovery (\texttt{Approaches}) plus at most one nonattained scalar slot. Applying this machinery yields exact dimensions for full feedback ($\sum d_t \ge r$), irrevocable online deadlines ($\sum_{t \le j} d_t \ge r_j$), bandit release-date matching ($CK$ contextual scalar slots vs.\ $C(K-1)$ full-observation), affine trajectory preferences (graph connectivity, $K^H - 1$ for $K$-ary words), horizon laws for word rewards ($K-1$, $H(K-1)$, $K^H - 1$), known finite acyclic MDPs ($\#\{s\text{ live}\}(K-1)$ tabular and $\rank(A \circ T)$ with linear reward features via the linear baseline-advantage map), adaptive stopping ($H$ on a chain vs.\ $2^H - 1$ on a binary tree), and finite environment sets (exact reduction to decision trees on feedback laws, giving $h+1$ adaptive vs.\ $h + 2^h$ non-adaptive coordinates for the address function). All theorems are machine-checked in Lean~4 (\texttt{v4.33.0}) under \texttt{--trust=0} and \texttt{-DwarningAsError=true} using only standard axioms.
+\end{abstract}
+
+\section{Introduction}
+
+Static surrogate theory asks how many real numbers a single convex risk minimization must report to recover an optimal decision \cite{RamaswamyAgarwal2016,Finocchiaro2021,SeinariConvexReports2026}. Calling the decoded action a multi-step policy does not by itself make the problem sequential: if all information arrives in one population risk, the problem reduces to a static multiclass loss matrix. Genuinely sequential learning couples \emph{information acquisition} and \emph{convex minimization} across multiple rounds: at each slot $t \in \{1, \dots, m\}$, an adaptive controller observes the transcript of earlier real reports and selects an observation channel from a menu $M_t$, a convex report domain $S \subseteq \R^{d_t}$, and convex outcome losses $L_y : S \to \R$. Every path of $\delta$-near-minimizers must produce a valid action (or valid irrevocable prefix actions).
+
+This paper determines the exact minimum real report widths required by sequential convex calibration. Table~\ref{tab:summary} collects the headline exact dimensions.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{5.2cm} >{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}p{5.4cm} @{}}
+\toprule
+Problem family & Criterion / regime & Exact dimension (total width) \\
+\midrule
+Height-$h$ sensor tower ($2^h$ channels, $h \ge 1$) & Uniform value calibration & $2^h + 1$ (nonattained 1st scalar) \\
+Height-$h$ sensor tower ($2^h$ channels, $h \ge 1$) & Pointwise + on-path center attainment & $(h+2)2^{h-1}$ (also elicitation / attained) \\
+Minimal overlap ($3$ blocks in $\R^n$, $n \ge 1$) & Limiting / uniform / center-attained & $2n$ / $2n + 1$ / $3n$ \\
+Full feedback (rank $r$, $m > 0$ slots) & Uniform, attained, or elicitation & $\sum_t d_t \ge r$ (equal peak $\lceil r/m \rceil$) \\
+Irrevocable deadlines (prefix ranks $r_j$) & Uniform or center-attained pointwise & $\sum_{t \le j} d_t \ge r_j\ \forall j$ \\
+Contextual bandits ($C$ contexts, $K \ge 2$ arms) & Pointwise or uniform, 1 arm/slot & $CK$ slots (vs.\ $C(K-1)$ full) \\
+Affine trajectory preferences ($N$ trajectories) & Pointwise or uniform, 1 pair/slot & $N - 1$ (connected graph; $K^H - 1$ words) \\
+$K$-ary words, length $H \ge 1$ & Shared / independent / unconstrained & $K - 1$ / $H(K - 1)$ / $K^H - 1$ \\
+Known acyclic MDP ($K \ge 1$ actions) & Tabular / linear features $r = Tx$ & $\#\{s\text{ live}\}(K - 1)$ / $\rank(A \circ T)$ \\
+Adaptive stopping (horizon $H$) & Chain vs.\ binary tree (free rewards) & $H$ vs.\ $2^H - 1$ \\
+Finite environments: $h$-bit address table & Adaptive vs.\ fixed-query menus & $h + 1$ vs.\ $h + 2^h$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact population sequential convex calibration dimensions proved in this paper and machine-checked in Lean~4 (\texttt{Sequential/}).}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Overview of mechanisms.}
+Two geometric phenomena govern sequential convex calibration. First, on any compact signal ball around an interior common tie, applying static convex duality (\texttt{ConvexReports.\allowbreak Domain.\allowbreak support} \cite{SeinariConvexReports2026}) at the center extracts a fixed linear functional of the first node's channel gain; recursing along a shared near-minimizer reply freezes an adaptive tree of arbitrary conditional convex losses onto a linear readout schedule along a central section (Section~\ref{sec:central}). Under even \emph{on-path} attainment at the center (existence of a single zero-tolerance path), pointwise calibration, elicitation, exact linear recovery (\texttt{Resolves}), and everywhere tree-wide attained uniform calibration all collapse to the exact same feasible region.
+
+Second, without attainment, the linear operators realized by channel-constrained encoders need not form a closed set---analogous to border rank versus tensor rank \cite{Bini1980,deSilvaLim2008} and nonclosed sparse matrix factorizations \cite{Le2021}, except here only the encoder is subspace-constrained while the decoder is completely free. Prepending a single \emph{nonattained} scalar slot with risk $c > 0$ forces every $\delta$-near reply to satisfy $c \le 2\delta$, acting as a causal precision clock that selects an arbitrarily accurate limiting readout and rescales subsequent squared losses to absorb the decoder norm (Section~\ref{sec:central}). Because the first positive block of any uniform protocol is locked across all precisions, a recursively overlapping sensor tower of height $h$ separates uniform calibration ($2^h + 1$) from center-attained pointwise calibration ($(h+2)2^{h-1}$) by an unbounded factor $(h+2)/2$ (Section~\ref{sec:blowup}).
+
+\section{Sequential Convex Protocols, Marked-Hull Recursion, and Local Uniformity}
+\label{sec:setup}
+
+Let $I$ be a nonempty set of environments, $Y$ a finite observation alphabet, and $A$ an action set (an action may encode an entire contingent policy). Each query $q$ specifies a nonnegative feedback vector $P_q(i) \in \R_{\ge 0}^Y$ for every $i \in I$, and $\Gamma(i) \subseteq A$ specifies the allowed actions at $i$.
+
+A \emph{timetable} $s = ((d_t, M_t))_{t=1}^m$ specifies nonnegative integer report widths $d_t \in \N$ and available query menus $M_t$. A deterministic \emph{plan} $p$ at slot $t$, depending arbitrarily on the earlier report transcript $(u_1, \dots, u_{t-1})$, selects:
+\begin{enumerate}
+\item a legal query $q \in M_t$;
+\item a nonempty convex report domain $S \subseteq \R^{d_t}$;
+\item real-valued outcome losses $L_y : S \to \R$ convex on $S$, such that $R_i(u) = \sum_{y \in Y} P_q(i)_y L_y(u)$ is bounded below on $S$ for \emph{every} environment $i \in I$ (including environments inconsistent with the history).
+\end{enumerate}
+At tolerance $\delta \ge 0$, any report $u \in S$ satisfying $R_i(u) \le R_i(v) + \delta$ for all $v \in S$ is an admissible reply. At the leaf ($m = 0$), a decoder outputs an action in $A$. Zero-width slots have a unique reply and still require a legal query from $M_t$. No regularity is imposed on how later losses or decoders depend on earlier reports; convexity is conditional at each node.
+
+Write $T_p(i, \delta) \subseteq A$ for the set of decoded actions reachable along all $\delta$-admissible transcripts at environment $i$. (For finite depth $m$, testing a common per-node tolerance $\delta$ is equivalent to testing the sum of conditional excess risks.) We compare four conventions:
+\begin{itemize}
+\item \textbf{Pointwise calibration:} $\forall i \in I\ \exists \delta_i > 0:\ T_p(i, \delta_i) \subseteq \Gamma(i)$.
+\item \textbf{On-path attainment at $i$ (\texttt{Plan.attainedOnPath}):} there exists a zero-tolerance transcript at environment $i$ ($T_p(i, 0) \ne \varnothing$). \textbf{Tree-wide attainment (\texttt{Plan.attained})} strengthens this to require a minimizer at every reachable and unreachable node of the tree at $i$.
+\item \textbf{Elicitation (\texttt{Plan.elicits}):} on-path attainment at every $i \in I$ and $T_p(i, 0) \subseteq \Gamma(i)$.
+\item \textbf{Uniform value calibration} (for real scores $W_a(i)$ with $\Gamma(i) = \argmax_a W_a(i)$): for every $\epsilon > 0$ there exists $\delta > 0$ such that for all $i \in I$, $a \in T_p(i, \delta)$, and $b \in A$, $W_b(i) - W_a(i) \le \epsilon$. When $A$ is finite, uniform value calibration implies pointwise calibration.
+\end{itemize}
+For a fixed menu timetable, the \emph{sequential calibration region} consists of all feasible width vectors $(d_1, \dots, d_m)$, minimized by total width $\sum_t d_t$ or peak width $\max_t d_t$.
+
+\begin{theorem}[Exact marked-hull recursion for pointwise calibration]
+\label{thm:faces}
+A timetable $s = ((d_t, M_t))_{t=1}^m$ admits a pointwise calibrated sequential convex plan for $(P, \Gamma)$ if and only if there exists a positive tolerance assignment $\delta : I \to (0, \infty)$ making the following game feasible from initial constraint family $\Gamma$:
+\begin{itemize}
+\item \emph{Leaf ($m = 0$):} feasible iff $\bigcap_{i \in I} \Gamma_i \ne \varnothing$.
+\item \emph{Slot $(d_t, M_t)$:} choose $q \in M_t$ and marks $(u_i, h_{iy}) \in \R^{d_t} \times \R$ ($i \in I, y \in Y$) such that on $S = \conv\{u_i\}$, each lower-hull fiber $f_y(u) = \inf\{z : (u, z) \in \conv\{(u_i, h_{iy})\}_i\}$ is bounded below and each bill $B_i(u) = P_q(i) \cdot f(u)$ is bounded below on $S$; then for \emph{every} $u \in S$, the remaining timetable is feasible for the updated constraint family that keeps $\Gamma_i$ when $B_i(u) \le P_q(i) \cdot h_i + \delta_i$ and relaxes it to $A$ otherwise.
+\end{itemize}
+\end{theorem}
+
+\begin{proof}
+(\emph{Necessity.}) Given a pointwise calibrated plan with tolerances $2\delta_i > 0$, at each node select a $\delta_i$-near reply $u_i$ for each $i \in I$ and record $h_{iy} = L_y(u_i)$. By convexity on $S = \conv\{u_i\}$, the lower hull $f_y$ dominates $L_y$ on $S$ (\texttt{ConvexReports.Domain.recorded}). Whenever $B_i(u) \le P_q(i) \cdot h_i + \delta_i$, we have $R_i(u) \le B_i(u) \le R_i(u_i) + \delta_i \le \inf_v R_i(v) + 2\delta_i$, so $u$ is an admissible $2\delta_i$-reply at $i$; inducting on depth keeps every active constraint satisfied at the leaf. (\emph{Sufficiency.}) The lower hulls $f_y$ are convex on $S$ (\texttt{ConvexReports.Marks.sections}) with $B_i(u_i) \le P_q(i) \cdot h_i$, so every $\delta_i$-near reply $u$ satisfies $B_i(u) \le P_q(i) \cdot h_i + \delta_i$ and preserves the true constraint $\Gamma_i$ all the way to the leaf.
+\end{proof}
+
+\begin{theorem}[Local characterization of uniform calibration]
+\label{thm:local}
+On the compact closed unit ball $B_V$ of a finite-dimensional normed space $V$ with finite actions $A$ and continuous linear scores $W_a \in V^*$, a fixed plan $p$ achieves uniform value calibration if and only if for every $x \in B_V$ there exist a neighborhood $U_x$ of $x$ and $\delta_x > 0$ such that $T_p(y, \delta_x) \subseteq \Gamma(x)$ for all $y \in U_x \cap B_V$. Moreover, if pairwise conditional risk differences vary Lipschitz-continuously in $x$ uniformly over all histories and feasible reports, then pointwise calibration already implies uniform value calibration.
+\end{theorem}
+
+\begin{proof}
+If $p$ is uniformly value calibrated, then at any $x \in B_V$ let $\gamma > 0$ be half the minimum positive score gap at $x$ (or $1$ if all actions tie). By continuity of $W_a$, choose a neighborhood $U_x$ where every score changes by at most $\gamma/2$ and pick $\delta_x > 0$ guaranteeing $\gamma$-optimality uniformly; any action in $T_p(y, \delta_x)$ ($y \in U_x$) has gap $< 2\gamma$ at $x$, hence lies in $\Gamma(x)$. Conversely, given local covers $(U_x, \delta_x)$ and $\epsilon > 0$, shrink each $U_x$ so that every action in $\Gamma(x)$ is $\epsilon$-optimal throughout $U_x$, extract a finite subcover of the compact ball $B_V$, and take $\delta = \min \delta_{x_k} > 0$. Under a uniform $C$-Lipschitz risk-difference bound, any $\delta$-near transcript at $y$ is $(\delta + C\|y - x\|)$-near at $x$, supplying local neighborhoods directly from pointwise calibration.
+\end{proof}
+
+\section{Central-Section Extraction, Attainment Collapse, and the Precision Slot}
+\label{sec:central}
+
+Let $V$ be a finite-dimensional real normed space with closed unit ball $B_V$, let $A$ be finite and nonempty, and let action scores be linear functionals $W_a \in V^*$ (so all actions tie at $0 \in B_V$). Each query $q$ has affine feedback $P_q(x) = p_q + C_q x \in \R_{\ge 0}^Y$ ($x \in B_V$) with $p_q \in \R_{>0}^Y$ strictly positive and constant total mass $\sum_y P_q(x)_y = \sum_y (p_q)_y > 0$. Fixing any baseline action $a_0 \in A$, define the gap operator, rank, and common-tie kernel:
+\[
+D x \;=\; \bigl((W_a - W_{a_0}) x\bigr)_{a \in A}, \qquad r \;=\; \rank D, \qquad K_* \;=\; \ker D.
+\]
+A \emph{readout} for timetable $s = ((d_t, M_t))_{t=1}^m$ selects fixed queries $q_t \in M_t$ and linear maps $B_t : \R^Y \to \R^{d_t}$, stacking them into $F : V \to \prod_t \R^{d_t}$ with blocks $F_t = B_t C_{q_t}$. Define:
+\begin{itemize}
+\item \texttt{Resolves}: some readout $F$ satisfies $\ker F \subseteq K_*$ (equivalently $D = G F$ for a linear map $G$).
+\item \texttt{Approaches}: for every $\epsilon > 0$ some readout $F$ satisfies $|(W_a - W_b) x| \le \epsilon$ for all $a, b \in A$ and all $x \in B_V \cap \ker F$.
+\end{itemize}
+
+\begin{theorem}[Central-section transfer and attainment collapse]
+\label{thm:collapse}
+Let $p$ be any sequential convex plan on timetable $s = ((d_t, M_t))_{t=1}^m$ over $B_V$.
+\begin{enumerate}
+\item (\emph{Central-section extraction.}) For every $\delta > 0$, there exist a readout $F$ and a single action $a \in A$ such that $a \in T_p(x, \delta)$ for every $x \in B_V \cap \ker F$, with the first block $F_1 = B_1 C_{q_1}$ independent of $\delta$. If $p$ has on-path attainment at $0$ (\texttt{Plan.attainedOnPath}), the same holds at $\delta = 0$.
+\item (\emph{Exact attainment collapse.}) On a fixed timetable $s$, the following four existence properties are equivalent: (i) pointwise calibration with on-path attainment at $0$; (ii) elicitation (with on-path attainment); (iii) \texttt{Resolves}; and (iv) uniform value calibration with tree-wide attainment at every environment $x \in B_V$.
+\item (\emph{Limiting linear criterion.}) Uniform value calibration implies \texttt{Approaches}. Moreover, \texttt{Approaches} holds iff $D$ lies in the operator-norm closure of $\{G F : F \text{ legal}\}$ (under the sup norm on scores) and always requires $\sum_t d_t \ge r$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (1) (\texttt{Test.section}, \texttt{Plan.path}).} At any node with query $q$, domain $S$, and convex losses $L_y$, apply \texttt{ConvexReports.Domain.support} \cite{SeinariConvexReports2026} at the strictly positive center $p_q$: there exist affine minorants $l_y(u) = g_y(u) + c_y \le L_y(u)$ on $S$ such that $\sum_y (p_q)_y g_y = 0$ and $\sum_y (p_q)_y c_y = H_0 = \inf_{v \in S} R_0(v)$. Define $B : \R^Y \to (\R^{d_t})^*$ by $B(z) = \sum_y z_y g_y$. Whenever $x \in B_V$ satisfies $B C_q x = 0$, the weighted minorant $\sum_y P_q(x)_y l_y(u)$ is constant in $u$, so $R_x(u) - H_x \le \sum_y P_q(x)_y (L_y(u) - l_y(u))$. Because $P_q(x) + P_q(-x) = 2 p_q$ and $L_y - l_y \ge 0$, every $u \in S$ satisfies
+\[
+0 \;\le\; \sum_y P_q(x)_y\bigl(L_y(u) - l_y(u)\bigr) \;\le\; 2 \sum_y (p_q)_y\bigl(L_y(u) - l_y(u)\bigr) \;=\; 2\bigl(R_0(u) - H_0\bigr).
+\]
+Hence every $(\delta/2)$-near reply at $0$ is a $\delta$-near reply simultaneously throughout $B_V \cap \ker(B C_q)$, and at $\delta = 0$ every exact center minimizer $u$ minimizes $R_x$ throughout $B_V \cap \ker(B C_q)$. Freezing one such reply (at $\delta = 0$, the witness along the on-path attained branch) fixes the next node and recurses; the first block $B_1 C_{q_1}$ comes from the root support alone and never depends on $\delta$.
+
+\emph{Part (2) (\texttt{Factory.attained\_iff}, \texttt{elicitation\_iff}).} Clearly (iv) $\Rightarrow$ (ii) $\Rightarrow$ (i). Assuming (i), Part~(1) at $\delta = 0$ yields a readout $F$ and action $a \in A$ optimal at both $x$ and $-x$ for every $x \in B_V \cap \ker F$, forcing $(W_b - W_a) x \le 0$ and $(W_b - W_a)(-x) \le 0$, hence $(W_b - W_a)x = 0$ for all $b \in A$; scaling gives $\ker F \subseteq K_*$, i.e.\ \texttt{Resolves}. Conversely, given $D = GF$, regress each linear measurement $B_t P_{q_t}(x)$ by quadratic squared loss (scaled to absorb $\|G\|$), subtract the known intercept $B_t p_{q_t}$, and maximize $G$ applied to the reconstructed tape (\texttt{Reads.regress}, \texttt{Reads.control}). Every node attains its unique minimum everywhere on $B_V$, and each $\delta$-transcript achieves regret at most $2\sqrt{\delta}$, yielding (iv).
+
+\emph{Part (3) (\texttt{approaches\_iff\_linear}, \texttt{Approaches.rank\_le}).} Uniform value calibration yields \texttt{Approaches} by applying Part~(1) at $\delta(\epsilon/2)$ to $x$ and $-x$. For the closure equivalence: if $|(W_a - W_{a_0})x| \le \epsilon$ on $B_V \cap \ker F$, Hahn--Banach extends each restricted functional $(W_a - W_{a_0})|_{\ker F}$ to $V$ with norm at most $\epsilon$; subtracting the extension vanishes on $\ker F$ and hence factors through $F$, placing $D$ within operator-norm distance $\epsilon$ of $\{G F\}$. Conversely, if $\|D - GF\| \le \epsilon/2$, every $x \in B_V \cap \ker F$ has $|(W_a - W_b)x| \le \epsilon$. Finally, choosing a bounded right inverse $U : \im D \to V$ of $D$, for $\epsilon < (2\|U\|)^{-1}$ any $z \in \im D$ with $F U z = 0$ satisfies $\|z\| = \|D U z\| \le \epsilon \|U\|\|z\|$, so $F U$ is injective and $\sum_t d_t \ge \rank D = r$.
+\end{proof}
+
+\begin{theorem}[Precision clock and locked first support]
+\label{thm:clock}
+Let $s$ be any timetable over a nonempty query universe.
+\begin{enumerate}
+\item (\emph{Precision slot; \texttt{clock\_iff}}.) Prepending one scalar slot with any query $q_0$ makes \texttt{Approaches} on $s$ sufficient for uniform value calibration on $(1, \{q_0\}) :: s$. When $C_{q_0} = 0$ (a blank query), uniform calibration on $(1, \{q_0\}) :: s$ is equivalent to \texttt{Approaches} on $s$. In particular, if $b$ is the minimum total width for \texttt{Approaches} over arbitrary timetables, the minimum uniform total width lies in $\{b, b+1\}$.
+\item (\emph{Locked first support at the rank budget; \texttt{Plan.uniform.first}, \texttt{Locked.saturated}}.) If a uniformly calibrated plan has total width at most $r = \rank D$, then the linear support $L$ extracted from its first positive-width slot vanishes on $K_*$ ($K_* \subseteq \ker L$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (1).} In the prepended scalar slot, choose open domain $S = (0, \infty)$ and constant-in-outcome loss $L_y(c) = c / \sum_{y'} (p_{q_0})_{y'}$, so $R_x(c) = c$ for every $x \in B_V$. The infimum $0$ is unattained, and every $\delta$-near reply satisfies $0 < c \le 2\delta$. Given history $c > 0$, select a fixed readout $F^{(c)}$ on $s$ with linear reconstruction error $\|D - G^{(c)} F^{(c)}\| \le c$, and scale the subsequent squared-loss regression blocks to absorb $\|G^{(c)}\|$. Any $\delta$-transcript incurs regret at most $2(c + \sqrt{\delta}) \le 4\delta + 2\sqrt{\delta}$, independent of $x$ and without inspecting $\delta$. When $C_{q_0} = 0$, the converse deletes the zero first block from the readout in Theorem~\ref{thm:collapse}(3).
+
+\emph{Part (2).} Remove any leading zero-width slots (whose unique reply fixes the continuation). By Theorem~\ref{thm:collapse}(1), the first positive-width block $L$ is fixed across all tolerances $\delta > 0$. Append fictitious actions with scores $W_{a_0} + L_j$ for each row $L_j$ of $L$. On the common kernel of $L$ and the remaining blocks, these fictitious scores equal $W_{a_0}$, so the enlarged problem still satisfies \texttt{Approaches} at the same total width $\le r$. By Theorem~\ref{thm:collapse}(3), the enlarged problem has rank at most $r$, forcing $\ker L \supseteq K_*$.
+\end{proof}
+
+\begin{remark}
+The precision-clock construction in Theorem~\ref{thm:clock}(1) explicitly allows arbitrarily large positive rescalings of the conditional squared losses as $c \downarrow 0$, certifying conditional excess risk rather than additive reply-noise robustness.
+\end{remark}
+
+\section{Minimal Overlap and an Unbounded Nonattainment Separation}
+\label{sec:blowup}
+
+To realize linear sensors $C_q : V \to \R^J$ as genuine finite-alphabet nonnegative feedback vectors, define the binary embedding (\texttt{Feedback.binary}) on alphabet $J \times \{-1, 1\}$:
+\[
+P_q(x)_{j, \pm} \;=\; 1 + \|C_q\| \pm (C_q x)_j.
+\]
+Every weight is nonnegative on $B_V$, the center $p_q$ is strictly positive with constant total mass $2|J|(1 + \|C_q\|)$, and half-differences recover $C_q x$ exactly (with lossless reduction in both directions: \texttt{Reads.signal}, \texttt{Reads.binary\_head}).
+
+\begin{theorem}[Minimal overlap separation]
+\label{thm:overlap}
+Fix $n \ge 1$ and $V = \R^n \times \R^n \times \R^n$ with the sup norm on $(x, y, z)$. Provide three channels: left $C_L(x, y, z) = (x, z)$, right $C_R(x, y, z) = (y, z)$, and blank $C_0 = 0$, with action scores $0$ and the $2n$ coordinates of $(x + y, z)$ ($r = 2n$).
+\begin{enumerate}
+\item Over all timetables, the minimum total width is $2n$ for \texttt{Approaches}, $2n + 1$ for uniform value calibration, and $3n$ for pointwise calibration with on-path attainment at $0$ (and for elicitation).
+\item On the fixed timetable $((1, \{C_0\}), (n, \{C_L\}), (n, \{C_R\}))$, uniform value calibration succeeds whereas pointwise calibration with on-path center attainment fails. Deleting the blank slot renders uniform calibration infeasible despite \texttt{Approaches} holding on $((n, \{C_L\}), (n, \{C_R\}))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For \texttt{Approaches} in width $2n$, read $x + z/c$ on the left and $y - z/c$ on the right ($c > 0$): their sum recovers $x + y$ exactly, and $c$ times the first recovers $z$ with error at most $c\|x\| \le c$. For exact recovery (\texttt{Resolves}), any kernel vector $(x, y, z) \in K_*$ has $z = 0$ and $x + y = 0$; because each sensor sees only one of $x$ or $y$, $(x, 0, 0)$ and $(0, y, 0)$ lie in the same readout kernel separately, so both lie in $K_*$ and hence $x = y = 0$. Thus $F$ must be injective, forcing total width $\ge 3n$, attained by reading $(x, z)$ on the left and $y$ on the right.
+
+At total width $2n$ for uniform calibration, Theorem~\ref{thm:clock}(2) forces the first positive block $L$ to annihilate $K_* = \{(u, -u, 0)\}$. Because $L$ uses a single channel, it sees at most one private block and therefore annihilates all $(u, v, 0)$. For any tail achieving kernel accuracy $1/2$, the tail must be injective on the $2n$-dimensional subspace $\{(u, v, 0)\}$: if $(u, v, 0)$ is silent on the tail, then $(u, 0, 0)$ and $(0, v, 0)$ are separately silent on the tail (as each channel sees only one side), yet any nonzero $(u, 0, 0)$ normalized to unit sup norm has score gap $1 > 1/2$. Thus the tail alone requires width $2n$, leaving zero budget for the positive first block. Prepending one scalar clock via Theorem~\ref{thm:clock}(1) attains $2n + 1$.
+\end{proof}
+
+Iterating the overlap structure recursively amplifies the gap from $3/2$ to an unbounded factor.
+
+\begin{theorem}[Unbounded nonattainment separation]
+\label{thm:blowup}
+For every integer height $h \ge 1$, there exists a finite-alphabet experiment with $2^h$ observation channels and $2^h + 1$ actions such that, minimizing total width over all finite timetables, all conditional convex losses, and all adaptive controllers:
+\[
+\min_{\text{uniform}} \sum_t d_t \;=\; 2^h + 1, \qquad
+\min_{\text{pointwise, on-path attained at } 0} \sum_t d_t \;=\; (h + 2) 2^{h-1}.
+\]
+The second minimum also equals the exact minimum for elicitation (\texttt{Network.exact\_elicits}) and for everywhere tree-wide attained uniform calibration (\texttt{Network.exact\_attainedUniform}). Both optima are realized using scalar slots, and their ratio $(h+2)2^{h-1}/(2^h+1)$ exceeds every prescribed constant as $h \to \infty$.
+\end{theorem}
+
+\begin{proof}
+We construct a recursive tower of linear sensor networks $(V_h, (C_{h,q})_{q \in Q_h}, D_h)$ with rank $r_h = 2^h$, channel count $|Q_h| = 2^h$, state dimension $n_h = \dim V_h$, and a linear right inverse $U_h : \R^{r_h} \to V_h$ of $D_h$ satisfying $\|U_h w\| \le \|w\|$ (in sup norm). At $h = 0$, set $V_0 = \R$, one identity channel, $D_0 = \mathrm{id}$, $U_0 = \mathrm{id}$ ($n_0 = r_0 = 1$). Given height $h$, define height $h + 1$ on $V_{h+1} = V_h \times V_h \times \R^{r_h}$ (maximum norm) with $Q_{h+1} = \{L, R\} \times Q_h$:
+\[
+C_{h+1, (L, q)}(u, v, z) = (C_{h, q} u,\; z), \qquad C_{h+1, (R, q)}(u, v, z) = (C_{h, q} v,\; z), \qquad D_{h+1}(u, v, z) = \bigl(D_h(u + v),\; z\bigr).
+\]
+A nonexpansive right inverse is $U_{h+1}(a, b) = (U_h a, 0, b)$. The recursion $n_{h+1} = 2 n_h + r_h = 2 n_h + 2^h$ solves to $n_h = (h + 2)2^{h-1}$ for $h \ge 1$. Embed all channels via the binary construction above and offer action scores $0$ and the $r_h$ coordinates of $D_h x$.
+
+\emph{Exact lower and upper bound: $(h+2)2^{h-1}$ (\texttt{Rigid.pair}, \texttt{Exact.pair}).} Call a subspace $K \subseteq V_h$ \emph{channel-closed} if $C_{h,q} w \in C_{h,q} K$ for all $q \in Q_h$ implies $w \in K$. Every readout kernel $\ker F$ is channel-closed (each row uses its own channel's kernel witness). We prove by induction on $h$ that every channel-closed $K \subseteq \ker D_h$ is $\{0\}$. At $h = 0$, $\ker D_0 = \{0\}$. At $h + 1$, every $(u, v, z) \in K \subseteq \ker D_{h+1}$ has $z = 0$ and $D_h(u + v) = 0$. On every left channel, $(u, 0, 0)$ matches $(u, v, 0) \in K$; on every right channel, $(u, 0, 0)$ matches $0 \in K$. By channel-closure, $(u, 0, 0) \in K$, and similarly $(0, v, 0) \in K$. Pulling $K$ back along either private inclusion gives a channel-closed subspace of $\ker D_h$, which vanishes by induction. Hence $u = v = 0$ and $K = \{0\}$. Therefore \texttt{Resolves} forces $\ker F = \{0\}$, so $\sum_t d_t \ge n_h = (h+2)2^{h-1}$. Inductively reading both old exact scalar tapes plus $z$ attains $2 n_h + r_h = n_{h+1}$ with scalar slots, and Theorem~\ref{thm:collapse}(2) equates on-path center-attained pointwise calibration, elicitation, and tree-wide attained uniform calibration.
+
+\emph{Limiting upper bound: $2^h$ rows, hence $2^h + 1$ uniform (\texttt{Limit.pair}, \texttt{accuracy}).} By induction on $h$, for every $\eta > 0$ there exist $r_h$ local scalar rows whose common kernel satisfies $\|D_h w\| \le \eta \|w\|$. Given this at height $h$ and target $\epsilon > 0$, let $M \ge \|D_h\|$, set $t = (M + \epsilon/2)/\epsilon$ and $\eta = \epsilon / (2(1 + t))$, and apply the height-$h$ scalar rows (at tolerance $\eta$) to $u + t U_h z$ on the left channels and $v - t U_h z$ on the right channels---which is legal because each side sees $z$ locally and can add $\pm t C_{h,q} U_h z$ to its channel output. On the common kernel of these $2r_h$ rows, $\|D_h(u + t U_h z)\| \le (\epsilon/2)\|(u, v, z)\|$ and $\|D_h(v - t U_h z)\| \le (\epsilon/2)\|(u, v, z)\|$. Adding cancels $\pm t z$ to give $\|D_h(u + v)\| \le \epsilon\|(u, v, z)\|$. Subtracting $D_h u$ from the first gives $t\|z\| \le (M + \epsilon/2)\|(u, v, z)\| = t\epsilon\|(u, v, z)\|$, so $\|z\| \le \epsilon\|(u, v, z)\|$. Prepending one nonattained scalar slot via Theorem~\ref{thm:clock}(1) yields uniform calibration in $2^h + 1$ scalar slots.
+
+\emph{Sharpness of the extra coordinate: $2^h$ fails (\texttt{Section.tail\_lower}, \texttt{Section.lower}).} For $h \ge 1$ ($r_h = 2 r_{h-1}$), suppose a uniform plan has total width at most $2 r_{h-1}$. By Theorem~\ref{thm:clock}(2), its first positive block $L$ annihilates $K_*$, in particular all $(u, -u, 0)$. Because $L$ queries a single side ($L$ or $R$), it annihilates all $(u, v, 0)$. Fix a tail readout at kernel accuracy $1/2$. On the $2 r_{h-1}$-dimensional subspace $\{(U_{h-1} a, U_{h-1} b, 0)\}$, any silent vector splits into silent private parts $(U_{h-1} a, 0, 0)$ and $(0, U_{h-1} b, 0)$ (each side's channels see only one part). For $(U_{h-1} a, 0, 0)$, nonexpansiveness of $U_{h-1}$ gives $\|(U_{h-1} a, 0, 0)\| \le \|a\| = \|D_h(U_{h-1} a, 0, 0)\| \le \frac{1}{2}\|(U_{h-1} a, 0, 0)\|$, forcing $a = 0$ and similarly $b = 0$. Thus the tail is injective on a $2r_{h-1}$-dimensional subspace, leaving no width for the first positive block.
+\end{proof}
+
+\section{Full Feedback and Irrevocable Online Deadlines}
+\label{sec:full}
+
+A timetable is \emph{full} if every slot's menu $M_t$ contains a channel with injective gain $C_q$ (meaning any linear functional of $x$ can be measured from that slot's population law).
+
+\begin{theorem}[Full-feedback dimension; \texttt{Full.uniform\_iff}, \texttt{Cost.width}]
+\label{thm:full}
+Under full feedback, uniform value calibration, pointwise calibration with on-path center attainment, and elicitation all share the exact feasible region $\sum_{t=1}^m d_t \ge r = \rank D$. In particular, with $m > 0$ equal-width full slots, the minimum peak width is $\lceil r / m \rceil$ and the minimum total width is $r$.
+\end{theorem}
+
+\begin{proof}
+Necessity holds even for restricted menus by Theorem~\ref{thm:collapse}(3). For sufficiency, choose a basis of $r$ functionals spanning the image of $D$, pad to $\sum_t d_t$, partition them across the $m$ slots, and factor each block through the injective channel gain in slot $t$ to satisfy \texttt{Resolves}, then apply Theorem~\ref{thm:collapse}(2).
+\end{proof}
+
+Now consider \emph{irrevocable online decisions} (\texttt{Sequential/Online.lean}): at each slot $t \in \{1, \dots, m\}$, immediately after receiving reply $u_t$, the controller must emit an irrevocable action $a_t \in A_t$ scored by linear functionals $W^t_{a_t} \in V^*$. Write $K_j = \bigcap_{t \le j} \ker D^t$ and $r_j = \codim K_j$ for the cumulative prefix rank through step $j$.
+
+\begin{theorem}[Irrevocable online deadlines; \texttt{Online.deadline\_iff}, \texttt{deadline\_attained\_iff}]
+\label{thm:deadline}
+Under full feedback for irrevocable prefix tasks $(W^1, \dots, W^m)$, both the uniform value calibration region and the on-path center-attained pointwise calibration region equal
+\[
+\sum_{t=1}^j d_t \;\ge\; r_j \qquad \text{for every } j \in \{1, \dots, m\}.
+\]
+In particular, since $r_j$ is nondecreasing, equal-width slots have exact minimum width $\max_{1 \le j \le m} \lceil r_j / j \rceil$ ($m > 0$), and varying widths $d_j = r_j - r_{j-1}$ ($r_0 = 0$) attain the minimum total $r_m$.
+\end{theorem}
+
+\begin{proof}
+(\emph{Necessity.}) Truncating an online plan at prefix $j$ and applying the central-section transfer of Theorem~\ref{thm:collapse}(1) to the stacked prefix tasks yields a prefix readout $F^{(j)}$ of width $\sum_{t \le j} d_t$ whose kernel has small (or zero) score gaps on every task $t \le j$, forcing $\sum_{t \le j} d_t \ge \codim K_j = r_j$. (\emph{Sufficiency; \texttt{Due.slice}, \texttt{ready.first}, \texttt{Online.build}.}) Maintain the current measurement kernel $K \subseteq V$ (initially $V$), tracking the missing prefix rank $\dim K - \dim(K \cap K_j)$ for each $j$. In slot $t$, repeatedly pick a gap functional from the earliest unfinished task $j \ge t$ that is nonzero on $K$ and intersect $K$ with its kernel; each coordinate lowers every positive missing prefix rank by $1$. Because $\sum_{s \le j} d_s \ge r_j$ for all $j$, task $t$ becomes completely decodable at the end of slot $t$ while preserving feasibility of every later prefix. Squared-loss tape regression decodes each prefix action immediately with regret $O(\sqrt{\delta})$ and tree-wide attainment everywhere.
+\end{proof}
+
+\section{Partial Feedback: Bandits and Trajectory Preferences}
+\label{sec:partial}
+
+Suppose the query universe is a finite set of scalar signals $C_q \in V^*$, realized by the binary laws of Section~\ref{sec:blowup}, and each slot may select at most one query regardless of its width. Let \texttt{Picks} denote the set of subsets $R$ of queries chosen in positive-width slots along a legal fixed schedule.
+
+\begin{theorem}[Finite scalar-menu pointwise calibration; \texttt{Bandit.scalar\_iff}]
+\label{thm:scalar-menu}
+For a finite menu universe of scalar signals on $B_V$, even \emph{pointwise} calibration without any attainment assumption is equivalent to the existence of a legal picked query set $R$ satisfying
+\[
+\bigcap_{q \in R} \ker C_q \;\subseteq\; K_*.
+\]
+Whenever feasible, the same timetable admits an everywhere tree-wide attained uniformly calibrated plan.
+\end{theorem}
+
+\begin{proof}
+Suppose no legal picked set $R$ satisfies $\bigcap_{q \in R} \ker C_q \subseteq K_*$. For each of the finitely many legal sets $R$, pick a unit vector $x_R \in B_V \cap \bigcap_{q \in R} \ker C_q$ with $D x_R \ne 0$. Given any pointwise calibrated plan, let $\delta > 0$ be the minimum of the pointwise tolerances across the finitely many environments $\{\pm x_R\}_R$. Applying Theorem~\ref{thm:collapse}(1) at tolerance $\delta$ yields a readout whose picked set $R_0$ satisfies $\ker F \supseteq \bigcap_{q \in R_0} \ker C_q$, hence one action must lie in $\Gamma(x_{R_0}) \cap \Gamma(-x_{R_0})$, contradicting $D x_{R_0} \ne 0$. Conversely, reading one scalar per query in $R$ yields \texttt{Resolves}, hence everywhere-attained uniform calibration by Theorem~\ref{thm:collapse}(2).
+\end{proof}
+
+\begin{theorem}[Bandits with release dates and affine trajectory preferences]
+\label{thm:bandit-pref}
+As exact corollaries of Theorem~\ref{thm:scalar-menu} (holding for both pointwise calibration without attainment and uniform calibration):
+\begin{enumerate}
+\item (\emph{Bandits; \texttt{Bandit.pointwise\_iff}, \texttt{contextual}}.) For coordinate queries $C_j x = x_j$, a timetable is feasible iff it admits a legal selection covering every critical coordinate (every $j$ with nonzero coefficient in some action gap), with every slot also having a nonempty menu. Extra width in one slot cannot compensate for missing query slots. For $C$ contexts and $K \ge 2$ actions with one free mean per context-action pair and one pair queried per slot, the minimum number of free scalar slots is $CK$ (versus $C(K-1)$ with full observation).
+\item (\emph{Affine trajectory preferences; \texttt{Preference.pointwise}, \texttt{trajectories}}.) For pairwise comparison queries $C_{ij} x = x_i - x_j$ over $N$ trajectories with free utilities, a timetable is feasible iff some legal picked set forms a connected undirected graph on all $N$ trajectories (minimum $N - 1$ free scalar slots, attained by a star). On all $K^H$ length-$H$ words over $K$ tokens, the exact minimum is $K^H - 1$ even with adaptive pair selection.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In part~(1), $\bigcap_{j \in R} \{x_j = 0\} \subseteq K_*$ iff every critical coordinate belongs to $R$; with $C$ contexts and $K \ge 2$ arms, every coordinate affects a comparison within its context, so all $CK$ arms are critical (whereas under full feedback, only $K-1$ differences per context enter $D$). In part~(2), $\bigcap_{(i,j) \in R} \{x_i = x_j\}$ consists of vectors constant on connected components of the comparison graph; this lies in $K_* = \{\text{constant vectors}\}$ iff the graph is connected, requiring at least $N - 1$ edges.
+\end{proof}
+
+\section{Horizon Laws, Acyclic MDPs, and Adaptive Stopping}
+\label{sec:mdp}
+
+\begin{theorem}[Additive word rewards and horizon laws]
+\label{thm:words}
+If each length-$H$ word $a_{1:H} \in A_1 \times \dots \times A_H$ has additive linear score $\sum_{t=1}^H R^t_{a_t} x$, then all words tie iff every stage ties simultaneously, so the full-feedback calibration dimension is the joint rank of the stage gap operators. For $K$-ary words of length $H \ge 1$, the exact full-feedback total width is $K - 1$ for shared stage means, $H(K - 1)$ for independent per-stage means, and $K^H - 1$ for unconstrained per-word means.
+\end{theorem}
+
+\begin{proof}
+Changing one coordinate $a_t$ at a time shows that $a_{1:H}$ and $a'_{1:H}$ tie for all words iff $(R^t_b - R^t_{b_0}) x = 0$ for every $t$ and $b$, identifying $K_* = \bigcap_t \ker D^t$. Computing $\codim K_*$ in the three parameterizations gives $K-1$, $H(K-1)$, and $K^H-1$.
+\end{proof}
+
+Next consider a known finite acyclic MDP (\texttt{Sequential/MDP.lean}): a finite set of decision nodes $s$ ordered by strict depth, a common finite action set of size $K \ge 1$, nonnegative initial mass $\mu$, substochastic known transitions $P_{sat} \ge 0$ moving strictly forward in depth (missing mass terminates), and unknown additive rewards $r_{sa} \in \R$. For any deterministic policy $\pi$, the occupancy flow $d_\pi(s) = \mu_s + \sum_t d_\pi(t) P_{t, \pi(t), s}$ gives return $J_\pi(r) = \sum_s d_\pi(s) r_{s, \pi(s)}$. With $Q_r(v; s, a) = r_{sa} + \sum_t P_{sat} v_t$, telescoping occupancy yields the exact performance identity
+\[
+J_\pi(r) \;=\; \mu \cdot v + \sum_s d_\pi(s)\bigl[Q_r(v; s, \pi(s)) - v_s\bigr].
+\]
+Call a node $s$ \emph{live} if $d_\pi(s) > 0$ for some deterministic policy $\pi$. Fix a baseline action $a_0$, let $v^0(r)$ be the value function of the constant policy $a_0$, and define the linear \emph{baseline-advantage map}
+\[
+A(r)_{s, b} \;=\; Q_r\bigl(v^0(r); s, b\bigr) - v^0_s(r) \qquad (s \text{ live},\; b \ne a_0).
+\]
+
+\begin{theorem}[Acyclic MDP report dimension; \texttt{MDP.\{bellman, tied\_iff, onto, dimension, features\}}]
+\label{thm:mdp}
+In any known finite acyclic MDP with $K \ge 1$ actions:
+\begin{enumerate}
+\item A deterministic policy $\pi$ maximizes $J_\pi(r)$ iff it is greedy with respect to $v^*_s = \max_a Q_r(v^*; s, a)$ at every node $s$ with $d_\pi(s) > 0$.
+\item All deterministic policies have equal return ($J_\pi(r) = J_{\pi'}(r)$ for all $\pi, \pi'$) iff $A(r) = 0$. Moreover, $A$ is surjective onto $\R^{\{\text{live } s\} \times (A \setminus \{a_0\})}$.
+\item Consequently, the exact full-feedback sequential calibration dimension (and lower bound for arbitrary menus under \texttt{Approaches}) is
+\[
+r_{\mathrm{tabular}} \;=\; \#\{s \text{ live}\}(K - 1), \qquad r_{\mathrm{feature}} \;=\; \rank(A \circ T) \quad \text{for linear reward features } r = T x.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows immediately from the occupancy identity applied to $v^*$. For part~(2), if $A(r) = 0$, applying the occupancy identity to $v^0(r)$ gives $J_\pi(r) = \mu \cdot v^0(r)$ for every $\pi$ (since every node occupied by $\pi$ is live). Conversely, suppose all policies tie. We prove $A(r)_{s, b} = 0$ by induction on the depth of live node $s$: take a policy $\pi_0$ with $d_{\pi_0}(s) > 0$, define $\pi$ to agree with $\pi_0$ at depths strictly less than $\mathrm{depth}(s)$, play $b$ at $s$, and play $a_0$ at all other nodes of depth $\ge \mathrm{depth}(s)$. Every strictly earlier node occupied by $\pi$ is live and has zero advantage by induction, and every later node uses $a_0$ (advantage $0$), so $0 = J_\pi(r) - \mu \cdot v^0(r) = d_{\pi_0}(s) A(r)_{s, b}$, forcing $A(r)_{s, b} = 0$. For surjectivity, setting $r_{s, a_0} = 0$ makes $v^0(r) = 0$ and $A(r)_{s, b} = r_{s, b}$ directly on every live $s$ and $b \ne a_0$. Part~(3) combines $\ker D = \ker A$ (or $\ker(A \circ T)$) with Theorem~\ref{thm:full}.
+\end{proof}
+
+\begin{theorem}[Adaptive stopping contrast; \texttt{Stopping.\{contrast, horizon, chain\_horizon\}}]
+\label{thm:stopping}
+At each node, a policy either stops or continues (terminating at depth $H$); every node has free unknown rewards for both actions. On a chain of length $H$, every node is live and the exact sequential calibration dimension is $H$. On a full binary observation tree of depth $H$ (where continuing reveals a fair bit and transitions to a child), every node is live and the exact dimension is $2^H - 1$.
+\end{theorem}
+
+\begin{proof}
+Both models are known finite acyclic MDPs with $K = 2$ actions in which perpetual continuation reaches every node with positive mass, leaving $H$ live nodes on the chain and $2^H - 1$ live nodes on the binary tree; Theorem~\ref{thm:mdp}(3) gives the exact counts.
+\end{proof}
+
+\section{Finite Environments and Query Adaptation}
+\label{sec:finite}
+
+When the environment set $I$ is finite rather than a continuous ball, opposite-direction rank bounds no longer apply, and sequential convex calibration collapses exactly to decision trees over feedback laws.
+
+\begin{theorem}[Decision-tree equivalence for finite environments; \texttt{Finite.finite\_iff}]
+\label{thm:finite}
+Let $I$ be finite and nonempty, with each query $q$ having fixed positive total mass across $I$. A timetable $s = ((d_t, M_t))_{t=1}^m$ admits a pointwise calibrated sequential convex plan if and only if it admits a decision tree on $I$ where: (i) a leaf is feasible iff all surviving environments share a common allowed action; (ii) a zero-width slot chooses $q \in M_t$ and passes all surviving environments unchanged; and (iii) a positive-width slot chooses $q \in M_t$, partitions surviving environments by equality of the full feedback vector $P_q(i)$, and recurses independently on each branch. Whenever feasible, the timetable also admits a tree-wide attained calibrated plan.
+\end{theorem}
+
+\begin{proof}
+(\emph{Necessity.}) Take $\delta = \min_{i \in I} \delta_i > 0$. Environments sharing the exact same feedback law $P_q(i)$ share the exact same risk function at that node and hence admit a common $\delta$-near reply, keeping them grouped together down the continuation. (\emph{Sufficiency.}) At a positive-width slot, since $I$ is finite, one linear functional separates all finitely many distinct feedback vectors $P_q(i)$ (\texttt{ConvexReports.Scalar}); scalar squared loss with a positive separation margin uniquely identifies each equivalence class with tree-wide attainment everywhere, and the finite set of subtrees admits a common positive tolerance.
+\end{proof}
+
+\begin{theorem}[Adaptive versus fixed-query address separation; \texttt{Address.totals}]
+\label{thm:address}
+For $h \ge 1$, let environments encode an $h$-bit address together with a $2^h$-bit table, with queries revealing single deterministic bits and the target action returning both the address and the addressed table bit. Over all timetables, the exact minimum total width is $h + 1$ with adaptive query menus versus $h + 2^h$ with fixed-query menus.
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:finite}, any calibrated plan yields a decision tree where every surviving leaf uniquely determines the address and addressed bit; flipping any unread address bit or the unread addressed bit changes the required answer, so every path must query all $h$ address bits plus the addressed table bit. Adaptive menus read the $h$ address bits first and then the single addressed table bit ($h + 1$ scalar slots). Fixed-query menus must include all $h$ address queries and every one of the $2^h$ table queries because every address occurs ($h + 2^h$).
+\end{proof}
+
+\section{Limitations and Open Boundaries}
+\label{sec:limits}
+
+\begin{enumerate}
+\item \textbf{Population risks versus finite samples and precision.} All results measure population-level real report coordinates when each node returns a $\delta$-near-minimizer of its conditional risk. They do not provide finite-sample estimation bounds, bit-complexity bounds, or runtime guarantees.
+\item \textbf{Unbounded loss rescaling in Theorem~\ref{thm:blowup}.} The $2^h + 1$ uniform upper bound relies explicitly on unbounded history-dependent positive rescalings of conditional squared losses across the nonattained first scalar $c \downarrow 0$. Determining the exact sequential dimension under a uniform bound on conditional loss scales or reply noise remains an open problem.
+\item \textbf{Linear-ball structure and known transitions.} Theorems~\ref{thm:collapse}--\ref{thm:stopping} assume linear action values on a ball around a common tie and known finite acyclic transitions in the MDP theorems. Unknown transition kernels and nonlinear risk-sensitive objectives require separate analysis (while Theorem~\ref{thm:faces} covers arbitrary target correspondences).
+\item \textbf{Pointwise calibration for general vector channels.} Theorem~\ref{thm:scalar-menu} resolves pointwise calibration without attainment for finite scalar menus, and Theorem~\ref{thm:collapse}(2) resolves it under on-path center attainment. An exact rank characterization of unrestricted pointwise calibration without attainment for general vector sensors remains open.
+\end{enumerate}
+
+\section{Machine-Checked Verification (Lean 4)}
+\label{sec:lean}
+
+Every theorem in this paper (Theorems~\ref{thm:faces}--\ref{thm:address} and every entry in Table~\ref{tab:summary}) is machine-checked in Lean~4 (\texttt{v4.33.0}) under \texttt{--trust=0} and \texttt{-DwarningAsError=true}. Running \texttt{./run.sh} from this directory verifies zero proof escape hatches, builds all local libraries, and executes \texttt{Audit.lean} via \texttt{Seinari.auditProject}, auditing 27 modules (26 source modules plus umbrella), 766 compiled declarations, and 409 theorem declarations in \texttt{Sequential} alongside 19 imported modules, 584 declarations, and 326 theorem declarations in \texttt{ConvexReports}, with transitive axioms strictly confined to \texttt{Quot.sound}, \texttt{Classical.choice}, and \texttt{propext}. Table~\ref{tab:lean} maps each manuscript result to its Lean~4 modules and declarations.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}p{8.6cm}@{}}
+\toprule
+Paper Result & Lean Module(s) (\texttt{Sequential/}) & Exact Lean Symbols \\
+\midrule
+Theorem~\ref{thm:faces} & \texttt{Protocol.lean} & \texttt{Plan.\{attainedOnPath, attained, elicits\}}, \texttt{calibration\_iff\_faces} \\
+Theorem~\ref{thm:local} & \texttt{Robustness.lean} & \texttt{Plan.local\_iff}, \texttt{calibrates.around} \\
+Theorem~\ref{thm:collapse} & \texttt{Linear.lean}, \texttt{Factory.lean}, \texttt{Good.lean}, \texttt{Horizon.lean} & \texttt{Test.section}, \texttt{Plan.path}, \texttt{Factory.\{attained\_iff, elicitation\_iff\}}, \texttt{Reads.\{regress, control\}}, \texttt{approaches\_iff\_linear}, \texttt{Approaches.rank\_le} \\
+Theorem~\ref{thm:clock} & \texttt{Adaptive.lean}, \texttt{First.lean} & \texttt{clock\_iff}, \texttt{Plan.uniform.first}, \texttt{Locked.saturated} \\
+Theorem~\ref{thm:overlap} & \texttt{Feedback.lean}, \texttt{Overlap.lean}, \texttt{Separation.lean} & \texttt{Feedback.binary}, \texttt{Reads.\{signal, binary\_head\}}, \texttt{Overlap.\{totals, no\_clock, same\_slots\}} \\
+Theorem~\ref{thm:blowup} & \texttt{Tower.lean}, \texttt{Layers.lean}, \texttt{Forest.lean}, \texttt{Blowup.lean} & \texttt{Rigid.pair}, \texttt{Exact.pair}, \texttt{Limit.pair}, \texttt{accuracy}, \texttt{Section.\{tail\_lower, lower\}}, \texttt{Network.\{separation, exact\_elicits, exact\_attainedUniform, unbounded\}} \\
+Theorem~\ref{thm:full} & \texttt{Horizon.lean} & \texttt{Full.uniform\_iff}, \texttt{Cost.width} \\
+Theorem~\ref{thm:deadline} & \texttt{Online.lean}, \texttt{Prefix.lean}, \texttt{Deadline.lean} & \texttt{Due.slice}, \texttt{ready.first}, \texttt{Online.\{build, deadline\_iff, deadline\_attained\_iff\}} \\
+Theorems~\ref{thm:scalar-menu}--\ref{thm:bandit-pref} & \texttt{Bandit.lean}, \texttt{Preference.lean} & \texttt{Bandit.\{scalar\_iff, pointwise\_iff, uniform\_iff, contextual\}}, \texttt{Preference.\{pointwise, trajectories\}} \\
+Theorem~\ref{thm:words} & \texttt{Examples.lean} & \texttt{additive\_cost}, \texttt{shared}, \texttt{independent}, \texttt{horizons} \\
+Theorem~\ref{thm:mdp} & \texttt{MDP.lean}, \texttt{Advantage.lean} & \texttt{MDP.\{bellman, tied\_iff, ker, onto, dimension, features\}} \\
+Theorem~\ref{thm:stopping} & \texttt{Stopping.lean} & \texttt{Stopping.\{contrast, horizon, chain\_horizon\}} \\
+Theorems~\ref{thm:finite}--\ref{thm:address} & \texttt{Finite.lean}, \texttt{Address.lean} & \texttt{finite\_iff}, \texttt{Address.totals} \\
+\bottomrule
+\end{tabular}
+\caption{Traceability between manuscript theorems and Lean~4 declarations under \texttt{Sequential/}.}
+\label{tab:lean}
+\end{table}
+
+\FloatBarrier
+{\small\sloppy
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}
+
+\bibitem{Bini1980}
+D.~Bini.
+Relations between exact and approximate bilinear algorithms. Applications.
+\emph{Calcolo}, 17:87--97, 1980.
+\url{https://link.springer.com/article/10.1007/BF02575865}
+
+\bibitem{CasalainaMartin2017}
+S.~Casalaina-Martin, R.~Frongillo, T.~Morgan, and B.~Waggoner.
+Multi-observation elicitation.
+In \emph{COLT}, PMLR 65:449--464, 2017.
+\url{https://proceedings.mlr.press/v65/casalaina-martin17a.html}
+
+\bibitem{Chen2019}
+M.~Chen, R.~Gummadi, C.~Harris, and D.~Schuurmans.
+Surrogate objectives for batch policy optimization in one-step decision making.
+In \emph{NeurIPS}, 32, 2019.
+\url{https://proceedings.neurips.cc/paper/2019/file/84899ae725ba49884f4c85c086f1b340-Paper.pdf}
+
+\bibitem{Christiano2017}
+P.~F.~Christiano, J.~Leike, T.~Brown, M.~Martic, S.~Legg, and D.~Amodei.
+Deep reinforcement learning from human preferences.
+In \emph{NeurIPS}, 30, 2017 (arXiv:1706.03741).
+\url{https://arxiv.org/abs/1706.03741}
+
+\bibitem{deSilvaLim2008}
+V.~de~Silva and L.-H.~Lim.
+Tensor rank and the ill-posedness of the best low-rank approximation problem.
+\emph{SIAM Journal on Matrix Analysis and Applications}, 30(3):1084--1127, 2008 (arXiv:math/0607647).
+\url{https://arxiv.org/abs/math/0607647}
+
+\bibitem{Emmer2015}
+S.~Emmer, M.~Kratz, and D.~Tasche.
+What is the best risk measure in practice? A comparison of standard measures.
+\emph{Journal of Risk}, 18(2):31--60, 2015 (arXiv:1312.1645).
+\url{https://arxiv.org/abs/1312.1645}
+
+\bibitem{Finocchiaro2021}
+J.~Finocchiaro, R.~Frongillo, and B.~Waggoner.
+Unifying lower bounds on prediction dimension of consistent convex surrogates.
+In \emph{NeurIPS}, 34, 2021 (arXiv:2102.08218).
+\url{https://proceedings.neurips.cc/paper_files/paper/2021/file/b91a76b0b2fa7ce160212f53f3d2edba-Paper.pdf}
+
+\bibitem{FisslerZiegel2016}
+T.~Fissler and J.~F.~Ziegel.
+Higher order elicitability and Osband's principle.
+\emph{Annals of Statistics}, 44(4):1680--1707, 2016 (arXiv:1503.08123).
+\url{https://arxiv.org/abs/1503.08123}
+
+\bibitem{FrongilloKash2021}
+R.~Frongillo and I.~A.~Kash.
+Elicitation complexity of statistical properties.
+\emph{Biometrika}, 108(4):857--879, 2021 (arXiv:1506.07212).
+\url{https://arxiv.org/abs/1506.07212}
+
+\bibitem{Jiang2011}
+X.~Jiang, L.-H.~Lim, Y.~Yao, and Y.~Ye.
+Statistical ranking and combinatorial Hodge theory.
+\emph{Mathematical Programming}, 127(1):203--244, 2011 (arXiv:0811.1067).
+\url{https://arxiv.org/abs/0811.1067}
+
+\bibitem{KhalesiElia2024}
+A.~Khalesi and P.~Elia.
+Tessellated distributed computing.
+arXiv:2404.14203, 2024.
+\url{https://arxiv.org/abs/2404.14203}
+
+\bibitem{KhalesiSalehi2025}
+A.~Khalesi and M.~R.~D.~Salehi.
+Typical solutions of multi-user linearly-decomposable distributed computing.
+arXiv:2512.09858, 2025.
+\url{https://arxiv.org/abs/2512.09858}
+
+\bibitem{Krieg2024}
+D.~Krieg, E.~Novak, and M.~Ullrich.
+On the power of adaption and randomization.
+arXiv:2406.07108, 2024.
+\url{https://arxiv.org/abs/2406.07108}
+
+\bibitem{Laha2021}
+N.~Laha, A.~Sonabend-W, R.~Mukherjee, and T.~Cai.
+Finding the optimal dynamic treatment regimes using smooth Fisher consistent surrogate loss.
+arXiv:2111.02826, 2021.
+\url{https://arxiv.org/abs/2111.02826}
+
+\bibitem{Le2021}
+T.~Le, E.~Riccietti, and R.~Gribonval.
+Spurious valleys, NP-hardness, and tractability of sparse matrix factorization with fixed support.
+arXiv:2112.00386, 2021.
+\url{https://arxiv.org/abs/2112.00386}
+
+\bibitem{Li2022}
+W.~Li, S.~Shrotriya, and A.~Rinaldo.
+$\ell_\infty$-bounds of the MLE in the BTL model under general comparison graphs.
+In \emph{UAI}, PMLR 180:1178--1187, 2022.
+\url{https://proceedings.mlr.press/v180/li22g.html}
+
+\bibitem{LingManek2017}
+C.~K.~Ling and G.~Manek.
+Scoring rules for adaptive multi-stage questions.
+Carnegie Mellon University project report, 2017.
+\url{https://www.cs.cmu.edu/~nihars/teaching/10709-Fa17/Fa17projects/multistage.pdf}
+
+\bibitem{Muller2024}
+J.~M\"uller.
+\emph{Geometry of Optimization in Markov Decision Processes and Neural Network Based PDE Solvers}.
+PhD thesis, Universit\"at Leipzig, 2024.
+\url{https://muellerjohannes.github.io/files/thesis-jm.pdf}
+
+\bibitem{Ng1999}
+A.~Y.~Ng, D.~Harada, and S.~Russell.
+Policy invariance under reward transformations: Theory and application to reward shaping.
+In \emph{ICML}, pp.~278--287, 1999.
+\url{https://ai.stanford.edu/~ang/papers/shaping-icml99.pdf}
+
+\bibitem{Ouyang2022}
+L.~Ouyang et~al.
+Training language models to follow instructions with human feedback.
+In \emph{NeurIPS}, 35, 2022 (arXiv:2203.02155).
+\url{https://arxiv.org/abs/2203.02155}
+
+\bibitem{RamaswamyAgarwal2016}
+H.~G.~Ramaswamy and S.~Agarwal.
+Convex calibration dimension for multiclass loss matrices.
+\emph{JMLR}, 17(14):1--45, 2016.
+\url{https://www.jmlr.org/papers/volume17/14-316/14-316.pdf}
+
+\bibitem{Saks}
+M.~Saks.
+Boolean decision trees: Problems and results, old and new.
+Lecture notes, Rutgers University.
+\url{https://rutcor.rutgers.edu/Saks.pdf}
+
+\bibitem{SeinariConvexReports2026}
+Seinari Research.
+Exact prediction dimension of convex surrogates.
+Companion paper and Lean~4 library (\texttt{ConvexReports}, \texttt{06-convex-surrogate-complexity}), December 2026.
+
+\bibitem{Shibukawa2025}
+Y.~Shibukawa, T.~Tsuchiya, S.~Sakaue, and K.~Yamanishi.
+Bandit and delayed feedback in online structured prediction.
+In \emph{NeurIPS}, 38, 2025.
+\url{https://proceedings.neurips.cc/paper_files/paper/2025/file/2567c95fd41459a98a73ba893775d22a-Paper-Conference.pdf}
+
+\bibitem{Skalse2023a}
+J.~Skalse, L.~Hammond, C.~Griffin, and A.~Abate.
+Invariance in policy optimisation and partial identifiability in reward learning.
+In \emph{ICML}, PMLR 202:32033--32058, 2023.
+\url{https://proceedings.mlr.press/v202/skalse23a.html}
+
+\bibitem{Skalse2024}
+J.~Skalse, L.~Farrugia-Roberts, S.~Russell, A.~Abate, and A.~Gleave.
+STARC: A general framework for quantifying differences between reward functions.
+In \emph{ICLR}, 2024 (arXiv:2309.15257).
+\url{https://arxiv.org/abs/2309.15257}
+
+\bibitem{XuGe2026}
+J.~Xu and G.~Ge.
+Linear network codes for vector-linear network function computation over three-layer networks.
+arXiv:2608.01566, 2026.
+\url{https://arxiv.org/abs/2608.01566}
+
+\bibitem{Ye2023}
+H.~Ye, W.~Zhou, R.~Zhu, and A.~Qu.
+Stage-aware learning for dynamic treatments.
+arXiv:2310.19300, 2023.
+\url{https://arxiv.org/abs/2310.19300}
+
+\end{thebibliography}}
+
+\end{document}

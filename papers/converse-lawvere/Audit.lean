@@ -1,0 +1,29 @@
+import ConverseLawvere
+import Seinari.Audit
+
+run_elab Seinari.auditProject `ConverseLawvere
+
+#print axioms ConverseLawvere.hasFixedPoints_unitInterval
+#print axioms ConverseLawvere.Model.embed_lim
+#print axioms ConverseLawvere.Model.forget_lim
+#print axioms ConverseLawvere.Model.realize
+#print axioms ConverseLawvere.hasLawvereDomain_iff_nonempty_model
+#print axioms ConverseLawvere.not_clopenSep_diag
+#print axioms ConverseLawvere.not_extremallyDisconnected
+#print axioms ConverseLawvere.not_pSpace
+#print axioms ConverseLawvere.not_stronglyZeroDimensional
+#print axioms ConverseLawvere.not_lindelof_clopenBasis
+#print axioms ConverseLawvere.not_baireSpace
+#print axioms ConverseLawvere.not_cantorCube
+#print axioms ConverseLawvere.not_countablyCompact
+#print axioms ConverseLawvere.exists_injective_mem_of_pointFinite_infinite
+#print axioms ConverseLawvere.jointlyContinuousDiag_of_jointlyContinuous
+#print axioms ConverseLawvere.not_paracompact_t2
+#print axioms ConverseLawvere.not_metricSpace
+#print axioms ConverseLawvere.paracompactSpace_of_lindelof_regular
+#print axioms ConverseLawvere.not_lindelof_regular_t2
+#print axioms ConverseLawvere.continuous_shiftNoFix
+#print axioms ConverseLawvere.shiftNoFix_ne
+#print axioms ConverseLawvere.not_cStar_embed_unitInterval
+#print axioms ConverseLawvere.not_retract_prod_unitInterval
+#print axioms ConverseLawvere.exists_jointlyContinuousDiag

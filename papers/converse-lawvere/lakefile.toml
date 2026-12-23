@@ -1,0 +1,17 @@
+name = "converse_lawvere"
+defaultTargets = ["Seinari", "ConverseLawvere"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+srcDir = "lean-audit"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "ConverseLawvere"
+moreLeanArgs = ["--trust=0"]

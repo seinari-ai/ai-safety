@@ -1,0 +1,17 @@
+name = "rlhf_goodhart"
+version = "0.1.0"
+defaultTargets = ["Seinari", "Goodhart"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+globs = ["Seinari.+"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "Goodhart"
+moreLeanArgs = ["--trust=0"]

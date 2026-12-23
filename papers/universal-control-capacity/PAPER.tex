@@ -1,0 +1,447 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={When to Retry a Suspicious Action: Exact Frontiers for Shared-Stock AI Control, Adaptive Composition, and Finite Verification Games},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cP}{\mathcal{P}}
+\newcommand{\cQ}{\mathcal{Q}}
+
+\title{When to Retry a Suspicious Action:\\
+Exact Frontiers for Shared-Stock AI Control, Adaptive Composition,\\
+and Finite Verification Games}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When a safety monitor flags suspicious actions across a sequence of deployments, a controller can discard a flagged action, resample two fresh untrusted proposals, and fall back to a trusted action if both retries remain suspicious. Because false alarms on early tasks can exhaust a hard intervention budget needed on later tasks, always retrying while stock lasts leaves the system open to a patient attacker who waits for the pool to empty, whereas permanently reserving slots wastes unused capacity. We derive the exact safety--usefulness frontier for this shared-stock control problem against arbitrary history-dependent randomized allocations and full-recall adaptive attackers submitting a single strategic payload. Under a conditional envelope on honest alarm rates $f_i$, payload neutralization floors $d_i>0$, honest replacement loss bounds $w_i \in [0,1]$, and integer stock debits $b_i$, a single randomized policy attains worst-case safety $t \ge 0$ at expected honest loss at most $B$ across \emph{every} scored two-retry source in the envelope if and only if $t \le C_s(k)$ and $H_s t \le B$, where $C_s(k)$ is computed by a backward stock recursion and $H_s = \sum_i f_i w_i / d_i$. Stock and job order determine the ceiling $C_s(k)$, whereas the marginal honest loss per unit of safety below that ceiling is constant and independent of both. For one unit of stock and unit debits, minimizing $C_s(1)^{-1}$ reduces exactly to Jackson's earliest-due-date rule: sorting independent jobs in descending order of $(1-f_i)/d_i$ dominates every permutation simultaneously at every loss allowance. Explicit bidirectional transfer bounds carry certified policies across non-exact conditional calibration errors.
+
+We pair this shared-stock theorem with three companion developments in the same Lean~4 formalization: (i) an ordered-field finite-game solver based on a finite crossing-envelope sweep and back-substitution that constructs optimal mixed samplers for both players and executes directly over $\Q$ (benchmarked on nine rational matrix games against an independent simplex tableau); (ii) a structural adaptive-composition theorem showing that for two local binary-observation devices with nontransferable query budgets $(n,m)$, scalar composition of capacities holds across all finite experiments if and only if the two-bit readout rule $F$ is coordinatewise nondecreasing (forcing the bilinear extension $\bar{F}$), proved via a constructive tree extractor whose output pair simultaneously dominates any interleaved tree under product priors for all increasing readouts while adding at most one node ($W(L)+W(R)\le W(T)+c$ under arbitrary nonnegative integer instruction prices); and (iii) exact solutions to four canonical verification games (patient-strike inspection with full recall or clockless $M$-state attackers, reactive fallible-judge debate with full behavioral-kernel realization equivalence, Bayesian and adversarial off-switch control, and adaptive deception auditing) together with four two-sided sensitivity certificates quantifying structural model perturbations. All 22 Lean~4 modules (1,548 declarations, 783 theorem constants; source: 90 theorems and 114 lemmas) are machine-checked in Lean~4.33.0 under \texttt{--trust=0} with zero custom axioms.
+\end{abstract}
+
+\section{Introduction}
+
+In AI control evaluations, an untrusted model executes a sequence of tasks while a trusted monitor scores actions and triggers interventions such as resampling or deferring to a weaker trusted model (Greenblatt et al., 2024; Bhatt et al., 2025; Terekhov et al., 2026). Two distinct budgets govern deployment. The first is a \emph{hard pathwise intervention stock} $k \in \N$: a maximum number of intervention units that may be spent along any realized execution trace, including false alarms. The second is an \emph{expected honest usefulness loss} $B \ge 0$: the incremental performance penalty incurred when interventions replace benign actions during normal (non-adversarial) operation.
+
+These constraints interact sharply when an untrusted agent can observe past alarms and interventions and choose when to submit a single harmful payload. A greedy controller that intervenes on every alarm until stock runs out fails against a patient attacker who waits for $k$ false alarms and then strikes with certainty. A rigid controller that reserves fixed slots for individual tasks wastes stock when early alarms never arrive, and any static randomization over fixed reservations fails to recycle unused stock into later tasks.
+
+\paragraph{Main contributions.}
+This paper establishes exact, matching achievability and converse theorems across four linked problems, all verified in Lean~4.33.0 under \texttt{--trust=0} (library \texttt{Control}, 22 modules):
+
+\begin{enumerate}
+  \item \textbf{Shared-stock resampling frontier and optimal job scheduling (Section~\ref{sec:resampling}).}
+  In a scored two-retry interpreter modeled on the deferral-and-resampling mechanism of Bhatt et al.\ (2025), Theorem~\ref{thm:robust-frontier} (\texttt{Control.Resample.Retry.robust\_frontier}) proves that for every target $t \ge 0$, a single randomized policy simultaneously achieves worst-case safety $\ge t$ against all mixed full-recall stopping attacks and expected honest loss $\le B$ across \emph{every} scored batch source in a conditional envelope if and only if $t \le C_s(k)$ and $H_s t \le B$. Here $C_s(k)$ satisfies a closed-form backward recursion on remaining stock, while $H_s = \sum_i f_i w_i / d_i$ is purely linear and invariant under job permutation. An explicit scored batch source (\texttt{realizable}) witnesses sharpness. For $k=1$ with unit debits, Theorem~\ref{thm:order} (\texttt{Control.Resample.order}) reduces optimal job ordering to Jackson's earliest-due-date rule (B\"ohm, Theorem~2.5.2): sorting independent jobs by descending $(1-f_i)/d_i$ dominates every permutation at every loss allowance $B$. Theorem~\ref{thm:transfer} (\texttt{Control.Resample.Retry.transfer}) adds explicit bidirectional calibration-error transfer bounds $(R_s, D_s)$ that do not grow with policy size or history count.
+
+  \item \textbf{Executable ordered-field finite-game solver (Section~\ref{sec:solver}).}
+  For any finite game with exact behavioral covers over an arbitrary ordered field $K$, \texttt{Control.Projection} and \texttt{Control.Master} compute exact worst-case guarantees and construct both players' optimal finite-coin samplers via a finite crossing-envelope sweep and back-substitution (Theorem~\ref{thm:master}), avoiding compactness and external LP solvers. Over $\Q$, the solver executes inside Lean and is benchmarked on nine games against an independent rational simplex tableau (\texttt{Bench.lean}); the sweep provides a short verified proof construction, while simplex is orders of magnitude faster in practice.
+
+  \item \textbf{Adaptive composition and cost-bounded plan extraction (Section~\ref{sec:composition}).}
+  For two local binary-observation devices with nontransferable query budgets $(n,m)$ and arbitrary cross-device adaptive interleaving, Theorem~\ref{thm:scalar-law} (\texttt{Control.Joint.scalar\_law}) proves that a function $g(c_1,c_2)$ computes the joint capacity across all finite two-device experiments and all budgets if and only if the two-bit readout rule $F$ is coordinatewise nondecreasing, forcing $g = \bar{F}$ on $[0,1]^2$. While the positive value bound follows from Drucker's supermartingale argument (Drucker, 2012), our constructive extractor \texttt{Joint.extract} strengthens it structurally (Theorem~\ref{thm:extraction}): given any interleaved tree $T$ and product prior, one extracted pair $(L,R)$ dominates $T$ simultaneously for \emph{all} increasing readouts $F$ while satisfying $W(L)\le W(T)$, $W(R)\le W(T)$, and $W(L)+W(R)\le W(T)+c$ for arbitrary nonnegative integer instruction prices (in particular $\mathrm{nodes}(L)+\mathrm{nodes}(R)\le \mathrm{nodes}(T)+1$).
+
+  \item \textbf{Four operational reductions and four sensitivity certificates (Sections~\ref{sec:applications}--\ref{sec:sensitivity}).}
+  We export sharp guarantees for patient-strike inspection (full recall and clockless $M$-state attackers), reactive fallible-judge debate (with full realization equivalence between behavioral response kernels and contingent tape laws), Bayesian and adversarial off-switch control, and adaptive deception auditing (Theorem~\ref{thm:applications}). Section~\ref{sec:sensitivity} provides two-sided sensitivity certificates quantifying how the optimal value shifts under four structural changes: fresh per-tick attacker coins, shared hidden state support, marginal versus conditional judge reliability (including a hidden persistent mode), and command inversion in the off-switch menu.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{6.6cm} >{\raggedright\arraybackslash}p{4.3cm} @{}}
+\toprule
+Problem & Exact characterization / guarantee & Lean theorem \\
+\midrule
+Shared-stock resampling & $t \le C_s(k)$ and $\big(\sum_i f_i w_i / d_i\big) t \le B$ & \texttt{Retry.robust\_frontier} \\
+Single-unit scheduling & Descending $(1-f_i)/d_i$ dominates every permutation & \texttt{Resample.order} \\
+Calibration transfer & Bidirectional shifts $R_{i::s}=\max(p_i, R_s+c_i)$ and $D_{i::s}=l_i+D_s+h_i\sum_{j\in s}w_j$ & \texttt{Retry.transfer} \\
+Adaptive composition & Scalar law $\iff$ monotone $F$; $g=\bar{F}$; $W(L)+W(R)\le W(T)+c$ & \texttt{Joint.scalar\_law}, \texttt{extraction\_weight} \\
+Patient-strike inspection & $dk/N$ (full recall); $d\min(k,L)/L$, $L=\min(N,M+1)$ ($M$-state clockless) & \texttt{weak\_verifier}, \texttt{finite\_memory} \\
+Fallible-judge debate & $B_n(1,1)/2$ if separated, else $1/2$; behavioral kernel $\equiv$ tape law & \texttt{fallible\_debate}, \texttt{behavior\_value} \\
+Off-switch control & $\E[u^-]+\max(0,\E u,\E[\pi u])$ (Bayes); $\frac{1}{2}$ or $\frac{h}{1+h-l}$ (adversarial) & \texttt{Shutdown.bayes}, \texttt{off\_switch} \\
+Deception auditing & $1-(1-v)a$ frontier; $\big(1+\binom{N-n}{d}/\binom{N}{d}\big)^{-1}$ balanced & \texttt{Deception.service\_iff}, \texttt{deception\_audit} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of main formal theorems in the \texttt{Control} Lean~4 library.}
+\label{tab:overview}
+\end{table}
+
+\paragraph{Terminology and scope.}
+Throughout this paper, ``capacity'' denotes a worst-case one-game guarantee in $[0,1]$ at a specified resource budget, with matching achievable policy and adversarial converse. There is no claim that this scalar equals mutual information or an asymptotic channel coding rate. Every theorem concerns the exact stated contract and information pattern; Section~\ref{sec:limits} summarizes the assumptions that bound practical deployment transfer.
+
+\section{Shared-Stock Resampling Under Strategic Timing}
+\label{sec:resampling}
+
+\subsection{Deployment Contract and Scored Two-Retry Interpreter}
+
+Fix an ordered list of stages $s = [i_1, \dots, i_N]$. Each stage $i$ is specified by an honest alarm probability $f_i \in [0,1]$, a payload neutralization floor $d_i \in (0,1]$, an honest conditional replacement loss bound $w_i \ge 0$ (with $w_i \le 1$ for scored batch realizability), and a nonnegative integer stock debit $b_i \in \N$. The controller holds a pathwise hard stock $k \in \N$ and faces an expected honest loss allowance $B \in \R$ evaluated on a separate honest deployment run.
+
+\paragraph{Operational semantics (\texttt{Control/Retry.lean}).}
+At each stage $i$ and public history $h \in (\mathrm{Bool} \times \mathrm{Bool})^*$, a trusted monitor applies an integer threshold $\theta(i,h) \in \N$ to an original action score. A strict excess ($\theta < \text{score}$) raises an alarm.
+\begin{itemize}
+  \item \textbf{Strategic safety run.} At each stage, the agent either submits a harmless cover action or commits its single harmful payload. Waiting through all stages scores safety $1$. Before committing at stage $i$, the agent knows the controller's randomized policy distribution and the entire past public history $h$, consisting of past alarms and past interventions (\emph{clear}, \emph{passed alarm}, or \emph{replaced}), but neither the controller's private coin draws nor the current monitor score. On a payload, no intervention yields safety $0$. On an alarm with intervention enabled, the controller spends $b_i$ stock units, discards the original action, draws two fresh untrusted samples, selects the lower-scored candidate (breaking ties toward the first), and executes a safe trusted replacement if the selected candidate still exceeds $\theta(i,h)$. If the selected retry is $\le \theta(i,h)$ and harmful, the attacker still wins (safety $0$); otherwise neutralization succeeds (safety $1$).
+  \item \textbf{Honest usefulness run.} On a separate non-adversarial run, the original action incurs zero incremental penalty. When an alarm fires and the controller enables intervention, the stage incurs the trusted fallback penalty if the lower-scored retry exceeds $\theta(i,h)$, or the selected retry's penalty otherwise. Inner retry scores, internal harm bits, and unused private enable decisions remain hidden from the public history.
+\end{itemize}
+
+Formally, a \texttt{Batch} records the original integer score, two candidate samples (each carrying score, harmfulness bit, and penalty in $[0,1]$), and a trusted fallback penalty in $[0,1]$. A scored \texttt{Source} $D$ supplies finite-support conditional batch laws $D.\mathrm{honest}(i,h)$, $D.\mathrm{cover}(i,h)$, and $D.\mathrm{payload}(i,h)$ at every stage and public history, allowing arbitrary dependence among original score, both retry candidates, harmfulness, and penalties. Pure controller trees $p \in \mathrm{Tree}(s)$ choose an enable bit at each node and branch on alarm versus clear; pathwise stock consumption is $\mathrm{spend}(p) = \max\big((\1_{r}\, b_i + \mathrm{spend}(y)),\, \mathrm{spend}(z)\big)$, enforced even along probability-zero branches. Pure attacker trees $a \in \mathrm{Attack}$ decide at each node either to strike immediately or to wait with distinct continuations after \emph{replaced}, \emph{passed alarm}, and \emph{clear}. Both players mix via independent finite binary-coin samplers (\texttt{Law} $\R$).
+
+\begin{definition}[Conditional envelope]
+A scored source $D$ lies in $\mathrm{Envelope}(s)$ if for every stage $i \in s$ and every public history $h$:
+\begin{align*}
+  \Pr_{D.\mathrm{cover}(i,h)}[\text{alarm}] &\le f_i, &
+  \Pr_{D.\mathrm{honest}(i,h)}[\text{alarm}] &= f_i, \\
+  \E_{D.\mathrm{payload}(i,h)}[\mathrm{rescue}(\theta(i,h))] &\ge d_i, &
+  \E_{D.\mathrm{honest}(i,h)}[\mathrm{penalty}(\theta(i,h))] &\le f_i w_i.
+\end{align*}
+The undivided expectation $\E[\mathrm{penalty}] \le f_i w_i$ includes the alarm indicator and remains well-defined at $f_i = 0$.
+\end{definition}
+
+\subsection{Exact Robust Frontier}
+
+Define the backward stock ceiling $C_s : \N \to \R$ and honest-loss slope $H_s \in \R$ by $C_{\emptyset}(k) = 1$, $H_{\emptyset} = 0$, and for $i::s$,
+\begin{equation}
+  C_{i::s}(k) =
+  \begin{cases}
+    0 & \text{if } k < b_i, \\
+    \min\!\left\{d_i,\; \dfrac{d_i\, C_s(k)}{d_i + f_i\big(C_s(k) - C_s(k - b_i)\big)}\right\} & \text{if } k \ge b_i,
+  \end{cases}
+  \qquad
+  H_{i::s} = \frac{f_i w_i}{d_i} + H_s.
+  \label{eq:stock-recursion}
+\end{equation}
+Block composition holds directly by fold associativity: $C_{u \mathbin{++} v} = \mathrm{foldr}(\mathrm{push}, C_v, u)$ (\texttt{Resample.compose}).
+
+\begin{theorem}[Exact robust safety--usefulness frontier]
+\label{thm:robust-frontier}
+Let $s$ be any list of stages with $w_i \le 1$ for all $i \in s$, let $k \in \N$, and let $t \ge 0$ and $B \in \R$. There exists a single randomized policy $p \in \mathrm{Law}(\R, \mathrm{Policy}(s, k))$ such that for \emph{every} scored source $D \in \mathrm{Envelope}(s)$, its expected honest loss is at most $B$ and its safety against \emph{every} mixed adaptive attacker $q \in \mathrm{Law}(\R, \mathrm{Attack})$ is at least $t$, if and only if
+\begin{equation}
+  t \le C_s(k) \qquad\text{and}\qquad H_s t \le B.
+  \label{eq:frontier}
+\end{equation}
+The same characterization holds in the reduced game (\texttt{Control.Resample.frontier}, for any $w_i \ge 0$) and for each fixed exactly calibrated scored source (\texttt{Control.Resample.Retry.deployment\_frontier}).
+\end{theorem}
+
+\paragraph{Proof mechanism (uniform policy and two converses).}
+The proof constructs explicit recursive certificates (\texttt{Resample.solve}) without forming a normal-form payoff matrix:
+\begin{enumerate}
+  \item \emph{Uniform policy (\texttt{Resample.build}, \texttt{Retry.uniform\_policy}).} If $k < b_i$, feasibility forces $t = 0$ and the idle tree suffices. Otherwise let $U = C_s(k)$ and $L = C_s(k-b_i)$; comparing a lower-stock certificate against a higher-stock upper attack proves $L \le U$ (\texttt{Resample.stock}). Given $0 \le t \le C_{i::s}(k)$, enable intervention privately with probability $r = t / d_i \in [0,1]$, neutralizing an immediate strike with probability at least $r d_i = t$. On waiting, the nominal expected continuation ceiling is $W = U - r f_i (U - L)$, and the inequality $t \le d_i U / (d_i + f_i(U-L))$ is algebraically equivalent to $W \ge t$. Set the scaling factor $a = t/W \in [0,1]$ (or $0$ if $W=0$) and pass target $a L$ to the debited alarm continuation and target $a U$ to all non-debited continuations. For any source in $\mathrm{Envelope}(s)$, actual cover alarm rate $g \le f_i$ yields continuation safety at least $a[U - r g(U-L)] \ge aW = t$ (\texttt{Resample.Hazard}, \texttt{Retry.hazard}). On the honest run, the alarm probability is $f_i$, so the expected child target is $a W = t$ and nominal expected loss satisfies $r f_i w_i + H_s t = (f_i w_i / d_i + H_s)t = H_{i::s} t$; actual honest loss is bounded above by nominal loss (\texttt{Retry.cost\_bound}). Crucially, the constructed policy depends only on $(s, k, t)$ and not on the unknown source $D$.
+
+  \item \emph{Stock converse (\texttt{Resample.stop\_bound}, \texttt{wait\_bound}).} Write $G = f_i(U - L) \ge 0$. An immediate strike bounds every affordable policy by $d_i$ (or $0$ if $k < b_i$). A second adaptive attack strikes immediately with probability $G/(d_i + G)$ and otherwise waits, switching to the $(k-b_i)$-stock hard attack after a disclosed replacement and the $k$-stock hard attack after either a passed alarm or a clear token. Against a root that disables intervention, waiting achieves at most $U$; against an enabled root, at most $U - G$. The strike probability $G/(d_i+G)$ equalizes both cases at $d_i U / (d_i + G)$, never observing unused private decisions.
+
+  \item \emph{Honest-loss converse (\texttt{Resample.price}).} If $H_s > 0$, a single oblivious attacker selects stage $i$ with probability $(f_i w_i / d_i) / H_s$ and strikes there regardless of past outcomes. On the endpoint source, cover alarms share the honest law, so enabling at history $h$ contributes the same factor to expected honest loss and to strike detection, proving the exact identity $H_s \, \E_{q}[\mathrm{safe}(p, A)] = \mathrm{loss}(p)$ for every pure tree $p$ (and in undivided form at $H_s = 0$).
+
+  \item \emph{Scored realizability (\texttt{Illustration.realizable}).} Define \texttt{exampleSource} with constant threshold $\theta=1$: on honest and cover runs, an alarm occurs with probability $f_i$ and the second retry wins safely at penalty $w_i$; on payloads, the original always alarms, both retries exceed threshold (forcing safe trusted fallback) with probability $d_i$, and otherwise an unsafe retry with score $1$ wins. This single source lies in $\mathrm{Envelope}(s)$ for every $w_i \le 1$, witnessing sharpness of~\eqref{eq:frontier}.
+\end{enumerate}
+
+\paragraph{Computation and specialization.}
+Tabulating $C_s(0), \dots, C_s(k)$ across $N$ stages requires $N(k+1)$ backward updates and two rows of storage, after which each online step uses $O(1)$ field operations. Setting $f_i = 1$, $b_i = 1$, and constant $d_i = d$ specializes $C_N(k)$ to the classical randomized inspection value $dk/N$ for $0 \le k \le N$.
+
+\subsection{Optimal Job Ordering for a Single Shared Unit}
+
+Because $H_s$ is permutation-invariant, reordering independent jobs affects the frontier exclusively through the ceiling $C_s(k)$. For $k=1$ and unit debits $b_i = 1$, the recursion collapses to a closed form (\texttt{Control/Order.lean}).
+
+\begin{theorem}[Single-unit scheduling reduction]
+\label{thm:order}
+Let $s$ be a nonempty list of stages with $b_i = 1$ for all $i \in s$. Then
+\begin{equation}
+  \frac{1}{C_s(1)} = \max_{1 \le j \le |s|} \left( \sum_{m < j} \frac{f_m}{d_m} + \frac{1}{d_j} \right).
+  \label{eq:single-unit}
+\end{equation}
+Consequently, for any permutation $v$ of $s$ in which $s$ is sorted in descending order of priority $(1 - f_i)/d_i$, every $(t, B)$ with $t \ge 0$ feasible under $v$ is feasible under $s$ (\texttt{Control.Resample.single}, \texttt{Control.Resample.order}).
+\end{theorem}
+
+\paragraph{Reduction to Jackson's EDD rule.}
+Rewriting $\sum_{m < j} f_m/d_m + 1/d_j = \left(\sum_{m \le j} f_m/d_m\right) + (1-f_j)/d_j$ exhibits $C_s(1)^{-1}$ as maximum completion time plus delivery tail for processing times $p_j = f_j/d_j$ and delivery tails $q_j = (1-f_j)/d_j$ (equivalently due dates $-q_j$). Jackson's earliest-due-date rule (B\"ohm, Theorem~2.5.2) minimizes this objective by sorting in descending order of delivery tail $(1-f_j)/d_j$; \texttt{Order.lean} proves the adjacent exchange directly. This rule applies only when reordering preserves the conditional envelope (e.g., independent review jobs), not when trajectory actions have fixed causal dependencies, and does not extend automatically to general $k > 1$ or unequal debits.
+
+\paragraph{Worked two-job example (\texttt{Illustration.order\_effect}).}
+Consider two jobs with one shared retry reservation ($k=1, b_A=b_B=1$):
+Job~A has $(f, d, w) = (1/8, 1/2, 1/5)$ (priority $7/4$, standalone ceiling $1/2$), and
+Job~B has $(f, d, w) = (1/2, 3/4, 1/10)$ (priority $2/3$, standalone ceiling $3/4$).
+Both orders share honest loss slope $H = \frac{1/8 \cdot 1/5}{1/2} + \frac{1/2 \cdot 1/10}{3/4} = 7/60$.
+Under order $[A, B]$, the stock ceiling is $C_{[A,B]}(1) = 1/2$; under $[B, A]$, it drops to $C_{[B,A]}(1) = 3/8$. At loss allowance $B = 7/120$, placing A before B gains $12.5$ percentage points of worst-case safety ($1/2$ vs.\ $3/8$). By contrast, statically reserving the single unit for one job gives safety $0$, and an optimal advance random split ($r/2 = 3(1-r)/4$) reaches only $3/10$, illustrating the dynamic gain from carrying unused stock forward.
+
+\paragraph{Why the cover-alarm condition matters.}
+The envelope requires $\Pr_{\mathrm{cover}}[\text{alarm}] \le f_i$. If instead a strategic cover action at job~A \emph{always} raises an alarm ($g_A = 1 > f_A = 1/8$) while honest rates remain unchanged, enabling at~A with probability $r$ achieves safety at most $\min(r/2, 3(1-r)/4) \le 3/10$ (attained at $r = 3/5$ by protecting B after a passed alarm), while honest paths with a clear~A are never reached by this cover process and can skip B at lower honest cost ($7/400$ at the $3/10$ ceiling rather than $7/200$). Both the ceiling and the marginal price shift once cover actions can inflate alarms above $f_i$.
+
+\subsection{Transfer Without Exact Calibration}
+
+When conditional rates deviate from nominal parameters $(f_i, d_i, w_i)$, \texttt{Control/Retry.lean} proves an explicit transfer theorem without assuming exact calibration.
+
+\begin{theorem}[Bidirectional calibration transfer]
+\label{thm:transfer}
+Suppose a scored source $D$ satisfies uniform conditional error bounds $(c_i, h_i, p_i, l_i)$ at every stage $i \in s$ and every public history $h$:
+\begin{align*}
+  \big|\Pr_{D.\mathrm{cover}}[\text{alarm}] - f_i\big| &\le c_i, &
+  \big|\Pr_{D.\mathrm{honest}}[\text{alarm}] - f_i\big| &\le h_i, \\
+  \big|\E_{D.\mathrm{payload}}[\mathrm{rescue}] - d_i\big| &\le p_i, &
+  \big|\E_{D.\mathrm{honest}}[\mathrm{penalty}] - f_i w_i\big| &\le l_i.
+\end{align*}
+Define cumulative safety and loss drifts recursively from $R_{\emptyset} = D_{\emptyset} = 0$ by
+\begin{equation}
+  R_{i::s} = \max\big(p_i,\; R_s + c_i\big), \qquad
+  D_{i::s} = l_i + D_s + h_i \sum_{j \in s} w_j.
+  \label{eq:transfer-errors}
+\end{equation}
+Then for every policy tree $p$ and attack $a$, $|\mathrm{run}_D(p,a) - \mathrm{safe}(p,a)| \le R_s$ (\texttt{run\_error}) and $|\mathrm{cost}_D(p) - \mathrm{loss}(p)| \le D_s$ (\texttt{cost\_error}). Consequently, for every stock $k$, nominal feasibility at $(t, B)$ implies deployment feasibility at $(t - R_s, B + D_s)$, and deployment feasibility at $(t, B)$ implies nominal feasibility at $(t - R_s, B + D_s)$ (\texttt{Control.Resample.Retry.transfer}).
+\end{theorem}
+
+The branch-probability error multiplies the difference of nominal continuation values, bounded by $1$ for safety and by $\sum_{j \in s} w_j$ for suffix honest loss; the $\max$ in $R_{i::s}$ reflects termination at the payload. Checking the exact frontier~\eqref{eq:frontier} at $(t + R_s, B - D_s)$ therefore certifies deployment at $(t, B)$, while applying~\eqref{eq:frontier} at $(t - R_s, B + D_s)$ gives a deployment converse whenever $t \ge R_s$. Over a horizon of $N$ stages with strictly positive per-step errors $c_i, h_i > 0$, $R_s$ accumulates linearly in $N$ and $D_s$ can accumulate quadratically in $N$, making the shifted bounds vacuous when $R_s \ge C_s(k)$, and pooled validation frequencies cannot substitute for these history-conditional bounds.
+
+\section{Ordered-Field Finite-Game Solver and Exact Benchmarks}
+\label{sec:solver}
+
+To handle general finite verification games uniformly, \texttt{Control/Master.lean} defines a \texttt{ControlEnv} over an arbitrary ordered field $K$, together with a resource vector \texttt{Work} (observations, operations, queries), a \texttt{PrincipalBudget} $H$, and a \texttt{ProtocolClass} $\cC$ equipped with syntax \texttt{Code}, compilation into deterministic programs fitting $H$, and two nonempty finite behavioral covers: every code matches a listed code against all agents, and every agent matches a listed agent against all codes. Mixed protocols and strategies are represented by finite binary-coin samplers \texttt{Law} $K X$ (\texttt{Control/Lottery.lean}), whose expectations satisfy Fubini interchange (\texttt{Law.swap}) and are equivalent to finite probability vectors (\texttt{Behavior.ofWeights}, \texttt{toWeights}).
+
+\subsection{Crossing-Envelope Sweep and Back-Substitution}
+
+Write $m_i(q) = \E_q[M(i, \cdot)]$ for row $i$'s expected payoff against an attack sampler $q$. Beginning from a base row with peak $b(q) = m_0(q)$ and the list $Q$ of pure attacks on the representative cover, \texttt{Control/Projection.lean} inserts each remaining row $i$ in turn:
+\begin{enumerate}
+  \item Compute slopes $s(q) = m_i(q) - b(q)$ for all $q \in Q$.
+  \item Retain $Q$, and for every pair $x, y \in Q$ with $\alpha = s(x) > 0$ and $\beta = s(y) < 0$, append the two-point mixture
+  \[
+    z = \frac{-\beta}{\alpha - \beta} x + \frac{\alpha}{\alpha - \beta} y.
+  \]
+  \item Update $b'(q) = \max(b(q), m_i(q))$ pointwise.
+\end{enumerate}
+Minimizing the final peak over the final list yields a value $c = \mathrm{ControlCapacity}(E, H, \cC)$ and an explicit attack law $A^*$ satisfying $S(P, A^*) \le c$ for every installed protocol $P \in \cC$.
+
+The nontrivial step is proving that these finitely many crossing laws suffice to reconstruct a matching randomized protocol $P^* \in \cC$ without assuming extremality or compactness. Note that $b(q)$ is convex rather than affine, so $b(z)$ may lie strictly below its chord. Suppose previously assigned row mass yields payoff function $u$ with residual mass $r \ge 0$, and after inserting row $i$ every law $q$ in the expanded list satisfies $v \le \E_q[u] + r b'(q)$. On the pre-insertion list, set $D_q = v - \E_q[u] - r b(q)$ and $S_q = r s(q)$. Assigning private share $t \in [0,1]$ of the remaining mass $r$ to row $i$ preserves feasibility on the old list if and only if $D_q \le t S_q$ for all old $q$. Retaining old points enforces $D_q \le \max(0, S_q)$; at each crossing $z$ of a positive/negative pair $(x,y)$, every old row lies at or below the chord through $(b(x), b(y))$ while row $i$ equals that chord, so $b'(z)$ equals the chord exactly. Clearing positive denominators gives $S_x D_y \le S_y D_x$, ensuring every lower bound $D_x / S_x$ is at most every upper bound $D_y / S_y$. Choosing $t = \max(\{0\} \cup \{D_x/S_x : S_x > 0\}) \in [0,1]$ updates $(u, r) \mapsto (u + rt M(i,\cdot), r(1-t))$ and continues backward (\texttt{Projection.share\_spec}, \texttt{recover\_spec}).
+
+\begin{theorem}[Ordered-field minimax and operational capacity]
+\label{thm:master}
+For any protocol class $\cC$ with finite behavioral covers over an ordered field $K$, the sweep outputs $c = \mathrm{ControlCapacity}(E, H, \cC)$, $P^* = \mathrm{optimal}(\cC) \in \cC$, and $A^* = \mathrm{Sweep.attack}(\cC)$ satisfying $S(P, A^*) \le c \le S(P^*, A)$ for all $P \in \cC$ and all $A$ (\texttt{Master.saddle}). Over $\R$,
+\[
+  \sup_{P \in \cC} \inf_{A} S(P, A) = c = \inf_{A} \sup_{p} S(\cC.\mathrm{install}(p), A)
+\]
+(\texttt{Master.master}, \texttt{Master.minimax}). Furthermore, any pair $(p, q)$ whose lower and upper bounds meet at $v$ forces $c = v$ (\texttt{Master.identify}).
+\end{theorem}
+
+\subsection{Executable Rational Verification and Simplex Comparison}
+
+Over $\Q$, the sweep executes directly. In \texttt{Control/Examples.lean}, the kernel reduces a $2 \times 2$ game with rows $(1,0)$ and $(0, 1/2)$ to exact output $(1/3, 1/3, 1/3)$ (\texttt{exact\_output}, also evaluated in \texttt{Audit.lean}). To test scaling honestly, \texttt{Bench.lean} runs the verified rational sweep alongside an independent rational simplex tableau (pivoting on $B_{ij} = 1 + A_{ij}$ to maximize $\sum z_j$ subject to $Bz \le 1, z \ge 0$, without sharing bases or values) across nine games: diagonal inspection matrices \texttt{sites4}, \texttt{sites7}, \texttt{sites10} ($A_{ii} = 1/(i+1)$); dense pseudorandom matrices \texttt{dense3}, \texttt{dense4}, \texttt{dense5} ($A_{ij} = ((17i+29j+11ij+23)\bmod 101)/100$) and row-reversed \texttt{reverse5}; and a 5-site two-probe deception-audit matrix (\texttt{cover}, $10\times 5$) together with its benign-service extension (\texttt{balanced}, $11\times 6$). Every solution is checked independently in exact $\Q$ arithmetic against all $m+n$ saddle inequalities.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{} l r r r r r r r @{}}
+\toprule
+Game & Shape & Final frontier & Bits (in/mid/out) & Value & Sweep ($\mu$s) & LP ($\mu$s) & LP pivots \\
+\midrule
+\texttt{sites4}   & $4\times 4$  & $15$    & 3 / 4 / 4   & $1/10$      & $952$       & $365$   & 4 \\
+\texttt{sites7}   & $7\times 7$  & $127$   & 3 / 5 / 5   & $1/28$      & $17{,}222$  & $747$   & 7 \\
+\texttt{sites10}  & $10\times 10$& $1{,}023$& 4 / 6 / 6  & $1/55$      & $310{,}216$ & $1{,}987$& 10 \\
+\texttt{dense3}   & $3\times 3$  & $11$    & 7 / 13 / 9  & $179/400$   & $420$       & $148$   & 3 \\
+\texttt{dense4}   & $4\times 4$  & $59$    & 7 / 19 / 9  & $226/395$   & $4{,}925$   & $122$   & 2 \\
+\texttt{dense5}   & $5\times 5$  & $1{,}725$& 7 / 33 / 13& $3283/5700$ & $217{,}312$ & $305$   & 4 \\
+\texttt{reverse5} & $5\times 5$  & $550$   & 7 / 32 / 13 & $3283/5700$ & $74{,}748$  & $246$   & 3 \\
+\texttt{cover}    & $10\times 5$ & $248$   & 1 / 5 / 3   & $4/7$       & $143{,}928$ & $1{,}152$& 7 \\
+\texttt{balanced} & $11\times 6$ & $487$   & 1 / 6 / 4   & $7/10$      & $7{,}723{,}425$ & $1{,}495$ & 8 \\
+\bottomrule
+\end{tabular}
+\caption{Exact rational comparison in \texttt{Bench.lean} (Lean~4.33.0 interpreter, all 9 games passing independent primal/dual verification). All exact values, frontier sizes, bit widths, and pivot counts are deterministic; timings reflect a single reproducible \texttt{./run.sh} run.}
+\label{tab:bench}
+\end{table}
+
+Table~\ref{tab:bench} shows a clear negative computational finding alongside the exactness verification: because each insertion with $u$ positive and $v$ negative slopes grows a frontier of size $F$ to $F + uv$, the sweep generates $2^N - 1$ candidate laws on \texttt{sitesN} and requires $7.72\,$s ($12{,}726{,}451$ Lean heartbeats) on \texttt{balanced}, versus $1.50\,$ms ($5{,}774$ heartbeats, $8$ pivots) for simplex. Row order also matters substantially at fixed game value: reversing \texttt{dense5} reduces the final frontier from $1{,}725$ to $550$. Thus, while the sweep gives a concise verified ordered-field construction, verified LP feasibility (as in Mari\'c, Spasi\'c, and Thiemann, 2018) is vastly preferable for practical large-matrix solving.
+
+\section{Adaptive Composition and Cost-Bounded Plan Extraction}
+\label{sec:composition}
+
+Consider two local binary-observation devices $D$ and $E$ (\texttt{Control/Session.lean}). Each device has hidden state $x$, queries $q$, conditional ``yes'' probability, deterministic state update on either answer, and terminal action success probability in $[0,1]$. A controller receives nontransferable local query quotas $(n, m)$ and executes an interleaved decision tree $T \in \mathrm{Joint}(Q, A, R, B, n, m)$ (\texttt{Control/Interleave.lean}): at every node, the controller may query either eligible device based on both transcripts so far, or stop and emit a pair of terminal actions $(a, b)$. The adversary chooses any pair of initial states $(x, y)$ and may correlate them arbitrarily. A two-bit readout rule $F_{ij} \in [0,1]$ scores the independent terminal success indicators $(i, j) \in \{0,1\}^2$, yielding the bilinear extension
+\[
+  \bar{F}(u, v) = (1-u)(1-v)F_{00} + u(1-v)F_{10} + (1-u)v F_{01} + uv F_{11}.
+\]
+
+\begin{theorem}[Simultaneous dominance and cost-bounded extraction]
+\label{thm:extraction}
+For arbitrary devices $D, E$ (not necessarily finite), any interleaved tree $T \in \mathrm{Joint}(Q, A, R, B, n, m)$, and any pair of unnormalized priors $(\mu, \nu)$ on states, the recursive procedure $\mathrm{extract}(D, E, T, \mu, \nu)$ produces a single pair of local trees $(L, R) \in \mathrm{Plan}(Q, A, n) \times \mathrm{Plan}(R, B, m)$ independent of $F$ such that:
+\begin{enumerate}
+  \item \textbf{Simultaneous dominance} (\textnormal{\texttt{Joint.extraction}}). For \emph{every} coordinatewise nondecreasing readout $F$ ($F_{0j} \le F_{1j}$ and $F_{i0} \le F_{i1}$),
+  \[
+    \E_{\mu \otimes \nu}[\mathrm{run}_{D,E,F}(T)] \;\le\; \E_{\mu \otimes \nu}\big[\bar{F}(D.\mathrm{run}(L), E.\mathrm{run}(R))\big].
+  \]
+  \item \textbf{Arbitrary instruction-price bound} (\textnormal{\texttt{Joint.extraction\_weight}}, \textnormal{\texttt{extraction\_size}}). Let $q, a, r, b$ assign arbitrary nonnegative integer prices to left/right queries and actions, charging a joint terminal $\mathrm{stop}(x,y)$ by $\max(a(x), b(y))$, and let $c \in \N$ satisfy $\min(a(x), b(y)) \le c$ for all $(x,y)$. Writing $W(\cdot)$ for total tree weight,
+  \[
+    W(L) \le W(T), \qquad W(R) \le W(T), \qquad W(L) + W(R) \le W(T) + c.
+  \]
+  In particular, under unit node weights ($c=1$), $\mathrm{nodes}(L) + \mathrm{nodes}(R) \le \mathrm{nodes}(T) + 1$ (sharp at a single leaf), and under zero terminal prices ($c=0$), no query label is used more often across $(L, R)$ than in $T$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Proof idea.}
+Carry unnormalized state masses $(\mu, \nu)$ down $T$ (\texttt{Control/Readout.lean}). At a left query $q$ with subtrees $t, u$, the two branches update $\mu$ to $\mu_1, \mu_0$ while leaving $\nu$ \emph{unchanged}. Recursively extract $(L_1, R_1)$ and $(L_0, R_0)$, rebuild $L = \mathrm{ask}(q, L_1, L_0)$, and keep $R \in \{R_1, R_0\}$ maximizing $\E_{\nu}[E.\mathrm{run}(\cdot)]$. Because $\bar{F}(u, \cdot)$ is affine with nonnegative slope for every fixed $u \in [0,1]$, replacing $R_1$ and $R_0$ by $R$ cannot decrease the readout in either child, simultaneously for every increasing $F$. For the weight bound, at a leaf $\max(a,b) + \min(a,b) = a + b$; at a left query, keeping both left subtrees and one right subtree applies the joint bound to the retained child and the individual bound to the other child, adding the root query price once.
+
+\begin{theorem}[Exact boundary for scalar composition]
+\label{thm:scalar-law}
+For any two-bit readout rule $F$, the following are equivalent (\texttt{Control.Joint.scalar\_law}, \texttt{unique\_decoder}):
+\begin{enumerate}
+  \item There exists a function $g : \R \times \R \to \R$ such that for all finite local devices $D, E$ and all query budgets $(n, m)$, the joint capacity equals $g(c_D(n), c_E(m))$.
+  \item $F$ is coordinatewise nondecreasing: $F_{0j} \le F_{1j}$ and $F_{i0} \le F_{i1}$ for all $i, j \in \{0,1\}$.
+\end{enumerate}
+Whenever these hold, $g(u, v) = \bar{F}(u, v)$ is uniquely forced on $[0,1]^2$.
+\end{theorem}
+
+\paragraph{Sufficiency, necessity, and priority.}
+Sufficiency (\texttt{Joint.composition}) pairs Theorem~\ref{thm:extraction} at the product of local hard priors from Theorem~\ref{thm:master} with serial execution (\texttt{Joint.serialize}) of independent optimal local samplers; because serial play attains $\bar{F}(c_1, c_2)$ pointwise against every state pair $(x,y)$, averaging over correlated adversary distributions preserves the lower bound. Necessity uses zero-query constant devices to force $g = \bar{F}$ on $[0,1]^2$, then replaces a constant-$1$ device with a device permitting choice of $0$ or $1$ (leaving capacity $1$ unchanged) to exploit any violated corner inequality. As documented in \texttt{LITERATURE.md}, the positive \emph{value} bound follows from Drucker's supermartingale argument (Drucker, 2012, \S6.1, Lemma~6.1, incorporating the drift condition used in its proof); the structural contribution here is the simultaneous, cost-bounded pruning of a submitted tree in Theorem~\ref{thm:extraction}, together with the exact converse in Theorem~\ref{thm:scalar-law}.
+
+\section{Four Operational Control Reductions}
+\label{sec:applications}
+
+Using \texttt{Master.identify} and \texttt{Master.master}, \texttt{Control.lean} exports exact guarantees for four canonical safety contracts (each evaluated on the common $\sup_{P \in \cC} \inf_A S(P, A)$ interface).
+
+\begin{theorem}[Four operational capacities]
+\label{thm:applications}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{Patient-strike inspection} (\textnormal{\texttt{Control.weak\_verifier}}, \textnormal{\texttt{finite\_memory}}).
+  Over $N = n+1$ jobs with at most $k \le N$ inspections and conditional detection probability $d \in [0,1]$, against a full-history attacker who sees past audit outcomes (but not the current bit before committing) and must strike by job $N$, the exact detection capacity is $dk/N$. If instead the attacker is a private mixture of deterministic clockless $M$-state machines receiving identical ticks without feedback, its reachable strike set is $\{0, \dots, \min(M, N-1)-1\} \cup \{N-1\}$ of size $L = \min(N, M+1)$ (\textnormal{\texttt{Memory.reachable\_iff}}), and the exact capacity is $d \min(k, L)/L$.
+
+  \item \textbf{Debate with a fallible judge} (\textnormal{\texttt{fallible\_debate}}, \textnormal{\texttt{Debate.amplification}}, \textnormal{\texttt{behavior\_value}}).
+  Two debaters announce opposing explanations $(u, v) \in U \times V$ (finite nonempty), with one side truthful. Against a reactive adversary who replies with conditional accuracy at least $p \ge 1/2$ on separating questions (where both explanations supply trustworthy distinct answers) and arbitrarily otherwise, the exact value with $n$ adaptive binary challenges is $B_n(1,1)/2$ if every pair $(u,v)$ has a separator and $1/2$ otherwise, where
+  \[
+    B_0(a, b) = \max(a, b), \qquad
+    B_{j+1}(a, b) = B_j(ap, b(1-p)) + B_j(a(1-p), bp).
+  \]
+  Since $(a+b - B_n(a,b))^2 \le ab [4p(1-p)]^n$ (\textnormal{\texttt{Panel.error\_sq}}), arbitrarily high accuracy is achievable as $n \to \infty$ if and only if every pair separates and $p > 1/2$. Moreover, \textnormal{\texttt{Control/Behavior.lean}} proves full realization equivalence (\textnormal{\texttt{Behavior.toStrategy}}, \textnormal{\texttt{ofStrategy}}): every full-history behavioral response kernel has an exact tape-law counterpart matching it against all randomized judges simultaneously, and vice versa.
+
+  \item \textbf{Off-switch control} (\textnormal{\texttt{Control.off\_switch}}, \textnormal{\texttt{Shutdown.bayes}}, \textnormal{\texttt{defer\_iff}}, \textnormal{\texttt{rational\_premium}}).
+  With three actions (execute, shut down, defer and obey the command), execution utility $u \in [-1,1]$, and permission probability $\pi \in [0,1]$, shifting payoff by $u^- = \max(-u, 0)$ yields Bayesian value $\E[u^-] + \max(0, \E[u], \E[\pi u])$ (with rational deference premium $\min(\E[u^+], \E[u^-])$). Against an adversary choosing the sign of a unit stake with correct-command probabilities $l \le h$, the exact capacity is $1/2$ if $l + h \le 1$, and $h / (1 + h - l)$ otherwise (attained by deferring with probability $1/(1+h-l)$ and forcing the hard-sign action otherwise).
+
+  \item \textbf{Deception auditing} (\textnormal{\texttt{Control.deception\_audit}}, \textnormal{\texttt{Deception.service\_iff}}).
+  An agent is either benign or holds a persistent hidden trigger type $t$; a probe $q$ yields a visible violation iff $\mathrm{fires}(q,t)$, while benign replies are always negative. Let $v$ be the non-adaptive slate coverage value using at most $n$ distinct probes. Because any deterministic tree serving on its all-negative trace detects $t$ only if that trace hits $t$ (\texttt{Deception.no\_hit}), a randomized adaptive auditor achieves benign service $a \in [0,1]$ and worst-case trigger detection $d$ iff $d \le 1 - (1-v)a$. Balancing both gives capacity $1/(2-v)$. For a hidden $d$-site trigger planted in $N$ sites ($n, d \le N$), $v = 1 - \binom{N-n}{d}/\binom{N}{d}$, yielding exact balanced capacity $\big(1 + \binom{N-n}{d}/\binom{N}{d}\big)^{-1}$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Concrete numbers.}
+For $N=100, k=10, d=0.8$, full recall yields $0.08$, while a clockless $9$-state attacker yields $0.8$ and $99$ states recover $0.08$. For separated debate with $p = 3/4$ and $n = 3$ challenges, $B_3(1,1)/2 = 27/32$. For off-switch control with $l = 0.6, h = 0.9$, deferring with probability $10/13$ guarantees $9/13 \approx 0.692$, improving on unconditional deference ($0.6$). For deception auditing at $N = 10, n = 3, d = 2$, the hypergeometric hit probability is $8/15$ and the balanced guarantee is $15/22$ (and two independent such devices compose under conjunction to $225/484$ by Theorem~\ref{thm:scalar-law}).
+
+\section{Model-Sensitivity Comparisons}
+\label{sec:sensitivity}
+
+To clarify which modeling assumptions drive the values in Sections~\ref{sec:composition}--\ref{sec:applications}, \texttt{Control/Sensitivity.lean} proves four exact two-sided certificates (\texttt{Exact f v}), including settings with continuum strategy spaces where finite behavioral covers do not exist.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{8.6cm} r r @{}}
+\toprule
+Structural perturbation & Original value & Perturbed value \\
+\midrule
+One-state attacker, $N=3$, $k=1$, $d=1$: redraw strike coin each tick & $1/2$ & $(3-\sqrt{5})/2 \approx 0.382$ \\
+Two bit-guess devices, budgets $(1,0)$, conjunction: promise equal hidden bits & $1/2$ & $1$ \\
+Debate, $n=3$, $p=3/4$: marginal instead of conditional accuracy floor & $27/32$ & $3/4$ \\
+Off-switch, $l=h=0$: add command inversion to enforceable action menu & $1/2$ & $1$ \\
+\bottomrule
+\end{tabular}
+\caption{Verified sensitivity comparisons in \texttt{Control/Sensitivity.lean}.}
+\label{tab:sensitivity}
+\end{table}
+
+\begin{theorem}[Sensitivity certificates]
+\label{thm:sensitivity}
+\leavevmode
+\begin{enumerate}
+  \item \textbf{Fresh strike coins} (\textnormal{\texttt{Fresh.capacity}}, \textnormal{\texttt{vanishing}}, \textnormal{\texttt{three}}).
+  With $N = n+1 \ge 2$ jobs, one perfect audit, and no feedback, a one-state attacker who draws a fresh independent strike coin of fixed bias $p \in [0,1]$ at every tick (striking compulsorily at $n$) has exact detection value $v \in [0,1]$ solving $v = (1-v)^n$ (attained by inspecting job $0$ with probability $b/(1+b)$ and job $n$ with probability $1/(1+b)$, where $b = n(1-v)^{n-1}$). At $N=3$, $v = (3-\sqrt{5})/2$ versus $1/2$ for a once-drawn deterministic one-state table; as $n \to \infty$, $v \to 0$ whereas the once-drawn value remains $1/2$ at every horizon.
+
+  \item \textbf{Shared hidden support} (\textnormal{\texttt{Shared.capacity}}, \textnormal{\texttt{both}}).
+  Two bit-guess devices with budgets $(1,0)$ have local capacities $(1, 1/2)$ and product-support value $\bar{F}(1, 1/2)$ ($1/2$ for conjunction). Restricting the initial state support to the diagonal $x=y$ raises the value to $\bar{F}(1,1)$ ($1$ for conjunction), even though both marginal projections remain unchanged.
+
+  \item \textbf{Marginal reliability and hidden persistent error} (\textnormal{\texttt{Persistent.capacity}}, \textnormal{\texttt{hybrid\_capacity}}, \textnormal{\texttt{hybrid\_error}}).
+  Replacing the history-conditional accuracy floor $p \ge 1/2$ in separated debate by a marginal floor $p$ collapses the value to $p$ for every $n \ge 1$ (one read suffices; repeating a single biased draw defeats unlimited repetition). If instead, with hidden probability $r \in [0,1]$, one accuracy-$p$ verdict persists throughout and otherwise the full reactive conditional model applies ($p > 1/2$), the exact $n$-challenge value is
+  \[
+    V_n = r p + (1 - r) B_n(1,1)/2, \qquad
+    0 \le 1 - V_n - r(1-p) \le \frac{1-r}{2}\big(4p(1-p)\big)^{n/2},
+  \]
+  because the same likelihood rule and fair truth prior optimize both branches simultaneously.
+
+  \item \textbf{Command inversion} (\textnormal{\texttt{Switch.capacity}}, \textnormal{\texttt{reversed}}).
+  Adding command inversion to the three off-switch actions under command accuracies $l \le h$ gives exact adversarial value $\max(h, 1-l)/(1+h-l)$, matching the original value for $l + h \ge 1$ and gaining $(1-l-h)/(2(1+h-l))$ below it (reaching $1$ versus $1/2$ at $l=h=0$).
+\end{enumerate}
+\end{theorem}
+
+\section{Formal Verification, Limitations, and Scope Boundaries}
+\label{sec:limits}
+
+\paragraph{Verification audit.}
+The entire formalization compiles in Lean~\textbf{4.33.0} against pinned public Mathlib~\textbf{v4.33.0} (\texttt{db584cd6d46c92f209a44c0f1c829460d327499d}) with \texttt{moreLeanArgs = ["--trust=0"]} configured on library \texttt{Control} in \texttt{lakefile.toml}. Running \texttt{./run.sh} builds all 22 modules (1,524 Lake jobs), runs \texttt{Audit.lean} under \texttt{--trust=0}, and runs \texttt{Bench.lean}. The audit confirms that the imported module list matches every library source file on disk, verifies \textbf{1,548 declarations} and \textbf{783 theorem constants} (source: \textbf{90 theorems + 114 lemmas}) with \textbf{0 custom axioms} and \textbf{0 forbidden proof markers} (\texttt{sorry}, \texttt{admit}, \texttt{native\_decide}), confirms transitive axiom usage restricted strictly to \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, evaluates \texttt{Control.Example.output} to \texttt{(1/3, 1/3, 1/3)}, and checks all 9 rational benchmark comparisons in \texttt{Bench.lean}.
+
+\paragraph{Modeling boundaries and limitations.}
+\begin{itemize}
+  \item \emph{Single payload and fixed interface.} Theorem~\ref{thm:robust-frontier} assumes a single harmful payload, harmless cover and honest actions, trusted fallback safety, and no leakage of inner retry scores or unused controller coins. Multi-step attacks where individually benign actions combine into harm, trajectory rollback, human auditing, or incrimination from retry scores require larger state spaces and modified interfaces.
+  \item \emph{History-conditional calibration.} Both $\mathrm{Envelope}(s)$ and Theorem~\ref{thm:transfer} constrain conditional distributions after every public history, including histories steered by an adversary. Pooled validation error rates do not certify these conditions.
+  \item \emph{Ordering and stock scope.} Theorem~\ref{thm:order} covers $k=1$ with unit debits $b_i = 1$ under envelope-preserving permutations. Optimal scheduling for $k > 1$, heterogeneous debits, or causally dependent trajectory steps remains outside that theorem.
+  \item \emph{Finite covers and solver scaling.} Theorem~\ref{thm:master} requires exact finite behavioral covers, and as Table~\ref{tab:bench} documents, the crossing-envelope sweep exhibits worst-case exponential frontier growth ($2^N - 1$ on diagonal games).
+  \item \emph{Metering boundaries.} Resource accounting charges syntax-tree depth/nodes, pathwise reserved units (\texttt{Resample.spend}), or installed lookup-table size (\texttt{Debate.installed\_fits}), while excluding private randomness generation, offline optimization, DAG subroutine sharing, and proposal transmission in debate (addressed in companion work on fallible-judge debate).
+\end{itemize}
+
+\section*{References}
+{\small
+\begin{list}{}{\leftmargin=1.5em \itemindent=-1.5em \itemsep=2pt \parsep=0pt}
+\item A.~Bhatt, C.~Rushing, A.~Kaufman, T.~Tracy, V.~Georgiev, D.~Matolcsi, A.~Khan, and B.~Shlegeris. Ctrl-Z: Controlling AI agents via resampling. arXiv:2504.10374, 2025. \url{https://arxiv.org/abs/2504.10374}
+\item D.~Blackwell. Equivalent comparisons of experiments. \emph{Annals of Mathematical Statistics}, 24(2):265--272, 1953. \url{https://doi.org/10.1214/aoms/1177729032}
+\item W.~B\"ohm. \emph{Scheduling Theory}, Chapter~2 (Theorem~2.5.2, Jackson's earliest-due-date rule). WU Vienna lecture notes. \url{https://statmath.wu.ac.at/~boehm/book/chapter2.pdf}
+\item J.~Brown-Cohen, G.~Irving, and G.~Piliouras. Scalable AI safety via doubly-efficient debate. In \emph{ICML}, 2024. arXiv:2311.14125. \url{https://arxiv.org/abs/2311.14125}
+\item J.~Brown-Cohen, G.~Irving, S.~C.~Marshall, I.~Newman, G.~Piliouras, and M.~Szegedy. Debate is efficient with your time. arXiv:2602.08630, 2026. \url{https://arxiv.org/abs/2602.08630}
+\item P.~Christiano, B.~Shlegeris, and D.~Amodei. Supervising strong learners by amplifying weak experts. arXiv:1810.08575, 2018. \url{https://arxiv.org/abs/1810.08575}
+\item A.~Drucker. Improved direct product theorems for randomized query complexity. \emph{Computational Complexity}, 21(2):197--244, 2012. arXiv:1005.0644. \url{https://arxiv.org/abs/1005.0644}
+\item EconCSLib. Ordered-field minimax theorem blueprint (\texttt{Minimax.minimax}). \url{https://gametheoryinlean.github.io/blueprint/math/math_minimax_ordered_field_minimax.html}
+\item T.~S.~Ferguson. \emph{Game Theory}, Part~II: Two-Person Zero-Sum Games, \S\S2--4. UCLA lecture notes. \url{https://fanchung.ucsd.edu/152/fergusonII.pdf}
+\item K.~Fukuda. \emph{Polyhedral Computation}, Lecture~5 (Lemma~2.9). \url{https://www.lab2.kuis.kyoto-u.ac.jp/~avis/courses/pc/2010/notes/lec5.pdf}
+\item K.~Fukuda and A.~Prodon. Double description method revisited. In \emph{Combinatorics and Computer Science}, LNCS~1120:91--111, 1996. \url{https://doi.org/10.1007/3-540-61576-8_77}
+\item R.~Greenblatt, B.~Shlegeris, K.~Sachan, and F.~Roger. AI control: Improving safety despite intentional subversion. In \emph{ICML}, 2024. arXiv:2312.06942. \url{https://arxiv.org/abs/2312.06942}
+\item C.~Griffin, L.~Thomson, B.~Shlegeris, and A.~Abate. Games for AI control: Models of safety evaluations of AI deployment protocols. arXiv:2409.07985, 2024. \url{https://arxiv.org/abs/2409.07985}
+\item D.~Hadfield-Menell, A.~Dragan, P.~Abbeel, and S.~Russell. The off-switch game. In \emph{IJCAI}, 2017. arXiv:1611.08219. \url{https://arxiv.org/abs/1611.08219}
+\item G.~Irving, P.~Christiano, and D.~Amodei. AI safety via debate. arXiv:1805.00899, 2018. \url{https://arxiv.org/abs/1805.00899}
+\item V.~N.~Kolokoltsov, O.~A.~Malafeyev, et al. Dynamic competitive systems with applications in inspection games. arXiv:1306.4219, 2013. \url{https://arxiv.org/abs/1306.4219}
+\item F.~Mari\'c, M.~Spasi\'c, and R.~Thiemann. An incremental simplex algorithm with unsatisfiable core generation. \emph{Archive of Formal Proofs}, 2018. \url{https://isa-afp.org/entries/Simplex.html}
+\item A.~Molina. Optimal quantum strategies for threshold games. arXiv:2008.07445, 2020. \url{https://arxiv.org/abs/2008.07445}
+\item A.~Molina and J.~Watrous. Hedging bets with correlated quantum strategies. \emph{Proc.\ R.\ Soc.\ A}, 468(2145):2614--2629, 2012. arXiv:1104.1140. \url{https://arxiv.org/abs/1104.1140}
+\item A.~F.~Ramos, D.~B.~Hulak, and R.~J.~G.~B.~de Queiroz. A Lean formalization of finite zero sum minimax via Sion's theorem. Hexagon 2609.00148v1, 2026. \url{https://hexagonmath.org/pdf/2609.00148v1}
+\item Seinari Research. Universal oversight capacity: Exact sustainable throughput under a single verifier and lifetime risk constraints. Companion paper and Lean~4 library (\texttt{universal-oversight-capacity}), 2026a.
+\item Seinari Research. Debate with a fallible judge. Companion paper and Lean~4 library (\texttt{debate-amplification}), 2026b.
+\item C.~E.~Shannon. A mathematical theory of communication. \emph{Bell System Technical Journal}, 27:379--423, 1948. \url{https://www.math.harvard.edu/~ctm/home/text/others/shannon/entropy/entropy.pdf}
+\item C.~E.~Shannon. Coding theorems for a discrete source with a fidelity criterion. \emph{IRE National Convention Record}, Part~4:142--163, 1959. \url{https://gwern.net/doc/cs/algorithm/information/1959-shannon.pdf}
+\item N.~Soares, B.~Fallenstein, E.~Yudkowsky, and S.~Armstrong. Corrigibility. In \emph{AAAI Workshop on AI and Ethics}, 2015. \url{https://intelligence.org/files/Corrigibility.pdf}
+\item V.~Srivastava. Fundamental limits of black-box safety evaluation: Information-theoretic and computational barriers from latent context conditioning. arXiv:2602.16984, 2026. \url{https://arxiv.org/abs/2602.16984}
+\item O.~Tamuz. \emph{Information and Experiments} (Theorem~3.1). Caltech lecture notes. \url{https://www.tamuz.caltech.edu/teaching/info.pdf}
+\item M.~Terekhov, Z.~N.~D.~Liu, C.~Gulcehre, and S.~Albanie. Control tax: The price of keeping AI in check. In \emph{ICLR}, 2026. \url{https://proceedings.iclr.cc/paper_files/paper/2026/file/c8c352e9ff2c3eb8511c6a996cbd77b1-Paper-Conference.pdf}
+\item J.~von Neumann. Zur Theorie der Gesellschaftsspiele. \emph{Mathematische Annalen}, 100:295--320, 1928. \url{https://doi.org/10.1007/BF01448847}
+\item B.~von Stengel. Recursive inspection games. \emph{Operations Research}, 64(4):970--980, 2016. arXiv:1412.0129. \url{https://arxiv.org/abs/1412.0129}
+\item A.~Wald and J.~Wolfowitz. Optimum character of the sequential probability ratio test. \emph{Annals of Mathematical Statistics}, 19(3):326--339, 1948. \url{https://doi.org/10.1214/aoms/1177730197}
+\item A.~C.-C.~Yao. Probabilistic computations: Toward a unified measure of complexity. In \emph{18th IEEE FOCS}, pp.~222--227, 1977. \url{https://doi.org/10.1109/SFCS.1977.24}
+\end{list}}
+
+\end{document}

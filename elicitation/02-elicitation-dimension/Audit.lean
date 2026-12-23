@@ -1,0 +1,74 @@
+import Classical
+import Cone
+import Moments
+import Risk
+
+/-! # Dependency audit of the main statements and their supporting lemmas -/
+#print axioms EDim.feasible_iff
+#print axioms EDim.linear_upper
+#print axioms EDim.quotient_upper
+#print axioms EDim.Atlas.pull
+#print axioms EDim.Minimum.exists_of_gap
+#print axioms EDim.Minimum.lift
+#print axioms EDim.Minimum.project
+#print axioms EDim.mixed_lower
+#print axioms EDim.germ_pair
+#print axioms EDim.cost_pair
+#print axioms EDim.transport
+#print axioms EDim.transport_directions
+#print axioms EDim.exact_rank
+#print axioms EDim.moving_cost
+#print axioms EDim.probes_cost
+#print axioms EDim.twist_cost
+#print axioms EDim.twist_germ
+#print axioms EDim.twist_pair
+#print axioms EDim.Atlas.branch
+#print axioms EDim.quad_cost
+#print axioms EDim.variance_cost
+#print axioms EDim.covariance_cost
+#print axioms EDim.covariance_pair
+#print axioms EDim.fixed_product
+#print axioms EDim.Graph.passage
+#print axioms EDim.characteristic
+#print axioms EDim.line_invariance
+#print axioms EDim.Probe.fill
+#print axioms EDim.strip_at
+#print axioms EDim.eval_algebraic
+#print axioms EDim.Algebraic.lines
+#print axioms EDim.Testable.descend
+#print axioms EDim.Testable.freeze
+#print axioms EDim.frequent_price
+#print axioms EDim.Dual.gradient
+#print axioms EDim.centered_probe
+#print axioms EDim.Atlas.testable_lift
+#print axioms EDim.Atlas.rigidity
+#print axioms EDim.Atlas.thin_rows
+#print axioms EDim.Atlas.row_bound
+#print axioms EDim.Atlas.optimal_kernel
+#print axioms EDim.Scheme.optimal_factors
+#print axioms EDim.row_upper
+#print axioms EDim.locked_cost
+#print axioms EDim.polynomial_cost
+#print axioms EDim.polynomial_germ
+#print axioms EDim.polynomial_pair
+#print axioms EDim.Feasible.affine
+#print axioms EDim.moment_section
+#print axioms EDim.moment_lower
+#print axioms EDim.moments_cost
+#print axioms EDim.Feasible.perspective
+#print axioms EDim.normalize_germ
+#print axioms EDim.projective_cost
+#print axioms EDim.ratio_cost
+#print axioms EDim.Atlas.complete_iff
+#print axioms EDim.Atlas.complete_pair
+#print axioms EDim.Scheme.reward_iff
+#print axioms EDim.Scheme.reward_pair
+#print axioms EDim.Cone.eqs
+#print axioms EDim.Cone.truth
+#print axioms EDim.Cone.link
+#print axioms EDim.Cone.turns
+#print axioms EDim.Cone.cost_eq
+#print axioms EDim.Cone.risk_cost_eq
+#print axioms EDim.Risk.quantile
+#print axioms EDim.Risk.expected_shortfall
+#print axioms EDim.Risk.dimensions

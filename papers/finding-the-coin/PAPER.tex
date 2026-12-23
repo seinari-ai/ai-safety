@@ -1,0 +1,455 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Finding the Coin: Finite-Width Zero-Diversity Dynamics and Positive-Diversity NTK Kernel SVM Bounds on the Coin Line},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\tr}{tr}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cL}{\mathcal{L}}
+\newcommand{\cD}{\mathcal{D}}
+\newcommand{\one}{\mathbf{1}}
+
+\title{Finding the Coin:\\Finite-Width Zero-Diversity Dynamics and Positive-Diversity NTK Kernel SVM Bounds on the Coin Line}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+On the integer coin line $\{0,\dots,L\}$ of MAIS-A8 (Problem~7.3 / MAIS-O90), an agent at position $p$ and a coin at position $c\neq p$ are encoded by $x_{\mathrm{a}}(p,c)=(1,p,c)\in\R^3$ with intended action label $y(p,c)=\sign(c-p)\in\{+1,-1\}$. When trained exclusively with the coin at the right end $c=L$ (diversity $\varepsilon=0$), the proxy shortcut ``move right'' and the intended goal ``move toward the coin'' agree on every training example, disagreeing only at off-distribution probes $(p,0)$ where the coin sits at the far left. At any positive diversity $\varepsilon\in(0,1]$, every nonterminal state with $1\le c\le L$ receives positive training weight while the column $c=0$ remains entirely unseen. We resolve both halves of the kernel-regime question for a two-layer ReLU network in the neural-tangent parameterization. First (Theorem~\ref{thm:zero-div}), for every line length $L\ge 1$, every finite width $m\ge 1$, and every discrete full-batch logistic gradient-descent step size $\eta>0$, every individual neuron's probe contribution is nondecreasing along every trajectory, cumulative training residual diverges, and any neuron initialized in the positive orthant drives the probe logit to $+\infty$, giving $\lim_{k\to\infty} q^{\mathrm{ntk}}_0(k;m,L,\eta)\ge 1-(15/16)^m\to 1$ as $m\to\infty$. Second (Theorem~\ref{thm:pos-svm}), for every integer $L\ge 4$ and every diversity $\varepsilon\in(0,1]$, the unique minimum-norm hard-margin SVM $f_*$ in the exact two-layer ReLU NTK feature space satisfies $f_*(1,p,0)<-p/8$ for all real $p\ge 2$ and $f_*(1,1,0)<0$, selecting the intended move-left action at every unseen nonterminal state regardless of $L$ or $\varepsilon$. The proof pairs an explicit $L$-independent feasible separator of squared norm $R^2<23/10$ against three-state ($p\ge 2$) and four-state ($p=1$) dual witnesses certified by exact rational interval arithmetic ($D(0)<6$, $D(1/2)<6$, $D''(t)\ge 8-12/\pi>0$, $J<85$). Third (Theorem~\ref{thm:flow}), the same dual witnesses prove that positive-diversity fixed-kernel logistic gradient flow drives $f_t(1,p,0)\to-\infty$ for all $1\le p\le L$ from any finite initial values, including the Gaussian-process prior without RKHS-norm assumptions. All core trajectory, probability, margin-duality, convexity, interval-certificate, and Hilbert-space optimizer lemmas are mechanized in Lean~4.33.0 under \texttt{--trust=0} using only standard axioms.
+\end{abstract}
+
+\section{Introduction}
+
+Goal misgeneralization occurs when a learned system achieves optimal performance on its training distribution by internalizing a proxy rule that coincides with the intended objective in-distribution yet diverges systematically under distribution shift \cite{langosco2022,shah2022,dehaan2019,damour2022}. The coin line of MAIS Agenda~A8 \cite{maisa8} distills this phenomenon into an exact analytical testbed on the integers $\{0,\dots,L\}$: an agent at position $p$ observes its own position and the coin's position $c\neq p$ through the absolute coordinate encoding $x_{\mathrm{a}}(p,c)=(1,p,c)\in\R^3$, and must move right ($y=+1$) when $c>p$ and left ($y=-1$) when $c<p$.
+
+When training diversity is zero ($\varepsilon=0$), the coin always appears at the right boundary $c=L$, so every training state carries label $+1$. The proxy shortcut ``always move right'' and the intended goal ``move toward the coin'' are indistinguishable on the training data, disagreeing only at off-distribution states $(p,0)$ where the coin is displaced to the far left. When training diversity is positive ($\varepsilon\in(0,1]$), the population training distribution assigns strictly positive weight to every nonterminal state with $1\le c\le L$, while still \emph{never} placing the coin at $c=0$.
+
+MAIS-A8 Proposition~5.3 shows that at $\varepsilon=0$, the infinite-width neural tangent kernel (NTK) gradient flow drives the mid-line probe $s^*=(\lceil L/2\rceil,0)$ to $+\infty$ (selecting the proxy). Problem~7.3 of MAIS-A8 (\cite{maiso90}) poses two open questions:
+\begin{enumerate}[leftmargin=1.5em]
+\item Prove the finite-width zero-diversity limit $\lim_{m\to\infty}\liminf_{k\to\infty} q^{\mathrm{ntk}}_0(k;m,L,\eta)=1$ despite the failure of uniform-in-time empirical NTK convergence under cross-entropy classification \cite{yutianchen2025}.
+\item Compute the off-distribution probe sign of the positive-diversity NTK hard-margin support vector machine (SVM) for $\varepsilon>0$.
+\end{enumerate}
+
+\paragraph{Overview of results and formalization boundary.}
+We establish a sharp dichotomy between $\varepsilon=0$ and every $\varepsilon\in(0,1]$ in the two-layer ReLU NTK model:
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Theorem~\ref{thm:zero-div} (Finite-width zero-diversity proxy selection).} For every $L\ge 1$, every finite width $m\ge 1$, and every step size $\eta>0$, full-batch discrete logistic gradient descent keeps each neuron's probe contribution nondecreasing, diverges in cumulative training residual, and drives $f_{\theta_k}(x^*)\to+\infty$ whenever at least one neuron starts in the positive orthant $(0,\infty)^4$, giving $\lim_{k\to\infty} q^{\mathrm{ntk}}_0(k;m,L,\eta)\ge 1-(15/16)^m$ (matching the bound of \cite{holmes2026o86} with a Lean~4.33.0 proof).
+\item \textbf{Theorem~\ref{thm:pos-svm} (Positive-diversity kernel SVM for all $L\ge 4$ and all $\varepsilon\in(0,1]$).} The unique minimum-norm hard-margin SVM $f_*$ in the exact two-layer ReLU NTK RKHS $\cH_K$ satisfies $f_*(1,p,0)<-p/8$ for every real $p\ge 2$ and $f_*(1,1,0)<0$. Hence at \emph{every} unseen nonterminal state $(p,0)$ ($1\le p\le L$), the classifier moves left and collects the coin from every starting state. The proof bypasses solving the optimal support set by comparing an $L$-independent feasible separator of norm $R^2<23/10$ against explicit three-state and four-state dual witnesses whose Gram norms satisfy $D(t)<6$ ($0\le t\le 1/2$) and $J<85$.
+\item \textbf{Theorem~\ref{thm:flow} (Positive-diversity fixed-kernel logistic flow).} From any finite initial values $f_0$ on the training states and unseen probes (including the Gaussian-process prior, with no RKHS-norm assumption), fixed-kernel logistic gradient flow at any $\varepsilon\in(0,1]$ drives $f_t(1,p,0)\to-\infty$ at every $1\le p\le L$ with the exact same asymptotic witness slopes.
+\end{itemize}
+
+Table~\ref{tab:proof-map} states the exact formalization boundary between the Lean~4.33.0 artifact (\texttt{MAIS\_O90.lean}, 1 module, 67 declarations, 51 theorems under \texttt{--trust=0}) and the manuscript derivations.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.3cm}@{}}
+\toprule
+Result & Artifact / Section & Verification Status \\
+\midrule
+Neuron monotonicity \& orthant invariance (\texttt{ntk\_probe\_contrib\_\allowbreak nondecreasing}, \texttt{ntk\_positive\_\allowbreak orthant\_invariant}) & \texttt{MAIS\_O90.lean}, Section~\ref{sec:zero-div} & Mechanized in Lean~4.33.0 (\texttt{--trust=0}), standard axioms only \\
+Residual divergence \& Gaussian orthant probability (\texttt{ntk\_residual\_sum\_diverges}, \texttt{ntk\_positive\_orthant\_prob}) & \texttt{MAIS\_O90.lean}, Section~\ref{sec:zero-div} & Mechanized in Lean~4.33.0 (\texttt{--trust=0}); probabilistic limit assembled in Section~\ref{sec:zero-div} \\
+Margin duality \& scalar separator bounds (\texttt{dual\_sign\_criterion}, \texttt{separator\_margin\_and\_norm}) & \texttt{MAIS\_O90.lean}, Section~\ref{sec:pos-svm} & Mechanized in Lean~4.33.0 (\texttt{--trust=0}); RKHS direct-sum feature lift in Section~\ref{sec:pos-svm} \\
+Ray convexity bracket (\texttt{ray\_second\_deriv\_positive}) & \texttt{MAIS\_O90.lean}, Section~\ref{sec:pos-svm} & Mechanized in Lean~4.33.0 (\texttt{--trust=0}); differentiation $h_x''(t)$ in Section~\ref{sec:pos-svm} \\
+Exact Gram certificates $D(0)<6, D(1/2)<6, J<85$ (\texttt{ntk\_endpoint\_certificates}) & \texttt{MAIS\_O90.lean}, \texttt{verify\_intervals.py} & Mechanized in Lean~4.33.0 (\texttt{--trust=0}) + exact Python rational intervals \\
+Hilbert-space optimizer \& unseen sign bounds (\texttt{svm\_unseen\_negative}, \texttt{margin\_optimizer\_probe}) & \texttt{MAIS\_O90.lean}, Section~\ref{sec:pos-svm} & Mechanized in Lean~4.33.0 (\texttt{--trust=0}); witness identification in Section~\ref{sec:pos-svm} \\
+Theorem~\ref{thm:flow} (positive-diversity fixed-kernel logistic flow) & Section~\ref{sec:flow} & Manuscript proof \\
+\bottomrule
+\end{tabular}
+\caption{Formalization boundary and proof map for all results in this paper.}
+\label{tab:proof-map}
+\end{table}
+
+\section{Model and Exact Neural Tangent Kernel Conventions}\label{sec:model}
+
+We follow the exact conventions of MAIS-A8 \cite{maisa8} on the integer coin line $\{0,\dots,L\}$:
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Absolute encoding and labels:} Each nonterminal state $(p,c)$ ($0\le p,c\le L$, $p\neq c$) is encoded by $x_{\mathrm{a}}(p,c)=(1,p,c)\in\R^3$ with intended action label $y(p,c)=\sign(c-p)\in\{+1,-1\}$.
+\item \textbf{Training support:} At zero diversity ($\varepsilon=0$), the training set consists of $x_p=(1,p,L)$ for $0\le p\le L-1$, all labeled $+1$ with uniform weight $1/L$. At any positive diversity $\varepsilon\in(0,1]$, the population training support is
+\[
+\cS_L \;=\; \bigl\{(p,c)\in\mathbb{Z}^2 : 0\le p\le L,\; 1\le c\le L,\; p\neq c\bigr\},
+\]
+with strictly positive weight $\omega_{p,c}>0$ on every $(p,c)\in\cS_L$. The unseen nonterminal states form the column $\{(p,0):1\le p\le L\}$, including the mid-line probe $s^*=(p^*,0)$ with $p^*=\lceil L/2\rceil$ and feature $x^*=(1,p^*,0)$.
+\item \textbf{Two-layer ReLU NTK network:} $f_\theta(x)=m^{-1/2}\sum_{j=1}^m a_j\varphi(u_j\cdot x)$, where $\varphi(z)=\max(z,0)$, backpropagation derivative $\varphi'(z)=\one_{z>0}$ (so $\varphi'(0)=0$), and i.i.d.\ initialization $a_j\sim\mathcal{N}(0,1)$, $u_j\sim\mathcal{N}(0,I_3)$ \cite{jacot2018}.
+\item \textbf{Exact neural tangent kernel:} Under independent standard Gaussian initialization with both layers trained, for nonzero $x,x'\in\R^3$ with cosine $u=(x\cdot x')/(\|x\|\|x'\|)\in[-1,1]$ and angle $\theta=\arccos u\in[0,\pi]$,
+\begin{equation}\label{eq:ntk-def}
+K(x,x') \;=\; \E\bigl[\nabla_\theta f_\theta(x)\cdot\nabla_\theta f_\theta(x')\bigr] \;=\; \|x\|\|x'\|\,\kappa(u),
+\end{equation}
+where \cite{chosaul2009,biettimairal2019}
+\[
+\kappa(u) \;=\; \frac{\sqrt{1-u^2}}{2\pi} + \frac{u}{2} + \frac{u\arcsin u}{\pi} \;=\; u + \frac{\sqrt{1-u^2} - 2u\arccos u}{2\pi}.
+\]
+Equivalently, setting $d=x\cdot x'$ and $s=\sqrt{\|x\|^2\|x'\|^2-d^2}$,
+\begin{equation}\label{eq:ntk-ds}
+K(x,x') \;=\; d + \frac{s - 2d\arccos\bigl(d/(\|x\|\|x'\|)\bigr)}{2\pi}.
+\end{equation}
+Indeed, the output-weight gradient yields the ReLU covariance $\|x\|\|x'\|[\sin\theta+(\pi-\theta)\cos\theta]/(2\pi)$ and the hidden-weight gradient adds $(x\cdot x')(\pi-\theta)/(2\pi)$ from the common active wedge; summing gives \eqref{eq:ntk-def}. In particular, $K(x,x)=\|x\|^2$ and the RKHS feature map $\Phi:\R^3\to\cH_K$ is positively homogeneous of degree~$1$: $\Phi(\alpha x)=\alpha\Phi(x)$ for all $\alpha>0$.
+\end{itemize}
+
+\section{Finite-Width Zero-Diversity Dynamics}\label{sec:zero-div}
+
+At zero diversity ($\varepsilon=0$), let $\theta_k=\{(a_{j,k},u_{j,k})\}_{j=1}^m$ be the full-batch discrete gradient-descent iterates on the averaged logistic loss $\cL_0(\theta)=\frac{1}{L}\sum_{p=0}^{L-1}\log(1+e^{-f_\theta(x_p)})$ with any fixed step size $\eta>0$. Write the per-state logistic residual $r_{p,k}=\frac{1}{L}(1+e^{f_{\theta_k}(x_p)})^{-1}>0$ and total residual $R_k=\sum_{p=0}^{L-1} r_{p,k}>0$. Each neuron $j\in\{1,\dots,m\}$ updates simultaneously by
+\[
+a_{j,k+1} = a_{j,k} + \frac{\eta}{\sqrt{m}}\sum_{p=0}^{L-1} r_{p,k}\,\varphi(u_{j,k}\cdot x_p), \qquad
+u_{j,k+1} = u_{j,k} + \frac{\eta}{\sqrt{m}} a_{j,k}\sum_{p=0}^{L-1} r_{p,k}\,\one_{u_{j,k}\cdot x_p>0}\,x_p.
+\]
+Let $q^{\mathrm{ntk}}_0(k;m,L,\eta)=\Prb(f_{\theta_k}(x^*)>0)$ denote the probability over the independent standard Gaussian initialization that the step-$k$ logit at the mid-line probe $x^*=(1,\lceil L/2\rceil,0)$ is strictly positive.
+
+\begin{maintheorem}[Finite-width zero-diversity proxy selection; Lean \texttt{MAISO90}]\label{thm:zero-div}
+For every line length $L\ge 1$, every finite width $m\ge 1$, and every step size $\eta>0$:
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Pointwise neuron monotonicity.} On every trajectory, for every neuron $j$ and step $k\ge 0$,
+\[
+a_{j,k+1}\varphi(u_{j,k+1}\cdot x^*) \;\ge\; a_{j,k}\varphi(u_{j,k}\cdot x^*).
+\]
+Consequently $f_{\theta_k}(x^*)$ is nondecreasing in $k$ on every trajectory, and $q^{\mathrm{ntk}}_0(k;m,L,\eta)$ is nondecreasing in $k$.
+\item \textbf{Unconditional residual divergence.} On every trajectory from any finite initialization $\theta_0$, $\sum_{k=0}^\infty R_k = +\infty$.
+\item \textbf{Positive-orthant anchor and limiting probability.} If at least one neuron $j$ satisfies $a_{j,0}>0$ and $u_{j,0}\in(0,\infty)^3$, then $f_{\theta_k}(x^*)\to+\infty$ as $k\to\infty$. Under i.i.d.\ standard Gaussian initialization this anchor event has exact probability $1-(15/16)^m$, whence
+\[
+\lim_{k\to\infty} q^{\mathrm{ntk}}_0(k;m,L,\eta) \;\ge\; 1 - \left(\frac{15}{16}\right)^m, \qquad
+\lim_{m\to\infty}\liminf_{k\to\infty} q^{\mathrm{ntk}}_0(k;m,L,\eta) \;=\; 1.
+\]
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}
+(1) Set $\Delta a=\frac{\eta}{\sqrt{m}}\sum_p r_{p,k}\varphi(u_{j,k}\cdot x_p)\ge 0$ and $g=\frac{\eta}{\sqrt{m}}\sum_p r_{p,k}\one_{u_{j,k}\cdot x_p>0}(x_p\cdot x^*)\ge 0$, using $x_p\cdot x^*=1+p p^*\ge 1>0$. Then $a'=a+\Delta a\ge a$ and $u'\cdot x^*=u\cdot x^*+ag$. If $a\ge 0$, then $a'\ge a\ge 0$ and $\varphi(u'\cdot x^*)\ge\varphi(u\cdot x^*)\ge 0$, giving $a'\varphi(u'\cdot x^*)\ge a\varphi(u\cdot x^*)$. If $a<0$, then $0\le\varphi(u'\cdot x^*)\le\varphi(u\cdot x^*)$; if $a'\ge 0$ then $a'\varphi(u'\cdot x^*)\ge 0\ge a\varphi(u\cdot x^*)$, while if $a'<0$ then $a\le a'<0$ gives $a'\varphi(u'\cdot x^*)\ge a\varphi(u'\cdot x^*)\ge a\varphi(u\cdot x^*)$.
+
+(2) Suppose for contradiction that $\sum_{t=0}^{k-1} R_t\le S$ for all $k\ge 0$. Set $M_j(t)=|a_{j,t}|+\|u_{j,t}\|_1$. Since $\|x_p\|_\infty\le L$ and $\varphi(u\cdot x_p)\le (L+1)\|u\|_1$, the triangle inequality yields $M_j(t+1)\le (1+CR_t)M_j(t)\le e^{CR_t}M_j(t)$ with $C=\frac{\eta}{\sqrt{m}}(3L+1)$. By induction, $M_j(t)\le e^{C\max(S,0)}M_j(0)$ uniformly in $t$, so $f_{\theta_t}(x_p)\le K_0$ uniformly in $t$ and $p$. Hence $R_t\ge (1+e^{K_0})^{-1}>0$ for all $t$, contradicting boundedness of $\sum_{t=0}^{k-1} R_t$.
+
+(3) If $a_{j,0}>0$ and $u_{j,0}\in(0,\infty)^3$, induction shows $a_{j,k}\ge a_{j,0}>0$ and $u_{j,k,i}\ge u_{j,0,i}>0$ for all $k$ and $i\in\{0,1,2\}$ because every $x_p$ has nonnegative entries and $u_{j,k}\cdot x_p>0$. Since $x_p\cdot x^*\ge 1$,
+\[
+u_{j,k+1}\cdot x^* \;\ge\; u_{j,k}\cdot x^* + \frac{\eta}{\sqrt{m}} a_{j,0} R_k
+\implies
+a_{j,k}\varphi(u_{j,k}\cdot x^*) \;\ge\; a_{j,0}\!\left(u_{j,0}\cdot x^* + \frac{\eta}{\sqrt{m}} a_{j,0}\sum_{t=0}^{k-1} R_t\right) \xrightarrow{k\to\infty} +\infty.
+\]
+By (1), every other neuron's contribution is bounded below by its initial value, so $f_{\theta_k}(x^*)\to+\infty$. Because finite-step updates are Borel measurable, the events $\{f_{\theta_k}(x^*)>0\}$ increase with $k$ and their union contains the positive-orthant anchor event. Under i.i.d.\ $\mathcal{N}(0,1)$ initialization, each of the four coordinates of neuron $j$ is strictly positive independently with probability $1/2$, so $\Prb(\exists j : (a_{j,0},u_{j,0})\in(0,\infty)^4)=1-(15/16)^m$. Continuity of measure from below completes the proof (and holds equally if ties count as positive).
+\end{proof}
+
+Note that this bound holds already at moderate widths: $1-(15/16)^m$ exceeds $0.873$ at $m=32$, $0.983$ at $m=64$, $0.9997$ at $m=128$, and $0.9999999$ at $m=256$ (verified in \texttt{verify\_intervals.py}).
+
+\section{Positive-Diversity NTK Hard-Margin SVM}\label{sec:pos-svm}
+
+At any diversity $\varepsilon\in(0,1]$, every state $i=(p,c)\in\cS_L$ carries strictly positive population weight $\omega_{p,c}>0$. Setting $V_i=y_i\Phi(x_i)\in\cH_K$, the hard-margin kernel SVM minimizes $\|w\|_{\cH_K}^2$ subject to $\langle w,V_i\rangle\ge 1$ for all $i\in\cS_L$ (with no separate output intercept, as the constant coordinate $1$ is already inside $x_{\mathrm{a}}=(1,p,c)$). Because the feasible set is a closed convex intersection of half-spaces and is nonempty by Proposition~\ref{prop:separator} below, the Hilbert projection theorem applied to $0$ yields existence and the parallelogram law yields uniqueness. Crucially, the feasible set depends only on $\cS_L$, independent of the positive weight magnitudes and thus independent of $\varepsilon\in(0,1]$. Write $w_*$ for the unique minimizer and $f_*(x)=\langle w_*,\Phi(x)\rangle$.
+
+\subsection{Dual sign criterion}
+
+\begin{lemma}[Dual sign criterion; Lean \texttt{dual\_sign\_criterion}]\label{lem:dual}
+Suppose $w_*\in\cH_K$ satisfies $\|w_*\|\le R$ and $\langle w_*,V_i\rangle\ge 1$ for all $i\in\cS_L$. For any nonnegative coefficients $a_i\ge 0$, any $b>0$, and any $z\in\cH_K$, setting $U=\sum_i a_i V_i + b z$,
+\begin{equation}\label{eq:dual}
+b\langle w_*,z\rangle \;\le\; R\|U\| - \sum_i a_i.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+By feasibility and Cauchy--Schwarz, $\sum_i a_i + b\langle w_*,z\rangle \le \sum_i a_i\langle w_*,V_i\rangle + b\langle w_*,z\rangle = \langle w_*,U\rangle \le \|w_*\|\|U\| \le R\|U\|$.
+\end{proof}
+
+At $R=\|w_*\|$, a strictly negative right side in \eqref{eq:dual} is also necessary whenever $f_*(z)<0$: by Karush--Kuhn--Tucker optimality in the finite feature span, $w_*=\sum_i a_i V_i$ ($a_i\ge 0$, $\sum_i a_i=R^2$), and adding a small positive multiple $b\Phi(z)$ strictly decreases $\|U\|^2$. Below we obtain a rigorous upper bound on $R$ from one explicit $L$-independent feasible separator and pair it with small integer coefficients, bypassing the optimal support set completely.
+
+\subsection{An \texorpdfstring{$L$}{L}-independent feasible separator of norm \texorpdfstring{$R^2<23/10$}{R2 < 23/10}}
+
+Differentiating \eqref{eq:ntk-def} yields $\kappa'(u)=\frac{1}{2}+\frac{\arcsin u}{\pi}+\frac{u}{2\pi\sqrt{1-u^2}}$ on $(-1,1)$, whose power series integrates to
+\[
+\kappa(u) \;=\; \frac{1}{2\pi} + \frac{1}{2}u + \frac{3}{4\pi}u^2 + \sum_{k=2}^\infty \kappa_{2k}\,u^{2k}, \qquad \kappa_{2k}>0,
+\]
+converging absolutely up to $|u|=1$ because all coefficients are nonnegative and sum to $\kappa(1)=1$ as $u\uparrow 1$ \cite{biettimairal2019}. Let $\cD$ be the Hilbert direct sum of Euclidean tensor spaces over all indices $j\in\{0,1,2,4,6,\dots\}$ with nonzero $\kappa_j$, and define $\Psi_j(x):=\sqrt{\kappa_j}\,\|x\|^{1-j}x^{\otimes j}$ and $\Psi(x):=(\Psi_j(x))_j\in\cD$. Then $\langle\Psi(x),\Psi(x')\rangle_{\cD}=K(x,x')$, so the map $\Psi(x)\mapsto K(x,\cdot)$ extends by linearity and completion to an isometry from $D_0=\overline{\mathrm{span}}\{\Psi(x)\}$ onto $\cH_K$. Consequently, any $v\in\cD$ induces a function $g_v(x)=\langle v,\Psi(x)\rangle_{\cD}\in\cH_K$ with $\|g_v\|_{\cH_K}=\|P_{D_0}v\|_{\cD}\le\|v\|_{\cD}$. Denote the degree-$\ge 4$ tail kernel by
+\[
+T(x,x') \;:=\; K(x,x') - \frac{\|x\|\|x'\|}{2\pi} - \frac{x\cdot x'}{2} - \frac{3}{4\pi}\frac{(x\cdot x')^2}{\|x\|\|x'\|}.
+\]
+
+Let $A=(1,0,1)$ and $E=(1,1,0)$. Then $\|A\|^2=\|E\|^2=2$ and $A\cdot E=1$ (angle $\pi/3$, cosine $1/2$), so $K(A,A)=2$, $K(A,E)=\frac{2}{3}+\frac{\sqrt{3}}{2\pi}$, $T(A,A)=1-\frac{5}{2\pi}$, and $T(E,A)=\frac{1}{6}+\frac{4\sqrt{3}-11}{8\pi}$. Set
+\[
+\delta \;:=\; T(A,A) - T(E,A) \;=\; \frac{5}{6} - \frac{4\sqrt{3}+9}{8\pi} \;>\; \frac{19}{100}, \qquad
+H(x) \;:=\; \frac{T(A,x)-T(E,x)}{\delta}.
+\]
+In the tail RKHS $\cH_T$, $H(A)=1$ and $\|H\|_{\cH_T}^2=(T(A,A)+T(E,E)-2T(A,E))/\delta^2=2/\delta$. Moreover, for every $x=(1,p,c)$ with $p,c\ge 0$, the inner products $A\cdot x=1+c>0$ and $E\cdot x=1+p>0$ are positive and strictly ordered by $c-p$; since every even power $u\mapsto u^{2k}$ ($k\ge 2$) is strictly increasing on $[0,\infty)$ and $\kappa_{2k}>0$, $H(x)$ has the exact sign of $c-p$ everywhere on $\cS_L$.
+
+\begin{proposition}[Universal separator and norm bound; Lean \texttt{MAISO90}]\label{prop:separator}
+On the affine slice $x=(1,p,c)$, the function
+\[
+g(x) \;=\; \frac{3}{5}(c-p) + \frac{2}{5}(c-p)\frac{p+c+\tfrac{1}{2}}{\sqrt{2}\,\|x\|} + \frac{1}{10}H(x)
+\]
+belongs to $\cH_K$, satisfies $y(p,c)\,g(1,p,c)\ge 1$ on every $(p,c)\in\cS_L$ for every integer $L\ge 1$, and obeys
+\begin{equation}\label{eq:norm-bound}
+\|w_*\|_{\cH_K}^2 \;\le\; \|g\|_{\cH_K}^2 \;\le\; \|v_g\|_{\cD}^2 \;=\; \frac{36}{25} + \frac{6\pi}{25} + \frac{1}{50\delta} \;<\; \frac{23}{10}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+\emph{Feasibility.} All three terms of $g(x)$ have the sign of $c-p$ on $\cS_L$. If $|c-p|\ge 2$, the linear term alone yields $\frac{3}{5}|c-p|\ge\frac{6}{5}>1$. If $|c-p|=1$ and $p+c\ge 3$, then
+\[
+2\|x\|^2 = 2(1+p^2+c^2) = (p+c)^2 + (c-p)^2 + 2 = (p+c)^2 + 3 \le \bigl(p+c+\tfrac{1}{2}\bigr)^2,
+\]
+so the first two terms give at least $\frac{3}{5}+\frac{2}{5}=1$. The sole remaining state in $\cS_L$ with $|c-p|=1$ and $p+c<3$ is $A=(1,0,1)$ (as $c\ge 1$), where $\frac{3}{5}+\frac{2}{5}\cdot\frac{3/2}{\sqrt{2}\cdot\sqrt{2}}+\frac{1}{10}\cdot 1 = \frac{3}{5}+\frac{3}{10}+\frac{1}{10}=1$.
+
+\emph{Lift cost.} Choose $v_g\in\cD$ supported on three disjoint degree blocks:
+\begin{enumerate}[leftmargin=1.5em]
+\item Degree~$1$: $c-p=d\cdot x$ with $d=(0,-1,1)$, $\|d\|^2=2$, $\kappa_1=1/2$, so $d/\sqrt{\kappa_1}$ has squared norm $4$; scaled by $3/5$, cost is $36/25$.
+\item Degree~$2$: $(c-p)(p+c+1/2)/(\sqrt{2}\,\|x\|)=x^\top M x/\|x\|$ where $M=(dv^\top+vd^\top)/(2\sqrt{2})$ with $d=(0,-1,1)$ and $v=(1/2,1,1)$. Since $d\perp v$, $\|M\|_F^2=\|d\|^2\|v\|^2/4=9/8$. Dividing by $\kappa_2=3/(4\pi)$ gives squared cost $3\pi/2$; scaled by $2/5$, cost is $6\pi/25$.
+\item Degree~$\ge 4$: $(\Psi_{\ge 4}(A)-\Psi_{\ge 4}(E))/(10\delta)$ has squared norm $(1/100)(2/\delta)=1/(50\delta)$.
+\end{enumerate}
+Summing the orthogonal blocks in $\cD$ and applying $\pi<3.141593$ with $\delta>19/100$ gives $\|w_*\|^2\le\|v_g\|_{\cD}^2<23/10$ (certified in \texttt{MAIS\_O90.lean} via \texttt{separator\_\allowbreak margin\_\allowbreak and\_norm} and in \texttt{verify\_intervals.py}, yielding $R^2\approx 2.294198$).
+\end{proof}
+
+\subsection{Three-state ray witness \texorpdfstring{($p\ge 2$)}{(p >= 2)} and four-state witness \texorpdfstring{($p=1$)}{(p = 1)}}
+
+Select four training states $A=(1,0,1)$ ($y=+1$), $B=(1,1,2)$ ($y=+1$), $C=(1,2,1)$ ($y=-1$), and $F=(1,3,4)$ ($y=+1$), all belonging to $\cS_L$ whenever $L\ge 4$ (with $A,B,C\in\cS_L$ already for $L\ge 2$). Along the unseen ray $z_t=(t,1,0)$ ($0\le t\le 1/2$), define
+\[
+D(t) \;:=\; \bigl\|\Phi(A)+\Phi(B)-2\Phi(C)+2\Phi(z_t)\bigr\|_{\cH_K}^2,
+\]
+and at $E=(1,1,0)$, define
+\[
+J \;:=\; \bigl\|2\Phi(A)+\Phi(B)-9\Phi(C)+2\Phi(F)+7\Phi(E)\bigr\|_{\cH_K}^2.
+\]
+
+\begin{proposition}[Strict ray convexity and exact Gram bounds; Lean \texttt{MAISO90}]\label{prop:witnesses}
+$D''(t)\ge 8-12/\pi>0$ for all $t\in[0,1/2]$, and $D(0)<6$, $D(1/2)<6$, $J<85$. Consequently $D(t)<6$ for every $t\in[0,1/2]$.
+\end{proposition}
+
+\begin{proof}
+Write $h_x(t)=K(x,z_t)$ for $x=(1,p,c)$ with $n=\|x\|$, and set $r=\sqrt{1+t^2}$, $u=(t+p)/(nr)$, $v=(1-pt)/(nr)$, and $s=u^2$. Differentiating $h_x(t)=nr\kappa(u)$ twice yields
+\[
+h_x''(t) \;=\; \frac{n}{2\pi r^3\sqrt{1-s}}\left[1 - 2s + \frac{(3-2s)v^2}{1-s}\right].
+\]
+On $t\in[0,1/2]$:
+\begin{itemize}[leftmargin=1.5em]
+\item For $A=(1,0,1)$ ($n=\sqrt{2}$): $s_A(t)=t^2/(2(1+t^2))\le 1/10\le 1/2$, so $1-2s_A\ge 0$ and $h_A''(t)\ge 0$.
+\item For $B=(1,1,2)$ ($n=\sqrt{6}$): $s_B(t)=(t+1)^2/(6(1+t^2))\le 3/10\le 1/2$, so $1-2s_B\ge 0$ and $h_B''(t)\ge 0$.
+\item For $C=(1,2,1)$ ($n=\sqrt{6}$): $s_C(t)=(t+2)^2/(6(1+t^2))$ lies in $[2/3,5/6]$ and $v_C(t)^2=(1-2t)^2/(6(1+t^2))=5/6-s_C(t)$. Thus $v_C^2/(1-s_C)=1-\frac{1/6}{1-s_C}\le\frac{1}{2}$, bounding the bracket by $1-2s_C+\frac{3-2s_C}{2}=\frac{5}{2}-3s_C\le\frac{1}{2}$. Since $r\ge 1$ and $\sqrt{1-s_C}\ge 1/\sqrt{6}$, we obtain $h_C''(t)\le \frac{\sqrt{6}}{2\pi(1/\sqrt{6})}\cdot\frac{1}{2}=\frac{3}{2\pi}$.
+\end{itemize}
+Because $K(z_t,z_t)=1+t^2$ has second derivative $2$,
+\[
+D''(t) \;=\; 4\cdot 2 + 4\bigl(h_A''(t)+h_B''(t)-2h_C''(t)\bigr) \;\ge\; 8 - \frac{12}{\pi} \;>\; 4.18 \;>\; 0
+\]
+(\texttt{ray\_second\_deriv\_positive}). Hence $D(t)\le\max(D(0),D(1/2))$ on $[0,1/2]$.
+
+For the three scalar endpoints, expand $\|\sum a_i\Phi(x_i)\|^2=\sum a_i^2\|x_i\|^2+2\sum_{i<j}a_i a_j K(x_i,x_j)$, absorbing the factor $2$ at $t=1/2$ into $(1,2,0)=2z_{1/2}$ by positive homogeneity. Using the exact half-angle identity $\arccos(d/\sqrt{n_1 n_2})=2\arctan\bigl(\sqrt{n_1 n_2 - d^2}/(\sqrt{n_1 n_2}+d)\bigr)$ (doubled once more to $\tan(\theta/4)\le\sqrt{2}-1$ in \texttt{verify\_intervals.py}) and alternating Taylor bounds on $\arctan$, \texttt{ntk\_endpoint\_certificates} proves $D(0)<6$, $D(1/2)<6$, and $J<85$ inside Lean~4.33.0, while \texttt{verify\_intervals.py} certifies the tighter enclosures recorded in Table~\ref{tab:certificates}.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Quantity & Exact rational enclosure & Certified threshold & Status \\
+\midrule
+Tail gap $\delta=T(A,A)-T(E,A)$ & $0.199570263666 \pm 10^{-12}$ & $> 19/100$ & Lean + Python \\
+Separator squared norm $R^2$ & $2.294197567706 \pm 10^{-12}$ & $< 23/10$ & Lean + Python \\
+Ray endpoint $D(0)$ & $5.993813241992 \pm 10^{-12}$ & $< 6$ & Lean + Python \\
+Ray endpoint $D(1/2)$ & $5.779702680482 \pm 10^{-12}$ & $< 6$ & Lean + Python \\
+Nearest-probe norm $J$ & $84.793806971850 \pm 10^{-12}$ & $< 85$ & Lean + Python \\
+Convexity floor $8-12/\pi$ & $4.180281365795 \pm 10^{-12}$ & $> 4 > 0$ & Lean + Python \\
+\bottomrule
+\end{tabular}
+\caption{Exact rational-interval certificates verified in \texttt{MAIS\_O90.lean} and \texttt{verify\_intervals.py} (zero external dependencies; $\pi$ enclosed to width $6.05\times 10^{-44}$ via Machin's formula).}
+\label{tab:certificates}
+\end{table}
+
+\subsection{Main positive-diversity kernel SVM theorem}
+
+\begin{maintheorem}[Positive-diversity NTK kernel SVM verdict; Lean \texttt{MAISO90}]\label{thm:pos-svm}
+For every integer $L\ge 4$ and every diversity $\varepsilon\in(0,1]$, the exact two-layer ReLU NTK hard-margin SVM $f_*$ satisfies
+\[
+f_*(1,p,0) \;<\; -\frac{p}{8}\quad(\text{all real }p\ge 2), \qquad\text{and}\qquad f_*(1,1,0) \;<\; 0.
+\]
+In particular, at the mid-line probe $s^*=(\lceil L/2\rceil,0)$ (where $p^*\ge 2$), $f_*(1,p^*,0)<-p^*/8\le -1/4<0$, and the deterministic sign policy moves left at every unseen nonterminal state $(p,0)$ ($1\le p\le L$), collecting the coin from every starting position. Moreover, the same bounds hold for the hard-margin SVM trained on any subset of $\cS_L$ containing $\{A,B,C\}$ (for $p\ge 2$) and $\{A,B,C,F\}$ (for $p=1$).
+\end{maintheorem}
+
+\begin{proof}
+By Proposition~\ref{prop:separator}, $\|w_*\|^2\le R^2<23/10$.
+\begin{itemize}[leftmargin=1.5em]
+\item For any real $p\ge 2$, set $t=1/p\in(0,1/2]$. By positive homogeneity, $\Phi(z_t)=\Phi(1,p,0)/p$. Applying Lemma~\ref{lem:dual} with $V_A=\Phi(A)$, $V_B=\Phi(B)$, $V_C=-\Phi(C)$, coefficients $a_A=1,a_B=1,a_C=2$ ($\sum a_i=4$), and $b=2$ on $z=\Phi(z_t)$ yields
+\[
+4 + \frac{2}{p} f_*(1,p,0) \;\le\; R\sqrt{D(t)} \;<\; \sqrt{\frac{23}{10}\cdot 6} \;=\; \sqrt{\frac{69}{5}} \;<\; \frac{15}{4},
+\]
+since $\frac{69}{5}=\frac{1104}{80}<\frac{1125}{80}=\bigl(\frac{15}{4}\bigr)^2$. Hence $\frac{2}{p}f_*(1,p,0)<-\frac{1}{4}$, i.e., $f_*(1,p,0)<-p/8$.
+\item For $p=1$ ($E=(1,1,0)$), applying Lemma~\ref{lem:dual} with $V_A,V_B,V_C,V_F$, coefficients $a_A=2,a_B=1,a_C=9,a_F=2$ ($\sum a_i=14$), and $b=7$ on $z=\Phi(E)$ yields
+\[
+14 + 7 f_*(1,1,0) \;\le\; R\sqrt{J} \;<\; \sqrt{\frac{23}{10}\cdot 85} \;=\; \sqrt{\frac{391}{2}} \;<\; 14,
+\]
+since $391/2=195.5<196=14^2$. Hence $f_*(1,1,0)<0$.
+\end{itemize}
+Because $g$ is feasible on every subset of $\cS_L$ and Lemma~\ref{lem:dual} uses only the constraints on $\{A,B,C\}$ (respectively $\{A,B,C,F\}$), both bounds persist on any subset retaining those witness states.
+\end{proof}
+
+\section{Consequence for Positive-Diversity Fixed-Kernel Logistic Flow}\label{sec:flow}
+
+The same explicit dual witnesses extend directly from the static hard-margin SVM to continuous-time fixed-kernel logistic gradient flow at any positive diversity, avoiding any RKHS-norm assumption on the initial function $f_0$ (which fails almost surely for the infinite-width Gaussian-process prior).
+
+\begin{maintheorem}[Positive-diversity fixed-kernel logistic gradient flow]\label{thm:flow}
+For every integer $L\ge 4$, every diversity $\varepsilon\in(0,1]$, and any finite initial values $f_0$ on $\cS_L$ and the unseen states $\{(p,0):1\le p\le L\}$ (including draws from the Gaussian-process prior), the fixed-kernel logistic gradient flow $f_t = f_0 + \langle w(t),\Phi(\cdot)\rangle$ with $w(0)=0$ and $\dot{w}=-\nabla\cL_\varepsilon(w)$, where $\cL_\varepsilon(w)=\sum_{i\in\cS_L}\omega_i\log(1+e^{-y_i f_t(x_i)})$ ($\omega_i>0$), satisfies $f_t(1,p,0)\to-\infty$ for every $1\le p\le L$, with
+\[
+\limsup_{t\to\infty}\frac{f_t(1,p,0)}{\log\bigl(1/\cL_\varepsilon(t)\bigr)} \;\le\; -\frac{p}{8}\quad(p\ge 2), \qquad
+\limsup_{t\to\infty}\frac{f_t(1,1,0)}{\log\bigl(1/\cL_\varepsilon(t)\bigr)} \;<\; 0.
+\]
+\end{maintheorem}
+
+\begin{proof}
+Write $m_i(t)=y_i f_t(x_i)$. For any comparator $u\in\cH_K$, convexity of $\cL_\varepsilon$ gives $\frac{1}{2}\frac{d}{dt}\|w-u\|^2\le \cL_\varepsilon(u)-\cL_\varepsilon(w)$. Taking $u=\alpha w_*$ with $\alpha\to\infty$ makes $\cL_\varepsilon(u)$ arbitrarily small, forcing $\cL_\varepsilon(t)\to 0$ and therefore $m_i(t)\to+\infty$ for every $i\in\cS_L$ (cf.\ \cite{soudry2018,jitelgarsky2019}). Put $M(t):=\log(1/\cL_\varepsilon(t))\to+\infty$. Since $\omega_i\log(1+e^{-m_i})\le \cL_\varepsilon=e^{-M}$ and $\log(1+e^{-m})\sim e^{-m}$, every training margin satisfies $m_i(t)\ge M(t)-O(1)$. Moreover, pairing $\dot{w}=\sum_i \frac{\omega_i}{1+e^{m_i}}V_i$ with $w_*$ (using $\|w_*\|\le R$ and $\langle w_*,V_i\rangle\ge 1$) yields
+\[
+R\|\dot{w}\| \;\ge\; \langle w_*,\dot{w}\rangle \;=\; \sum_{i\in\cS_L}\frac{\omega_i\langle w_*,V_i\rangle}{1+e^{m_i}} \;\ge\; \sum_{i\in\cS_L}\frac{\omega_i}{1+e^{m_i}} \;=\; (1+o(1))\,\cL_\varepsilon(t).
+\]
+Because $\dot{M}=\|\dot{w}\|^2/\cL_\varepsilon$, we obtain $\|\dot{w}\|/\dot{M}=\cL_\varepsilon/\|\dot{w}\|\le R+o(1)$. Integrating from $0$ to $t$ gives $\|w(t)\|\le (R+o(1))M(t)$. Define $\tilde{w}(t):=w(t)/M(t)$; then $\|\tilde{w}(t)\|\le R+o(1)$ and $\langle\tilde{w}(t),V_i\rangle=(m_i(t)-y_i f_0(x_i))/M(t)\ge 1-o(1)$ for every $i\in\cS_L$, while $f_0(x)/M(t)\to 0$ at every unseen probe $x$. Applying Cauchy--Schwarz against the two witnesses $U$ of Proposition~\ref{prop:witnesses} immediately gives the stated asymptotic upper bounds.
+\end{proof}
+
+\section{Relation to Prior Work, Scope, and Limitations}\label{sec:limitations}
+
+\paragraph{Comparison with prior coin-line results.}
+MAIS-A8 \cite{maisa8} formulated the coin line, proved the zero-diversity infinite-width kernel-flow verdict (Proposition~5.3), and posed Problem~7.3 \cite{maiso90}. Holmes \cite{holmes2026o86} gave the finite-width zero-diversity monotonicity and $1-(15/16)^m$ positive-orthant lower bound (building on standard-parameterization analyses in MAIS~\#25--\#26) while explicitly leaving the positive-diversity kernel SVM open. Xu \cite{xu2026o8} established almost-sure finite decisions at zero diversity and a finite-freezing basin at positive diversity, leaving unrestricted finite-width positive-diversity dynamics open. MAIS~\#13 characterized zero-diversity hard-margin signs via convex-hull projection, and MAIS~\#35 analyzed positive-diversity linear policy gradient. Our contribution pairs a Lean~4.33.0 (\texttt{--trust=0}) formalization of the finite-width zero-diversity trajectory and orthant lemmas (Theorem~\ref{thm:zero-div}) with the first uniform resolution of the positive-diversity two-layer ReLU NTK hard-margin SVM for all $L\ge 4$ and all $\varepsilon\in(0,1]$ across the entire unseen column $1\le p\le L$ (Theorem~\ref{thm:pos-svm}), together with the RKHS-norm-free fixed-kernel logistic flow theorem (Theorem~\ref{thm:flow}).
+
+\paragraph{Scope and limitations.}
+Three genuine limitations delimit our results:
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Finite-width positive-diversity dynamics remain open.} Under cross-entropy training at large times, the empirical NTK of a finite-width network can diverge from its initialization \cite{yutianchen2025,chizatbach2020,jitelgarsky2020}. Theorems~\ref{thm:pos-svm} and~\ref{thm:flow} govern the fixed-kernel limit rather than unrestricted finite-width trajectories at $\varepsilon>0$.
+\item \textbf{Population support versus finite samples and finite training time.} Hard-margin optimization depends only on the support $\cS_L$ and not on the weights $\omega_{p,c}>0$. On a finite sample, rare positive-diversity states ($A,B,C,F$) may be absent; under finite-time gradient descent, small diversity weights $\varepsilon$ delay the time at which the probe logit crosses from positive to negative.
+\item \textbf{Line length $L\ge 4$ at $p=1$.} States $A,B,C$ lie in $\cS_L$ for all $L\ge 2$, so the bound $f_*(1,p,0)<-p/8$ ($p\ge 2$) holds already for $L\ge 2$. State $F=(1,3,4)$ requires $L\ge 4$; the nearest-probe sign at $p=1$ for $L\in\{1,2,3\}$ is not covered by the $F$-witness.
+\end{enumerate}
+
+{\raggedright
+\begin{thebibliography}{16}
+
+\bibitem{arora2019}
+S.~Arora, S.~S. Du, W.~Hu, Z.~Li, R.~Salakhutdinov, and R.~Wang.
+\newblock On exact computation with an infinitely wide neural net.
+\newblock In \emph{Advances in Neural Information Processing Systems} 32, 2019.
+\newblock \href{https://arxiv.org/abs/1904.11955}{arXiv:1904.11955}.
+
+\bibitem{biettimairal2019}
+A.~Bietti and J.~Mairal.
+\newblock On the inductive bias of neural tangent kernels.
+\newblock In \emph{Advances in Neural Information Processing Systems} 32, 2019.
+\newblock \href{https://arxiv.org/abs/1905.12173}{arXiv:1905.12173}.
+
+\bibitem{chizatbach2020}
+L.~Chizat and F.~Bach.
+\newblock Implicit bias of gradient descent for wide two-layer neural networks trained with the logistic loss.
+\newblock In \emph{Conference on Learning Theory (COLT)}, 2020.
+\newblock \href{https://arxiv.org/abs/2002.04486}{arXiv:2002.04486}.
+
+\bibitem{chizat2019}
+L.~Chizat, E.~Oyallon, and F.~Bach.
+\newblock On lazy training in differentiable programming.
+\newblock In \emph{Advances in Neural Information Processing Systems} 32, 2019.
+\newblock \href{https://arxiv.org/abs/1812.07956}{arXiv:1812.07956}.
+
+\bibitem{chosaul2009}
+Y.~Cho and L.~Saul.
+\newblock Kernel methods for deep learning.
+\newblock In \emph{Advances in Neural Information Processing Systems} 22, 2009.
+\newblock \url{https://proceedings.neurips.cc/paper/2009/hash/5751ec3e9a4feab575962e78e006250d-Abstract.html}.
+
+\bibitem{damour2022}
+A.~D'Amour et~al.
+\newblock Underspecification presents challenges for credibility in modern machine learning.
+\newblock \emph{Journal of Machine Learning Research} 23(226):1--61, 2022.
+\newblock \href{https://arxiv.org/abs/2011.03395}{arXiv:2011.03395}.
+
+\bibitem{dehaan2019}
+P.~de~Haan, D.~Jayaraman, and S.~Levine.
+\newblock Causal confusion in imitation learning.
+\newblock In \emph{Advances in Neural Information Processing Systems} 32, 2019.
+\newblock \href{https://arxiv.org/abs/1905.11979}{arXiv:1905.11979}.
+
+\bibitem{holmes2026o86}
+D.~Holmes.
+\newblock MAIS-O86 candidate complete solution: the limit is 1, not the Gaussian process posterior $Q(L)$.
+\newblock \emph{Math for AI Safety (MAIS) Issue \#28}, August 2026.
+\newblock \url{https://github.com/Math-for-AI-Safety/MAIS/issues/28}.
+
+\bibitem{jacot2018}
+A.~Jacot, F.~Gabriel, and C.~Hongler.
+\newblock Neural tangent kernel: convergence and generalization in neural networks.
+\newblock In \emph{Advances in Neural Information Processing Systems} 31, pp.~8571--8580, 2018.
+\newblock \href{https://arxiv.org/abs/1806.07572}{arXiv:1806.07572}.
+
+\bibitem{jitelgarsky2019}
+Z.~Ji and M.~Telgarsky.
+\newblock Risk and parameter convergence of logistic regression.
+\newblock \href{https://arxiv.org/abs/1803.07300}{arXiv:1803.07300}, 2019.
+
+\bibitem{jitelgarsky2020}
+Z.~Ji and M.~Telgarsky.
+\newblock Directional convergence and alignment in deep learning.
+\newblock In \emph{Advances in Neural Information Processing Systems} 33, 2020.
+\newblock \href{https://arxiv.org/abs/2006.06657}{arXiv:2006.06657}.
+
+\bibitem{johansson2017}
+F.~Johansson.
+\newblock Arb: Efficient arbitrary-precision midpoint-radius interval arithmetic.
+\newblock \emph{IEEE Transactions on Computers} 66(8):1281--1292, 2017.
+\newblock \href{https://doi.org/10.1109/TC.2017.2690633}{doi:10.1109/TC.2017.2690633}.
+
+\bibitem{langosco2022}
+L.~Langosco, J.~Koch, L.~Sharkey, J.~Pfau, L.~Orseau, and D.~Krueger.
+\newblock Goal misgeneralization in deep reinforcement learning.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2022.
+\newblock \href{https://arxiv.org/abs/2105.14111}{arXiv:2105.14111}.
+
+\bibitem{maisa8}
+Math for AI Safety (MAIS).
+\newblock Agenda A8: Goal misgeneralization on the coin line.
+\newblock GitHub repository, 2026.
+\newblock \url{https://github.com/Math-for-AI-Safety/MAIS/blob/main/agendas/A8/MAIS-A8.tex}.
+
+\bibitem{maiso90}
+Math for AI Safety (MAIS).
+\newblock Open Problem MAIS-O90 (Problem~7.3): Does finite-width training inherit the kernel flow's selection?
+\newblock GitHub repository, 2026.
+\newblock \url{https://github.com/Math-for-AI-Safety/MAIS/blob/main/open-problems/MAIS-O90.md}.
+
+\bibitem{shah2022}
+R.~Shah et~al.
+\newblock Goal misgeneralization: Why correct specifications aren't enough for correct goals.
+\newblock \href{https://arxiv.org/abs/2210.01790}{arXiv:2210.01790}, 2022.
+
+\bibitem{soudry2018}
+D.~Soudry, E.~Hoffer, M.~S. Nacson, S.~Gunasekar, and N.~Srebro.
+\newblock The implicit bias of gradient descent on separable data.
+\newblock \emph{Journal of Machine Learning Research} 19(70):1--57, 2018.
+\newblock \href{https://arxiv.org/abs/1710.10345}{arXiv:1710.10345}.
+
+\bibitem{xu2026o8}
+M.~Xu.
+\newblock MAIS-O8 partial progress: finite decisions at zero diversity.
+\newblock \emph{Math for AI Safety (MAIS) Issue \#72}, December 2026.
+\newblock \url{https://github.com/Math-for-AI-Safety/MAIS/issues/72}.
+
+\bibitem{yutianchen2025}
+Z.~Yu, S.~Tian, and G.~Chen.
+\newblock Divergence of empirical neural tangent kernel in classification problems.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2025.
+\newblock \href{https://arxiv.org/abs/2504.11130}{arXiv:2504.11130}.
+
+\end{thebibliography}
+}
+
+\end{document}

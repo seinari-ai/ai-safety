@@ -1,0 +1,13 @@
+name = "colt_elicitation"
+version = "0.1.0"
+defaultTargets = ["Proof"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Proof"
+roots = ["Statement", "Proof", "Geometry", "Countable", "Continuum", "Twist", "Simplex", "Grid"]
+moreLeanArgs = ["--trust=0", "-j2"]

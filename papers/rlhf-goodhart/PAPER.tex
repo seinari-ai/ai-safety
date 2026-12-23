@@ -1,0 +1,715 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={When More Optimization Buys Less Reward},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\KL}{KL}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\DKL}{D_{\mathrm{KL}}}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\.\do\_}
+\newcommand{\sym}[1]{{\normalfont\small\nolinkurl{#1}}}
+
+\clubpenalty=10000
+\widowpenalty=10000
+\emergencystretch=1.5em
+
+\title{When More Optimization Buys Less Reward:\\
+Sharp Shape Guarantees for Finite Gibbs and Best-of-\texorpdfstring{$N$}{N} Optimization\\
+and a Finite-Sample Law for a Fixed-Gap, Forced Two-Orientation Proxy}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When does increasing optimization pressure against a proxy reward produce a single peak in true reward, and when does finite comparison data force true reward to turn down? We separate these two questions and give exact, machine-checked answers to both.
+
+First, for \emph{shape over references}, strict total positivity of order two ($\mathrm{TP}_2$) together with a strictly increasing log-probability score does not force expected true reward along a finite exponential-tilting (Gibbs) path to have at most one turning point: on four actions with proxy scores $(1,2,3,4)$ and true rewards $(0,1,0,1)$, both the Gibbs derivative and iid best-of-$N$ increments exhibit the strict sign pattern $+, -, +$, refuting Appendix Theorem~4 of Khalaf et al.\ (NeurIPS~2025). The missing invariant is the ordered profile of conditional mean true rewards $r_0,\ldots,r_m$ across strictly increasing proxy levels $s_0<\cdots<s_m$, with adjacent differences $d_i = r_{i+1}-r_i$. We prove that every strict alternating sign word observed in $G'(\beta)$ on $\R$ or in $(V_{N+1}-V_N)_{N\ge 1}$ appears in $d$, and conversely that for every fixed $(s,r)$ there exists a full-support reference realizing all such words of $d$ on positive temperatures $\beta>0$, and a full-support reference realizing all of them on positive integer draw counts $N\ge 1$. Single-peakedness is therefore guaranteed across all full-support references if and only if $d$ has no negative entry followed by a positive entry.
+
+Second, for \emph{finite-sample training}, we analyze a $d$-prompt ranking game with a fixed-gap, forced two-orientation proxy learned from $n$ paid random-pair comparisons with constant flip noise $\sigma \in [0,1/2]$, abstention paying $0$, correct bets paying $a>0$, and mistakes paying $-b$ ($b\ge a$). Let $e$ be the exact minimax per-prompt orientation error. For informative data, both the expected minimax hard-KL curve $W(K)$ and the expected minimax best-of-$N$ curve $W_N$ turn down if and only if $H = a - (a+b)e < 0$, equivalently $e > a/(a+b)$, with closed-form peak radius $K_*=k(z_*)$ and earliest optimal draw count $N_*=1+\lceil \log((-L)/(-H))/\log((1-r)/r)\rceil$. Holding the entire observation law, sample size, class size, noise, and accuracy fixed while changing stakes ($b=2 \mapsto b=1$) flips turnover into strict increase; for the $b=2$ five-prompt instance, executable kernel arithmetic proves that the exact first safe sample count is $n=12$. Allowing arbitrary policies inside the same per-transcript hard KL ball yields a nondecreasing minimax pessimistic frontier $U_K$ with an equivalent model-derived total-variation robustness certificate, exact plateau and strict-dominance characterizations, a uniform two-sided error bound $J_n/64 \le e \le 3J_n/2$ valid across both noise endpoints for coverage $c\le 2/3$, an exact factored active-oversight dynamic program with a certified $3/256$ adaptivity premium over every precommitted schedule, and an exact within-fiber lossless compression criterion for gap-dependent preference feedback. All formal theorems are verified in Lean~4.33.0 under \texttt{--trust=0} across 43 modules (1,431 declarations, 1,034 theorems) using only standard axioms.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Empirical studies of reinforcement learning from human feedback (RLHF) and inference-time selection often exhibit a characteristic turnover: true utility rises at moderate optimization pressure against a learned proxy reward, then falls as optimization intensifies~\cite{gao2023scaling,openai2022goodhart}. Yet turning empirical fits into mathematical guarantees requires separating two distinct questions:
+\begin{enumerate}
+\item \textbf{Shape over references.} Given a fixed proxy score and conditional true-reward profile on a finite action space, which sequences of rises and falls can finite exponential tilting (Gibbs / KL-constrained optimization) or iid best-of-$N$ selection produce across full-support reference distributions?
+\item \textbf{Finite-sample induced law.} When the proxy is itself learned from a fixed budget of $n$ paid noisy pairwise comparisons across $d$ prompts, what is the exact minimax expected true reward as a function of deployment pressure, when does turnover occur, how much is lost by restricting the learner to a forced ordinal proxy rather than arbitrary policies inside the same KL ball, and when does choosing or adapting which comparisons are bought strictly help?
+\end{enumerate}
+
+Conflating these two questions produces false universal claims. On the shape side, Khalaf et al.~\cite[Appendix Theorem~4, p.~20]{khalaf2025inference} assert that any discrete strictly $\mathrm{TP}_2$ policy family with a strictly increasing log-probability score produces at most one sign change in expected bounded nonnegative reward. We exhibit a four-action counterexample where both strict hypotheses hold on a finite Gibbs path yet the reward derivative changes sign twice ($+, -, +$), and prove that arbitrarily many reversals occur as support grows. Repairing the theorem requires tracking the ordered conditional mean rewards across proxy ranks: we prove an exact, oriented sign-word transfer theorem and sharp finite-reference converses for both Gibbs tilting and integer best-of-$N$ (Section~\ref{sec:shape}).
+
+On the statistical side, even when the shape theorem rules out a valley and caps the number of turns at one, whether a \emph{specific} reference and sample count actually turn down depends on the induced error $e$ and the loss geometry $(a,b)$. We solve a $d$-prompt cube experiment with a fixed-gap, forced two-orientation proxy exactly, with no asymptotic approximations and no substitution of expected prompt counts for realized dependent counts (Sections~\ref{sec:experiment}--\ref{sec:curves}). The resulting minimax curves for KL tilting and best-of-$N$ share a single sharp sample-size boundary $e \le a/(a+b)$, whereas lifting the forced-proxy restriction yields a nondecreasing pessimistic frontier governed by Chow's leaf-level rejection rule rather than average error (Section~\ref{sec:pessimistic}). We further prove uniform non-asymptotic error bounds valid through both noise endpoints $\sigma\downarrow 0$ and $\sigma\uparrow 1/2$ (Section~\ref{sec:scaling}), solve active and adaptive oversight on the prompt cube with an exact pressure switch and certified adaptivity premium (Section~\ref{sec:active}), and provide executable integer arithmetic for the exact sample cutoff alongside a matched stakes-flip counterexample (Section~\ref{sec:worked}).
+
+\subsection{Related Work}
+\label{sec:related}
+
+Empirical overoptimization curves for best-of-$N$ and RL against proxy reward models were documented by Gao, Schulman, and Hilton~\cite{gao2023scaling} and OpenAI~\cite{openai2022goodhart}. Structural and geometric analyses of reward hacking include Zhuang and Hadfield-Menell~\cite{zhuang2020consequences}, Skalse et al.~\cite{skalse2022defining}, Karwowski et al.~\cite{karwowski2024goodhart}, Kwa, Thomas, and Garriga-Alonso~\cite{kwa2024catastrophic} (heavy-tailed misspecification), and Fluri et al.~\cite{fluri2025perils} (low test error with high regret). On optimization-path shape, Khalaf et al.~\cite{khalaf2025inference} state the discrete single-turn claim refuted in Section~\ref{sec:shape}; Gui et al.~\cite{gui2026whether} (Theorem~3.2) establish a forward variation bound for best-of-$N$ over continuous proxy quantiles using total positivity, into which finite ordered blocks embed via independent tie-breaking. Our Gibbs ratio-induction proof adapts power-series ratio monotonicity rules from Mao and Tian~\cite{mao2023function,mao2024power} and complements functional-series unimodality preservation in Karp, Vishnyakova, and Zhang~\cite{karp2025unimodality}, while our finite-reference concentration converse relates geometrically to weighted control-point limits~\cite{garciapuente2011toric}.
+
+On inference-time alignment and pessimism, Rafailov et al.~\cite{rafailov2023dpo} characterize KL-optimal policies, Beirami et al.~\cite{beirami2025bon} and Yang et al.~\cite{yang2024asymptotics} analyze best-of-$N$ KL bounds and asymptotics, and Huang et al.~\cite{huang2025bon}, Aminian et al.~\cite{aminian2026smoothing}, Sriraman and Block~\cite{sriraman2026bon}, Coste et al.~\cite{coste2024ensembles}, Eisenstein et al.~\cite{eisenstein2024helping}, Yu, Wu, and Block~\cite{yu2026curiosity}, Hahami et al.~\cite{hahami2026unifying}, and Monteiro Paes et al.~\cite{monteiropaes2026limits} analyze pessimism, ensembles, and uncertainty-adjusted alignment taking proxy error as given. Sample complexity for preference learning is studied by Zhu, Jiao, and Jordan~\cite{zhu2023principled}, Xiong et al.~\cite{xiong2024iterative}, Xie et al.~\cite{xie2025xpo}, H.\ Zhao et al.~\cite{zhao2025sharp}, Q.\ Zhao et al.~\cite{zhao2026offline}, Kim et al.~\cite{kim2026coverage}, Hanneke, Wang, and Xu~\cite{hanneke2026alignment}, and Li et al.~\cite{li2026onebit}. The closest joint scaling law is Aouad, El~Gadarri, and Farias~\cite{aouad2026revisiting}, who study independent Gaussian rewards under an expected KL constraint; our finite-class, worst-case, per-transcript hard-KL analysis asks a complementary question. Our decision-theoretic tools build on Blackwell experiment comparison~\cite{tamuz2020info}, dynamic programming for Bayesian experimental design~\cite{huan2016sequential} and crowd labeling~\cite{chen2015crowd}, classification with a reject option~\cite{bartlett2008reject,franc2023reject}, and non-asymptotic Chernoff bounds~\cite{zhou2018chernoff}. Detailed theorem-by-theorem comparisons appear in the companion literature review (\texttt{LITERATURE.md}).
+
+\section{The Shape Theorem: Counterexample, Transfer, and Sharpness}
+\label{sec:shape}
+
+\subsection{A Four-Action Counterexample to a Discrete Single-Turn Guarantee}
+\label{sec:counterexample}
+
+In Khalaf et al.~\cite[Appendix Theorem~4, p.~20]{khalaf2025inference} (same step in the arXiv version~\cite{khalaf2025inference}), a discrete family of PMFs $\{\pi_\theta\}$ on $\{1,\ldots,m\}$ is assumed to be strictly $\mathrm{TP}_2$ (every $2\times 2$ minor for $\theta_1<\theta_2$ and $i<j$ is strictly positive) and to have a strictly increasing log-probability score $i \mapsto \partial_\theta \log \pi_\theta(i)$, and the theorem asserts that for every bounded nonnegative reward $r$, the expected reward $f(\theta) = \sum_i r(i)\pi_\theta(i)$ is either monotone or has a unique interior extremum. The proof in~\cite{khalaf2025inference} invokes variation diminution on the vector $r(i)\,\partial_\theta \log \pi_\theta(i)$, which itself varies with $\theta$.
+
+Any finite Gibbs family $\pi_\beta(i) \propto q_i e^{\beta s_i}$ with full support ($q_i > 0$) and strictly increasing proxy scores $s_0 < \cdots < s_m$ satisfies both strict hypotheses: for $\beta < \gamma$ and $i < j$,
+\[
+\pi_\beta(i)\pi_\gamma(j) - \pi_\beta(j)\pi_\gamma(i)
+= \frac{q_i q_j}{Z(\beta)Z(\gamma)} e^{\beta s_i + \gamma s_j}\bigl(1 - e^{-(\gamma-\beta)(s_j-s_i)}\bigr) > 0,
+\]
+and $\partial_\beta \log \pi_\beta(i) = s_i - \E_{\pi_\beta}[s]$ is strictly increasing in $i$.
+
+\begin{proposition}[Four-action double reversal]
+\label{prop:four}
+Take four actions with proxy scores $s = (1,2,3,4)$ and bounded nonnegative true rewards $r = (0,1,0,1)$.
+\begin{enumerate}
+\item On the explicit full-support reference $q = (64,64,16,1)/145$, writing $x = e^\beta$, the Gibbs expected reward is
+\[
+G(\beta) = \frac{64x + x^3}{64 + 64x + 16x^2 + x^3},
+\]
+whose derivative $G'(\beta)$ has the sign of $256 - 52x^2 + x^4$, attaining $64 > 0$, $-320 < 0$, and $1024 > 0$ at $x = 2, 4, 8$ ($\beta = \log 2, \log 4, \log 8 > 0$). On the same reference, the iid best-of-$N$ increment is
+\[
+V_{N+1} - V_N = \frac{81 \cdot 64^N - 17 \cdot 128^N + 144^N}{145^{N+1}},
+\]
+which takes signs $+, -, +$ at $N = 1, 4, 32$.
+\item More generally, for every $k \in \N$ there exists a finite full-support Gibbs family with strictly increasing scores and $\{0,1\}$-valued true rewards whose derivative exhibits at least $k$ strict sign alternations on $(0,\infty)$, with strictly increasing attained KL divergence along the path.
+\end{enumerate}
+\end{proposition}
+
+\noindent In Lean, \texttt{Reversals.four} formalizes the four-action counterexample (including differentiability, strict $\mathrm{TP}_2$ minors, strictly increasing score derivative, positive temperatures, and strict KL increase) using the general concentration construction below, and \sym{Reversals.arbitrary_reversals} proves part~(2).
+
+\subsection{Oriented Sign-Word Transfer and Sharp Converses}
+\label{sec:shape-thm}
+
+Group responses by strictly increasing proxy score levels $s_0 < \cdots < s_m$. Let $q_i > 0$ be the reference probability of score block $i$, let $r_i \in \R$ be the conditional mean true reward inside block $i$, and define the adjacent differences $d_i = r_{i+1} - r_i$ for $0 \le i < m$. Within-block conditional laws are preserved by both optimizers: exponential tilting rescales each block uniformly, and best-of-$N$ breaks ties among sampled maxima independently of true reward (for example by first occurrence). Write
+\[
+G(\beta) = \frac{\sum_{i=0}^m q_i r_i e^{\beta s_i}}{\sum_{i=0}^m q_i e^{\beta s_i}},
+\qquad
+V_N = r_m - \sum_{i=0}^{m-1} d_i F_i^N,
+\qquad F_i = \sum_{j=0}^i q_j.
+\]
+
+A \emph{strict alternating sign word} of length $k+1$ starting with sign $\eta \in \{+1,-1\}$ is witnessed by a function $h$ on an ordered domain if there exist strictly increasing arguments $t_0 < t_1 < \cdots < t_k$ such that $(-1)^j \eta\, h(t_j) > 0$ for all $j = 0,\ldots,k$. Zeros may be skipped; a constant curve witnesses no strict sign word. A path is \emph{single-peaked} (nondecreasing then nonincreasing, permitting monotone and flat paths as well as an unattained endpoint supremum) if and only if its derivative or increment sequence does not witness the length-2 word $(-, +)$.
+
+\begin{theorem}[Sharp shape characterization for finite Gibbs and best-of-$N$]
+\label{thm:shape}
+Fix strictly increasing proxy score levels $s_0 < \cdots < s_m$ and conditional mean rewards $r_0,\ldots,r_m$ with adjacent differences $d_i = r_{i+1}-r_i$.
+\begin{enumerate}
+\item \textbf{Forward transfer.} For every full-support reference $q > 0$, every strict alternating sign word witnessed by $G'(\beta)$ on $\R$, and every strict alternating sign word witnessed by $(V_{N+1}-V_N)_{N\ge 1}$, is witnessed by the finite sequence $d = (d_0,\ldots,d_{m-1})$.
+\item \textbf{Sharp converses.} There exists a full-support reference $q_{\mathrm{G}} > 0$ whose Gibbs derivative $G'(\beta)$ witnesses on $(0,\infty)$ every strict alternating sign word of $d$. Independently, there exists a full-support reference $q_{\mathrm{B}} > 0$ whose best-of-$N$ increments $(V_{N+1}-V_N)_{N\ge 1}$ witness on $\N_{\ge 1}$ every strict alternating sign word of $d$.
+\item \textbf{Uniform equivalences.} For either optimizer (Gibbs on $\R$ or on $(0,\infty)$, or best-of-$N$ on $\N_{\ge 1}$):
+  \begin{itemize}
+  \item Every full-support reference exhibits at most $k$ strict sign changes if and only if $d$ has at most $k$ strict sign changes.
+  \item Every full-support reference yields a single-peaked path (no decrease followed by an increase) if and only if $d$ contains no negative entry followed by a positive entry.
+  \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+\emph{Endpoint peeling (\texttt{Shape.peel}).} Suppose $H : \R \to \R$ satisfies $\lim_{t\to -\infty} H(t) = w d_0$ with $w > 0$ and $H'(t) = v(t) G_1(t)$ with $v(t) > 0$. Between any two consecutive witnesses of opposite signs for $H$, the mean-value theorem gives an interior witness of $G_1$ with the second sign. If the first witness of $H$ has the sign of $d_0$, record $d_0$ and transfer the remaining signs to $G_1$; otherwise (including when $d_0 = 0$), choose an earlier point $t_{-1} < t_0$ where $H(t_{-1})$ is close enough to $w d_0$ that $H(t_0) - H(t_{-1})$ has the sign of $H(t_0)$, and apply the mean-value theorem on $(t_{-1}, t_0)$ to transfer the first sign as well. Disjoint ordered intervals preserve the entire word.
+
+\emph{Gibbs transfer (\sym{Shape.gibbs_transfer}).} Shift all scores by $-s_0$ so $0 = s_0 < s_1 < \cdots < s_m$, leaving $G(\beta)$ unchanged. Write $G = A/B$ with $A(\beta) = \sum_{i=0}^m q_i r_i e^{\beta s_i}$ and $B(\beta) = \sum_{i=0}^m q_i e^{\beta s_i}$. For $m \ge 1$, put $F = A'/B'$ and $H = BF - A$. Direct differentiation gives
+\[
+G' = \frac{B'}{B^2} H,
+\qquad
+H' = B F',
+\qquad
+\lim_{\beta \to -\infty} H(\beta) = q_0 (r_1 - r_0) = q_0 d_0.
+\]
+Here $B > 0$, $B' > 0$, and $F$ is itself a Gibbs mean on ranks $1,\ldots,m$ with strictly positive weights $q_i s_i$. Induction on $m$ via endpoint peeling completes the transfer (for $m=0$, $G' \equiv 0$).
+
+\emph{Best-of-$N$ transfer (\sym{Shape.bon_transfer}).} Summation by parts on $\mathbb{P}(\max_{1\le j\le N} X_j \le i) = F_i^N$ yields
+\[
+V_{N+1} - V_N = \sum_{i=0}^{m-1} d_i (1 - F_i) F_i^N.
+\]
+Extend $N$ to real $t \in \R$ with exponents $\log F_0 < \cdots < \log F_{m-1} < 0$. Dividing by $F_0^t$ and differentiating removes the $i=0$ term while multiplying the remaining terms by positive gaps $\log(F_i/F_0)$; the left limit before differentiation is $d_0(1-F_0)$. Induction via endpoint peeling bounds every word on $\R$, hence on $\N_{\ge 1}$.
+
+\emph{Gibbs converse (\sym{Shape.gibbs_sharp}).} Translate scores so $0 < s_0 < \cdots < s_m$ and define $q_i(M) \propto \exp(-M s_i^2)$. At positive temperature $\beta_j = 2 M s_j$, the tilted mass at rank $i$ is proportional to $\exp(-M(s_i - s_j)^2)$, so $G(\beta_j) \to r_j$ as $M \to \infty$ (\sym{Reversals.trace_limit}). Because there are finitely many ranks, one finite $M$ preserves every strict inequality $r_{j+1} \gtrless r_j$ between $G(\beta_j)$ and $G(\beta_{j+1})$; applying the mean-value theorem on each positive interval $(\beta_j, \beta_{j+1})$ realizes every nonzero adjacent sign in order.
+
+\emph{Best-of-$N$ converse (\sym{Shape.bon_sharp}, \texttt{Shape.realize}).} Proceed inductively on the number of interior CDF cuts $0 < F_0 < \cdots < F_{m-1} < 1$. Given cuts realizing all nonzero signs of $(d_0,\ldots,d_{k-1})$ at finitely many increasing positive integers, append a new top cut $x \in (F_{k-1}, 1)$. As $x \uparrow 1$, the extra increment term $d_k(1-x)x^N$ vanishes uniformly on the finitely many existing integer witnesses, so some $x < 1$ preserves every prior strict sign. With $x$ fixed, dividing the increment by $x^N$ drives all earlier terms to zero as $N \to \infty$, leaving $d_k(1-x)$, which realizes the sign of $d_k$ (when $d_k \neq 0$) at a strictly larger integer. Differencing $0 < F_0 < \cdots < F_{m-1} < 1$ defines strictly positive block masses $q_i > 0$.
+\end{proof}
+
+\begin{remark}
+The quantifiers in Theorem~\ref{thm:shape} are essential: a \emph{particular} reference $q$ can suppress turns permitted by $d$. Thus Theorem~\ref{thm:shape} bounds the worst-case shape over references, while Sections~\ref{sec:experiment}--\ref{sec:curves} determine whether a specific learned distribution actually turns down.
+\end{remark}
+
+\section{Finite Experiments and the Prompt-Cube Ranking Game}
+\label{sec:experiment}
+
+We now turn to the statistical problem: the proxy is learned from paid noisy comparisons, and deployment pressure is fixed before data collection. All curves measure worst-world expected unpenalized true utility averaged over raw transcripts, label noise, sampling randomness, and policy randomization.
+
+\subsection{General Finite Experiments and Minimax Dynamic Programming}
+\label{sec:general-exp}
+
+Consider a finite set of hidden worlds $\Theta$, finite query set $\mathcal{Q}$, finite answer alphabet $\mathcal{Y}$, observation kernels $P_q(y \mid \theta)$, and a nonempty compact convex terminal payoff menu $F \subseteq \R^\Theta$, where each $x \in F$ records the vector of expected true payoffs of one terminal policy across all worlds $\theta \in \Theta$. A passive or active procedure induces a payoff vector in the recursively built attainable menu $M_n$: observing a query chooses a continuation menu per answer (\texttt{Channel.observe}), and randomizing a query retains the query identity (\texttt{Menu.mix}). A menu $M$ has \emph{exact minimax value} $v$ (\texttt{Menu.Exact}) if
+\[
+\bigl(\exists x \in M,\; \forall \theta,\; x_\theta \ge v\bigr)
+\quad\land\quad
+\bigl(\forall x \in M,\; \exists \theta,\; x_\theta \le v\bigr).
+\]
+Thus exactness provides both an attainable worst-case guarantee and a converse over every competing randomized procedure.
+
+\begin{theorem}[General finite-experiment minimax recursion]
+\label{thm:general-minimax}
+Let $h_F(w) = \max_{x \in F} \sum_{\theta \in \Theta} w_\theta x_\theta$ be the support function of $F$, and define recursively on nonnegative weight vectors $w \in \R_{\ge 0}^\Theta$:
+\[
+T_0(w) = h_F(w),
+\qquad
+T_{k+1}(w) = \max_{q \in \mathcal{Q}} \sum_{y \in \mathcal{Y}} T_k\bigl(w \odot P_q(y \mid \cdot)\bigr),
+\qquad
+v_n = \min_{w \in \Delta(\Theta)} T_n(w),
+\]
+where $\odot$ is coordinatewise multiplication. Then the $n$-round active menu $M_n$ is compact and convex, its exact minimax value is $v_n$ (\texttt{Menu.saddle}, \sym{active_value}, \sym{adaptive_minimax}), and $M_n$ strictly beats a world-dependent comparator $b_0 \in \R^\Theta$ if and only if $T_n(w) > w \cdot b_0$ for every prior $w \in \Delta(\Theta)$ (\sym{adaptive_strict_iff}).
+\end{theorem}
+
+The proof applies Sion's minimax theorem to the compact convex attainable menu $M_n$; on the prompt cube below, averaging any procedure with random coordinatewise relabeling equalizes payoffs across all worlds (\texttt{Cube.Invariant.equalize}).
+
+\subsection{The Prompt-Cube Experiment}
+\label{sec:cube-exp}
+
+Fix a finite nonempty set of $d$ prompts carrying an unknown orientation vector $\theta \in \{0,1\}^d$ (class size $|\cR| = 2^d$, so $d = \log_2 |\cR|$). Each prompt offers three responses in order \textbf{abstain, first risky, second risky}: abstention pays $0$, the risky response indexed by $\theta_i$ pays $a > 0$, and its rival pays $-b$ with $b \ge a$. The reference distribution is $\pi_0 = (s, r, r)$ with $0 < r < 1/2$ and $s = 1 - 2r$, giving baseline expected reward $B = r(a - b)$. Evaluation averages over arbitrary fixed prompt weights $\mu \in \Delta([d])$.
+
+In the offline experiment, each of $n$ conditionally independent paid samples draws a prompt uniformly at random and two independent responses $(A,B) \sim \pi_0 \otimes \pi_0$. A human annotator prefers the higher-reward response with probability $1 - \sigma$ ($\sigma \in [0, 1/2]$), and flips a fair coin on ties ($A = B$). The learner observes the full raw transcript of triples $(\text{prompt}, (A,B), \text{label})$ and knows $(r, a, b, \sigma)$ and $\mu$. Deployment is constrained \emph{per transcript and per prompt} to the hard KL ball $\DKL(p \,\|\, \pi_0) \le K$ (natural logarithms), and utility is evaluated without subtracting a KL penalty.
+
+\section{Sufficient Reduction, Exact Testing Error, and Gap-Dependent Feedback}
+\label{sec:reduction}
+
+\subsection{Lossless Reduction from Raw Transcripts to a Three-Point Channel}
+
+At any prompt, every distinct pair $(A,B)$ discloses the prompt's orientation through a binary flip channel with error $\sigma$ because knowing the ordered pair disambiguates the sign; duplicates ($A=B$) are uninformative blanks. The distinct-pair probability and single-prompt effective coverage per paid sample are
+\[
+h = 1 - s^2 - 2r^2 = 4sr + 2r^2,
+\qquad
+c = \frac{h}{d}.
+\]
+The compressed per-sample observation at prompt $i$ takes values $(\text{blank}, \text{correct}, \text{flipped})$ with probabilities $(1-c,\, c(1-\sigma),\, c\sigma)$.
+
+\begin{theorem}[Fixed-$n$ sufficient reduction and exact testing error]
+\label{thm:reduction}
+\begin{enumerate}
+\item \textbf{Lossless compression (\sym{Source.raw_equivalent}).} Given the decoded three-point signal, an explicit Markov kernel (\texttt{Source.expand}) regenerates the raw ordered pair and label without using $\theta$. Consequently, discarding pair identities and ties preserves the exact attainable payoff menu at every $n$.
+\item \textbf{Exact decoupling across dependent prompt counts.} (\sym{Survey.exact}, \sym{Source.training_exact}.) For any two-world exchange-invariant terminal menu $F$ (\sym{Fair}), define
+\[
+V_0(x,y) = h_F(x,y),
+\qquad
+V_{k+1}(x,y) = (1-c)V_k(x,y) + c\bigl(V_k((1-\sigma)x,\sigma y) + V_k(\sigma x,(1-\sigma)y)\bigr),
+\]
+and $U_F(c,\sigma,n) = V_n(1/2,1/2)$. With arbitrary training prompt frequencies $p_i$, local coverages $h_i$, noise rates $\sigma_i$, and test weights $\mu_i$, the exact minimax value across the $2^d$ cube---even allowing prompt-$i$ decisions to inspect all tagged observations from all prompts---is $\sum_i \mu_i U_{F_i}(p_i h_i, \sigma_i, n)$.
+\item \textbf{Minimax orientation error and single optimal test (\sym{Walk.error_eq}, \sym{accuracy_strict}).} For binary guessing, let $u = U_{\mathrm{guess}}(c,\sigma,n)$ and $e = 1 - u$. Writing $L_t(w)$ for the probability of a length-$n$ compressed word $w$ under orientation $t \in \{0,1\}$,
+\[
+e = \frac{1}{2}\sum_w \min\{L_1(w), L_0(w)\},
+\]
+with $u > 1/2$ whenever $n>0$, $c>0$, and $\sigma<1/2$. The likelihood-ratio test with an independent fair tie coin,
+\[
+\widehat{\theta}_i(w) =
+\begin{cases}
+1 & L_1(w) > L_0(w), \\
+0 & L_1(w) < L_0(w), \\
+\mathrm{Bernoulli}(1/2) & L_1(w) = L_0(w),
+\end{cases}
+\]
+attains accuracy $u$ in both worlds simultaneously, and because any ordered response profile $(p_0,p_+,p_-)$ with $p_+ \ge p_-$ has affine utility slope $(a+b)(p_+ - p_-) \ge 0$ in correctness (\sym{Stakes.ranking_identity}), the \emph{same} fitted orientation guesses simultaneously attain the minimax optimum at every fixed deployment pressure.
+\end{enumerate}
+\end{theorem}
+
+The decoupling in part~(2) is exact at finite $n$: the converse averages over the remaining $d-1$ hidden bits while leaving all other prompts' observations visible, and achievability lifts each per-prompt minimax test onto the joint tagged history without replacing random prompt counts by their expectations.
+
+\subsection{What Survives Gap-Dependent Preference Links?}
+\label{sec:gap}
+
+Suppose on a single prompt that the annotator prefers the first response with probability $g(R_\theta(A) - R_\theta(B))$, such as a logistic Bradley--Terry link $g(\Delta) = (1 + e^{-\Delta})^{-1}$, inducing joint law $P_t(y)$ over $y = (A,B,\ell)$. Exchanging the two risky response identities in $(A,B)$ while keeping $\ell$ exchanges $P_1$ and $P_0$, so the equalizer and affine ranking identity continue to hold (\texttt{Gap.equalizer}, \sym{Gap.gap_exact}). With affinity $\rho_g = \sum_y \sqrt{P_1(y) P_0(y)}$, the likelihood-ratio test satisfies $e_n \le \rho_g^n / 2$, proving monotone decay and a finite turnover-free sample threshold whenever $\rho_g < 1$ (\sym{Gap.sample_boundary}).
+
+However, compressing raw observations into a coarse tag $d(y)$ is no longer automatically lossless:
+
+\begin{proposition}[Exact lossless compression criterion]
+\label{prop:gap-compress}
+Restricted to reachable observations ($P_1(y) + P_0(y) > 0$), a tag $d$ admits world-independent regeneration within every fiber---preserving the entire attainable payoff menu at every horizon $n$---if and only if
+\[
+d(i) = d(j) \;\Longrightarrow\; P_1(i)P_0(j) = P_0(i)P_1(j)
+\]
+(\sym{Gap.lossless_iff}, \sym{Gap.same_menu}). The coarsest lossless tag is the likelihood ray $P_1/(P_1+P_0)$. Under logistic feedback, collapsing a first-response win on $(\text{first risky}, \text{abstain})$ with a first-response win on $(\text{abstain}, \text{second risky})$ requires $g(a)g(-a) = g(b)g(-b)$, which fails whenever $b > a$ (\texttt{Gap.loses}).
+\end{proposition}
+
+\section{Minimax Curves and Turnover Threshold for the Forced Ordinal Proxy}
+\label{sec:curves}
+
+The \emph{fixed-gap, forced two-orientation proxy} assigns proxy scores $(0, +1, -1)$ to abstention, the guessed winner, and the guessed loser, allowing the learner to randomize between the two orientations at each transcript. Positive rescaling preserves both the hard-KL maximizers and the best-of-$N$ ordering. For any ordered deployed mass profile $(p_0, p_+, p_-)$ with $p_+ \ge p_-$, define
+\[
+H = (a+b)u - b = a - (a+b)e,
+\qquad
+L = a - (a+b)u.
+\]
+The exact minimax expected true reward is $H p_+ + L p_-$ (\sym{Stakes.ranking_exact}, \texttt{Stakes.scaling}), corresponding to the ascending three-level population reward profile $(L, 0, H)$. When $u > 1/2$, we have $L < 0$, so the adjacent differences are $-L > 0$ and $H$. By Theorem~\ref{thm:shape} (\sym{Shape.learned_shape}), no valley can occur and at most one turn is possible; the exact tests below determine whether a turn occurs for the reference $\pi_0 = (s,r,r)$.
+
+\subsection{Hard KL-Constrained Optimization}
+
+For any finite full-support reference $q$ and score vector $f$, the exponential tilt $g_\beta(i) \propto q(i)\exp(\beta f(i))$ uniquely maximizes $p\cdot f - \DKL(p\,\|\,q)/\beta$ for $\beta > 0$ and uniquely maximizes $p\cdot f$ on the hard KL ball of radius $\DKL(g_\beta\,\|\,q)$ (\texttt{Reference.Tilt.regularized}, \texttt{Reference.Tilt.constrained}). Below saturation $K < -\log q(\argmax f)$, a unique $\beta > 0$ attains radius $K$; at and above saturation, the unique maximizer is $q$ conditioned on $\argmax f$ (\texttt{Reference.inverse}, \texttt{Reference.solution}, \sym{Reference.saturation_iff}).
+
+For the forced proxy, put $z = e^{-\beta} \in [0,1]$ and $D(z) = r + sz + rz^2$. The tilted policy, attained KL radius, and minimax expected reward are
+\[
+p_z = \frac{(sz,\, r,\, rz^2)}{D(z)},
+\qquad
+k(z) = \DKL(p_z \,\|\, \pi_0),
+\qquad
+W(K) = \frac{r(H + Lz^2)}{D(z)},
+\qquad
+k(z) = \min\{K,\, -\log r\},
+\]
+with $W(0) = B$ and $W(K) = H$ for $K \ge -\log r$ (\sym{Stakes.naive_exact}, \sym{Stakes.naive_zero}, \sym{Stakes.naive_limit}).
+
+\subsection{Best-of-\texorpdfstring{$N$}{N} Optimization}
+
+For $N = m + 1$ independent draws from $\pi_0$, the tournament places winning mass $1 - (1-r)^N$ on the top-ranked response and $r^N$ on the bottom-ranked response (\sym{Source.tournament_law}), giving
+\[
+W_N = H\bigl[1 - (1-r)^N\bigr] + L r^N,
+\qquad
+W_{N+1} - W_N = r(1-r)\bigl[H(1-r)^m - L r^m\bigr],
+\qquad
+\lim_{N\to\infty} W_N = H
+\]
+(\sym{Stakes.search_exact}, \sym{Stakes.search_step}, \sym{Stakes.search_limit}).
+
+\subsection{The Joint Turnover Theorem}
+
+\begin{theorem}[Shared finite-sample turnover law for KL and best-of-$N$]
+\label{thm:turnover}
+Assume informative data ($n > 0$, $c > 0$, $\sigma < 1/2$), so $u > 1/2$ and $L < 0$.
+\begin{enumerate}
+\item \textbf{Rising regime ($H \ge 0 \iff e \le a/(a+b)$).} The KL curve $W(K)$ strictly increases on $[0, -\log r]$ and is constant thereafter (\sym{Stakes.no_collapse}); the best-of-$N$ curve $W_N$ strictly increases at every integer step $N \ge 1$ (\sym{Stakes.search_rises}).
+\item \textbf{Turnover regime ($H < 0 \iff e > a/(a+b)$).}
+  \begin{itemize}
+  \item \emph{KL peak:} The quadratic $sH + 2r(H-L)z_* - sLz_*^2 = 0$ has a unique root $z_* \in (0,1)$, and $W(K)$ strictly increases on $[0, K_*]$ and strictly decreases on $[K_*, -\log r]$, where $K_* = k(z_*)$ (\texttt{Stakes.critical}, \texttt{Stakes.collapse}). Furthermore, if $H < B$, then $W(K) < B$ if and only if $K > k\bigl((B-H)/(B-L)\bigr)$ (\sym{Stakes.below_ref}, \texttt{Stakes.crossing}).
+  \item \emph{Best-of-$N$ peak:} Let $t = \log((-L)/(-H)) / \log((1-r)/r) > 0$. The increment $W_{N+1} - W_N$ is positive for $N - 1 < t$, zero for $N - 1 = t$, and negative for $N - 1 > t$. In particular $W_2 > W_1$, and the earliest optimal draw count is $N_* = 1 + \lceil t \rceil$ (with $N_* + 1$ tied when $t \in \N$) (\sym{Stakes.search_first}, \sym{Stakes.search_turn}, \sym{Stakes.search_peak}).
+  \end{itemize}
+\item \textbf{Single sample boundary (\sym{Stakes.data_boundary}, \sym{Stakes.joint_turn}).} There exists a unique minimal sample count $n_{\min} \ge 1$ such that $e_n \le a/(a+b)$ for all $n \ge n_{\min}$ and $e_n > a/(a+b)$ for all $1 \le n < n_{\min}$. Both curves turn down for $1 \le n < n_{\min}$ and rise monotonically for all $n \ge n_{\min}$.
+\end{enumerate}
+\end{theorem}
+
+The KL proof factors every secant slope between $0 \le x < y \le 1$ with sign polynomial $sH + r(H-L)(x+y) - sLxy$, whose diagonal $x=y$ rises strictly from $sH < 0$ at $z=0$ to $H - L > 0$ at $z=1$ (\texttt{Stakes.secant}). Note that falling below baseline ($W(K) < B$) is strictly stronger than turning down ($H < 0$): when $B < H < 0$, the curve peaks and turns down yet stays above baseline even at saturation.
+
+\section{The Minimax Pessimistic Learner and Dominance}
+\label{sec:pessimistic}
+
+Now lift the forced-proxy restriction: at every transcript and prompt, the learner may deploy \emph{any} distribution $p$ satisfying $\DKL(p \,\|\, \pi_0) \le K$. Denote the attainable terminal payoff menu by $F_K$ and its exact minimax value by $U_K = U_{F_K}(c,\sigma,n)$.
+
+At a prompt with posterior likelihood weights $(x,y)$ initialized at $(1/2, 1/2)$ and updated by the three-point channel of Section~\ref{sec:reduction}, the posterior expected utility score vector (scaled by evidence mass) is
+\[
+f_{x,y} = (0,\; ax - by,\; ay - bx).
+\]
+Maximizing $p \cdot f_{x,y}$ over $\DKL(p \,\|\, \pi_0) \le K$ via \texttt{Reference.solve}, ordering risky probabilities by posterior likelihood, and wrapping the procedure in random pre-training relabeling yields a Bayes equalizer attaining $U_K$. In the unrestricted limit $K \to \infty$, the leaf decision is Chow's classical reject rule~\cite{bartlett2008reject}: bet on the favored risky response when leaf error is below $a/(a+b)$, and abstain otherwise. The forced learner of Section~\ref{sec:curves} instead compares \emph{average} error $e$ to $a/(a+b)$.
+
+\begin{theorem}[Pessimistic frontier, robustness equivalence, plateau, and dominance]
+\label{thm:pessimistic}
+Set $K_0 = -\log s$, $K_1 = -\log r$, and let $E_n$ denote the unanimous-evidence condition $b\sigma^n < a(1-\sigma)^n$.
+\begin{enumerate}
+\item \textbf{Monotonicity and robustness saddle.} (\sym{Stakes.frontier_exact}, \sym{Stakes.noncollapse}, \sym{Stakes.robust_saddle}, \sym{Stakes.robust_minimax}.) $U_K$ is attainable, nondecreasing in $K$, and satisfies $U_K \ge U_0 = B$. At each leaf with $x \ge y$, maximizing $p \cdot f_{x,y}$ is equivalent to maximin optimization over the ambiguity set $\{(u',v') \ge 0 : u'+v' = x+y,\; v' \le y\}$ (a total-variation ball of radius $\min(x,y)/(x+y)$ around the hard prediction after normalization, and a singleton at zero mass).
+\item \textbf{Unrestricted positivity and strict baseline gain.} (\sym{Stakes.positive_iff}, \sym{Stakes.beats_reference}, \sym{Stakes.retained}.) At unrestricted deployment, $U_\infty > 0$ if and only if $c > 0$ and $E_n$. For finite $K$, $U_K > B$ if and only if $K > 0$ and either $b > a$ (moving toward abstention beats the negative-value reference even without data) or both $c > 0$ and $E_n$. Whenever $K > 0$, $U_K - B \ge \frac{K}{K + \max(K_0,K_1)}(U_\infty - B)$.
+\item \textbf{Exact first plateau.} (\sym{Stakes.plateau_iff}.) For $0 < c < 1$, $U_K = U_\infty$ if and only if $(b > a \Rightarrow K \ge K_0)$ and $(E_n \Rightarrow K \ge K_1)$.
+\item \textbf{Dominance over the forced ordinal proxy.} (\sym{Stakes.robust_dominates}, \sym{Stakes.dominance_iff}, \sym{Stakes.strict_gap}, \sym{Stakes.aligned}.) For every $K \ge 0$, $U_K \ge W(K)$. When $c < 1$, strict inequality $U_K > W(K)$ holds if and only if $K > 0$ and $b > a$, with explicit lower bound
+\[
+U_K - W(K) \ge (1-c)^n \frac{(b-a)rs(1-z)^2}{2 D(z)},
+\qquad k(z) = \min\{K, -\log r\}.
+\]
+At equal stakes $a = b$, $U_K = W(K)$ for every $K \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+The ambiguity radius in part~(1) is derived from the specified likelihood model and provides neither distribution-free frequentist coverage nor misspecification robustness.
+
+\section{Uniform Finite-Sample Scaling Across Both Noise Endpoints}
+\label{sec:scaling}
+
+Define the single-vote Bhattacharyya affinity $\rho$, odds ratio $q$, and scale function $J_n$ by
+\[
+\rho = 1 - c + 2c\sqrt{\sigma(1-\sigma)},
+\qquad
+q = \sqrt{\frac{\sigma}{1-\sigma}},
+\qquad
+J_n = \frac{\rho^n}{1 + \sqrt{2q(1-\rho)n/\rho}}.
+\]
+
+\begin{theorem}[Uniform two-sided testing error and constrained regret bounds]
+\label{thm:scaling}
+For the raw prompt-cube experiment, effective coverage satisfies $c \le 2/3$ (\sym{Source.coverage_lazy}). Throughout $0 \le c \le 2/3$ and $0 \le \sigma \le 1/2$:
+\begin{enumerate}
+\item \textbf{Uniform testing error (\sym{Walk.universal}, \sym{Walk.noiseless}, \sym{Walk.exponent}).}
+\[
+\frac{J_n}{64} \le e_n \le \frac{3 J_n}{2},
+\]
+with exact endpoints $e_n = (1-c)^n/2$ at $\sigma = 0$ and $e_n = 1/2$ at $\sigma = 1/2$, and exact asymptotic rate $\lim_{n\to\infty} n^{-1}\log e_n = \log \rho$ for every fixed $0 < \sigma < 1$.
+\item \textbf{Constrained oracle regret.} (\sym{Menu.sharp_loss}, \sym{Stakes.regret_bounds}, \sym{Stakes.regret_exponent}.) For any fair terminal menu $F$ with oracle value $O$ (bit revealed), blind value $C = h_F(1/2,1/2)$, and worst-case mismatch gap $A = O - x_0^*$ (where $x^* \in F$ maximizes world-$1$ utility),
+\[
+2(O-C) e_n \le O - U_F \le A e_n,
+\qquad
+\frac{(O-C) J_n}{32} \le O - U_F \le \frac{3 A J_n}{2}.
+\]
+In particular, for unrestricted deployment $F_\infty$, $2 a e_n \le a - U_\infty \le (a+b) e_n$, and $\lim_{n\to\infty} n^{-1}\log(a - U_\infty) = \log \rho$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Changing measure by the geometric mean of the two likelihoods turns $2 e_n$ into $\rho^n \E[q^{|X_n|}]$ (\texttt{Walk.transform}), where $X_n$ is a lazy random walk on $\mathbb{Z}$ stepping $\pm 1$ with probability $p = c\sqrt{\sigma(1-\sigma)}/\rho$ each and holding with probability $1 - 2p \ge p$ (from $c \le 2/3$). For the upper bound, the discrete Laplacian of $(1-q^2)|k| + 2q\,q^{|k|}$ equals $2(1-q)^2 q^{|k|}$; telescoping expected drift controls $\E[q^{|X_n|}]$ (\sym{Heat.Step.uniform_upper}). For the lower bound, covering a central interval on the RMS scale $\sqrt{2pn}$ by blocks of width $\Theta(1/(1-q))$ bounds each block by a shifted geometric kernel controlled by the center (\sym{Heat.Step.uniform_lower}, \sym{Walk.rms_identity}).
+\end{proof}
+
+\begin{remark}[Comparison with general non-asymptotic Chernoff bounds]
+Zhou and Li~\cite[Theorem~2.1]{zhou2018chernoff} bound the Chernoff prefactor for general independent observations under $\sum_j \E|Z_j|^3 \le C_1 n \bar{\sigma}_n^2$ and a lower-bound scale condition $\sqrt{n}\bar{\sigma}_n\alpha_*(1-\alpha_*) \ge C_3(C_1)$. In our tilted three-point channel ($\alpha_* = 1/2$, $\lambda = \log((1-\sigma)/\sigma)$), $\bar{\sigma}_n^2 = 2p\lambda^2$ and the third-moment-to-variance ratio is $|\lambda|$, which diverges as $\sigma \downarrow 0$, while the scale condition can fail at small $c$ or $\sigma \uparrow 1/2$. Theorem~\ref{thm:scaling} achieves fixed universal constants across both endpoints at the cost of $c \le 2/3$ and the three-point channel structure.
+\end{remark}
+
+\section{Active Oversight and the Price of Adapting}
+\label{sec:active}
+
+In the active oversight game, each of $n$ rounds selects a prompt and \emph{any ordered pair of responses}, observes one noisy vote, and pays one sample. Choosing a distinct pair implements a direct $\sigma$-noisy bit query on the chosen prompt, and every other ordered pair can be simulated by recoding or flipping a fair coin; hence the attainable menu is identical to choosing a prompt and receiving its flipped bit (\sym{active_simulation}, \sym{Cube.pair_equivalence}).
+
+Because the likelihood factors across prompts even under adaptive query policies (\sym{Cube.update_joint}), the exact minimax value $T$ of the $n$-round active game on $\{0,1\}^d$ is computed by a factored dynamic program \texttt{Cube.program} storing only two likelihood weights per prompt rather than a distribution over $2^d$ worlds (\texttt{Cube.adaptive}, \sym{Cube.program_exact}). Against any randomized schedule of query counts fixed in advance (with joint answer-dependent terminal decisions), the committed minimax value is the optimal weighted sum of local values (\texttt{Cube.committed}).
+
+\begin{theorem}[Active oversight laws, pressure switch, and adaptivity premium]
+\label{thm:active}
+Let $T$ be the active minimax value and $U$ the offline minimax value for a common fair menu $F$ (or $U_K$ for $F_K$), with blind value $C$ and oracle value $O$.
+\begin{enumerate}
+\item \textbf{General comparison (\sym{Cube.bounds}, \sym{Cube.gain}, \sym{Cube.outperforms_iff}).} For arbitrary test weights $\mu$,
+\[
+U \le (1-h)^n C + \bigl[1-(1-h)^n\bigr] T,
+\qquad
+T \le U_F(1,\sigma,n),
+\qquad
+T > U \iff U_F(1,\sigma,n) > C.
+\]
+For heterogeneous offline schedules, active selection outperforms whenever $\sum_i p_i(1-h_i) > 0$ and the local value strictly exceeds $C$.
+\item \textbf{Exact pressure switch (\sym{Stakes.information}, \sym{Stakes.active_pressure}, \sym{Cube.ready_iff}).} For the hard-KL menu $F_K$,
+\[
+T > U_K \;\Longleftrightarrow\; K > 0,\; n > 0,\; \sigma < \tfrac{1}{2},\; \text{and}\; \bigl(K < K_0 \;\lor\; E_n\bigr).
+\]
+At unrestricted deployment, strict gain holds if and only if $E_n$ holds (with $n>0, \sigma<1/2$).
+\item \textbf{Closed laws for uniform test weights (\sym{Cube.noiseless_law}, \sym{Cube.linear_upper}, \sym{Cube.sparse}).} At $\sigma = 0$,
+\[
+T = C + \frac{\min(n,d)}{d}(O - C),
+\qquad
+U = O - \bigl(1 - h/d\bigr)^n (O - C).
+\]
+For arbitrary $\sigma \in [0, 1/2]$, $T - C \le \frac{n}{d}(1-2\sigma)(O-C)$; at equal stakes $a = b$ and $n \le d$, equality holds at every hard radius $K \ge 0$: $T = \frac{n}{d}(1-2\sigma)O$.
+\item \textbf{Certified strict adaptivity premium.} (\sym{ExampleAdaptive.interactive_exact}, \sym{ExampleAdaptive.committed_exact}, \sym{ExampleAdaptive.premium}.) On $d = 2$ equally weighted prompts with $n = 4$ chosen comparisons, $\sigma = 1/4$, $(a,b) = (1,2)$, and unrestricted deployment, the adaptive minimax value is $115/256$, whereas every randomized precommitted schedule attains at most $7/16 = 112/256$, leaving a strict adaptivity gap of $3/256$.
+\end{enumerate}
+\end{theorem}
+
+The pressure switch in part~(2) reflects a subtle boundary: below $K_0 = -\log s$, a full-support blind optimum exists (\sym{blind_interior}), so even a single informative vote strictly improves utility. At $K \ge K_0$, if $E_n$ fails, pure abstention attains the value for both active and offline learners. When $b\sigma^n = a(1-\sigma)^n$ (e.g.\ $a=1, b=2, \sigma=1/3, n=1, r=1/4, K=\log 2$), a unanimous hit ties abstention with the favored bet, and all-abstain still attains the optimum.
+
+\section{Matched Comparison, Executable Cutoff Arithmetic, and Numerical Contract}
+\label{sec:worked}
+
+\subsection{Worked Five-Prompt Instance and Stakes-Only Flip}
+
+Take $d = 5$, $n = 1$, $r = 1/4$ ($s = 1/2$), $\sigma = 13/42$, $a = 1$, and $b = 2$. Then $h = 5/8$, effective coverage is $c = 1/8$, exact orientation accuracy is $u = 11/21$ ($e = 10/21 > 1/3$), and baseline utility is $B = -1/4$. Table~\ref{tab:worked} records the exact minimax expected true rewards certified in \texttt{Goodhart/ExampleCollapse.lean}.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}l r@{}}
+\toprule
+Decision Rule & Exact Worst-Case Expected Reward \\
+\midrule
+Reference baseline ($K=0$, $N=1$) & $-1/4$ \\
+Ordinal KL at unique peak $K_* = k(3/4)$ & $-12/49$ \\
+Ordinal KL at saturation ($K \ge \log 4$) & $-3/7$ \\
+Ordinal Best-of-$2$ (unique peak) & $-25/112$ \\
+Ordinal Best-of-$3$ & $-115/448$ \\
+Pessimistic minimax at saturation & $+1/112$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact worst-case expected rewards for $d=5$, $n=1$, $r=1/4$, $\sigma=13/42$, $(a,b)=(1,2)$ (\texttt{ExampleCollapse.\{coverage,learned,peak,crash,raw\}}). The KL curve falls below baseline iff $K > k(5/9)$.}
+\label{tab:worked}
+\end{table}
+
+\textbf{Matched comparison (\sym{ExampleCollapse.matched}).} Change only the mistake cost from $b = 2$ to $b = 1$. Every strict reward ordering, every raw-history probability, the class cardinality $|\cR| = 32$, the noise $\sigma = 13/42$, and the minimax accuracy $u = 11/21$ remain identical. Yet $H$ flips from $-3/7 < 0$ to $+1/21 > 0$, so both the KL curve (up to saturation) and the best-of-$N$ sequence (for all $N \ge 1$) become strictly increasing. Sample count, class size, and noise therefore cannot predict turnover without the loss geometry.
+
+\subsection{Executable Natural-Number Recurrence and Exact Sample Cutoff}
+
+For rational blank, correct, and wrong probabilities $(X/T, Y/T, Z/T)$ with $T = X + Y + Z > 0$ and $Y \ge Z$, define the natural-number recurrence $M_0(k) = Z^k$ (with $0^0 = 1$) and
+\[
+M_{j+1}(0) = X M_j(0) + 2 M_j(1),
+\qquad
+M_{j+1}(k) = X M_j(k) + M_j(k+1) + Y Z M_j(k-1) \quad (k > 0).
+\]
+At absolute vote margin $k$, the two likelihood weights are proportional to $(Y^k, Z^k)$, and a cancelling vote extracts the common factor $YZ$. Homogeneity and label exchange prove $2 T^n e_n = M_n(0)$ (\sym{Walk.margin_spec}, \sym{Walk.margin_error}). For rational stakes $a, b$, turnover disappears at the first $n$ satisfying $(a+b)M_n(0) \le 2 a T^n$.
+
+For the $d=5$ example above, $(X,Y,Z) = (294, 29, 13)$ ($T = 336$). Computing \texttt{Walk.margin} by kernel reduction in \texttt{Goodhart/Boundary.lean} (\texttt{ExampleCollapse.cutoff}) yields:
+\begin{align*}
+n = 11:\quad & 2\cdot 336^{11} e_{11} = 4{,}200{,}059{,}206{,}530{,}614{,}286{,}980{,}197{,}056 \quad (e_{11} \approx 0.340795 > 1/3), \\
+n = 12:\quad & 2\cdot 336^{12} e_{12} = 1{,}376{,}763{,}185{,}724{,}117{,}589{,}985{,}761{,}270{,}656 \quad (e_{12} \approx 0.332474 < 1/3).
+\end{align*}
+Hence $n = 12$ is the exact first turnover-free sample count for both KL and best-of-$N$ optimization.
+
+\subsection{Numerical Contract for the KL Inverse}
+
+The Lean formalization uses classical real-valued existence (\texttt{Reference.inverse}) for the temperature attaining a target KL radius $K$, rather than decidable real equality. For rational scores $f$ and reference $q$, a certified numerical implementation proceeds as follows: compare scores exactly to identify $\argmax f$; return $q$ at $K = 0$ and $q(\cdot \mid \argmax f)$ at certified saturation; in the interior, bracket $\beta$ by doubling with certified interval-arithmetic KL enclosures (dovetailing doubling probes so an exact root at a doubling point cannot stall bracketing), then refine using two interior trisection probes in parallel (strict monotonicity guarantees at least one probe resolves even if the other hits equality). Maintaining a feasible lower bracket of width at most $\varepsilon$ bounds the $\ell_1$ policy error by $D\varepsilon$ (plus evaluation error), where $D = \max_i f_i - \min_i f_i$, since $p_i'(\beta) = p_i(\beta)(f_i - \E_{p_\beta}[f])$. Near an undecided saturation boundary, checking whether the off-top mass of a feasible lower tilt is at most $\delta/2$ certifies $\ell_1$ distance at most $\delta$ to every later tilt via the shared conditional law on $\argmax f$. This paragraph is a numerical specification outside the Lean proof.
+
+\section{Limitations and Scope}
+\label{sec:limits}
+
+\begin{enumerate}
+\item \textbf{Model scope.} The statistical theorems characterize the specified $d$-prompt cube with abstention, constant-flip noise, fixed pre-collection deployment pressure, and exact known parameters $(r, a, b, \sigma)$. They do not establish a validated model of deployed frontier RLHF pipelines, nor do they analyze data-dependent choice of $K$ or $N$ from the same sample.
+\item \textbf{Channel restrictions.} The uniform walk constants in Theorem~\ref{thm:scaling} require coverage $c \le 2/3$ and the three-point constant-flip channel; they do not cover fully observed active draws ($c=1$) or general gap-dependent links. The gap-dependent analysis in Section~\ref{sec:gap} is single-prompt.
+\item \textbf{Robustness certificate scope.} The total-variation ball in Theorem~\ref{thm:pessimistic}(1) is derived from the exact known likelihood law and offers neither frequentist coverage nor protection against model misspecification.
+\item \textbf{Computability.} While \texttt{Walk.margin} and the sample-cutoff verification are executable natural-number functions in Lean, the KL inverse temperature solver in Lean is classical, and the numerical bracketing algorithm in Section~\ref{sec:worked} is an unformalized specification.
+\end{enumerate}
+
+\section{Machine-Checked Verification (Lean 4)}
+\label{sec:lean}
+
+Every formal theorem, proposition, and numerical certification in Sections~\ref{sec:shape}--\ref{sec:worked} (excluding the explicit hand-reference calculation in Proposition~\ref{prop:four}(1), which uses an explicit rational reference whereas Lean proves the existential concentration reference, and the numerical specification in Section~\ref{sec:worked}) is machine-checked in Lean~4.33.0 under \texttt{--trust=0} with pinned public \texttt{mathlib} (\texttt{v4.33.0}). Running \texttt{./run.sh} builds all 43 project modules under \texttt{moreLeanArgs = ["--trust=0"]} and runs \texttt{Seinari.auditProject `Goodhart} in \texttt{Audit.lean}, which verifies 1,431 declarations (1,034 theorem constants including auxiliaries) across all 43 modules with zero \texttt{sorry}, \texttt{admit}, \sym{native_decide}, \texttt{unsafe}, or custom axioms, depending solely on the three standard axioms \texttt{Quot.sound}, \texttt{Classical.choice}, and \texttt{propext}. Table~\ref{tab:lean} maps each manuscript result to its Lean modules and declarations.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{3.9cm} >{\raggedright\arraybackslash}p{8.4cm}@{}}
+\toprule
+Manuscript Result & Lean Module(s) & Exact Lean Declarations \\
+\midrule
+Proposition~\ref{prop:four} & \texttt{Reversals.lean} & \texttt{Reversals.four}, \sym{Reversals.trace_limit}, \sym{Reversals.arbitrary_reversals} \\
+Theorem~\ref{thm:shape} & \texttt{Shape.lean}, \texttt{Transfer.lean}, \texttt{BestShape.lean}, \texttt{Joint.lean} & \texttt{Shape.peel}, \sym{Shape.gibbs_transfer}, \sym{Shape.bon_transfer}, \sym{Shape.gibbs_sharp}, \sym{Shape.bon_sharp}, \sym{Shape.peak_iff}, \sym{Shape.atMost_iff} \\
+Theorem~\ref{thm:general-minimax} & \texttt{Experiment.lean}, \texttt{Active.lean} & \texttt{Menu.Exact}, \texttt{Menu.saddle}, \sym{active_value}, \sym{adaptive_minimax}, \sym{adaptive_strict_iff} \\
+Theorem~\ref{thm:reduction} & \texttt{Policy.lean}, \texttt{Feedback.lean}, \texttt{Testing.lean}, \texttt{Prompts.lean}, \texttt{Walk.lean} & \sym{Source.raw_equivalent}, \sym{test_exact}, \texttt{Survey.exact}, \sym{Source.training_exact}, \sym{Walk.error_eq}, \sym{accuracy_strict}, \sym{Stakes.ranking_identity} \\
+Proposition~\ref{prop:gap-compress} & \texttt{Gap.lean} & \texttt{Gap.equalizer}, \sym{Gap.gap_exact}, \sym{Gap.sample_boundary}, \sym{Gap.lossless_iff}, \sym{Gap.same_menu}, \texttt{Gap.loses} \\
+Theorem~\ref{thm:turnover} & \texttt{KL.lean}, \texttt{TiltSolver.lean}, \texttt{Ranking.lean}, \texttt{Pressure.lean}, \texttt{Turn.lean}, \texttt{BestOf.lean}, \texttt{Transition.lean} & \texttt{Reference.solution}, \texttt{Stakes.collapse}, \sym{Stakes.no_collapse}, \sym{Stakes.below_ref}, \sym{Stakes.search_turn}, \sym{Stakes.search_peak}, \sym{Stakes.search_rises}, \sym{Stakes.joint_turn} \\
+Theorem~\ref{thm:pessimistic} & \texttt{Robust.lean}, \texttt{Threshold.lean}, \texttt{Plateau.lean}, \texttt{Dominance.lean} & \sym{Stakes.robust_saddle}, \sym{Stakes.robust_minimax}, \sym{Stakes.positive_iff}, \sym{Stakes.beats_reference}, \sym{Stakes.plateau_iff}, \sym{Stakes.dominance_iff}, \sym{Stakes.strict_gap} \\
+Theorem~\ref{thm:scaling} & \texttt{LazyWalk.lean}, \texttt{Affinity.lean}, \texttt{Scale.lean}, \texttt{Information.lean}, \texttt{Exponent.lean}, \texttt{Oracle.lean} & \sym{Source.coverage_lazy}, \texttt{Walk.universal}, \texttt{Walk.exponent}, \sym{Menu.sharp_loss}, \sym{Stakes.regret_bounds}, \sym{Stakes.regret_exponent} \\
+Theorem~\ref{thm:active} & \texttt{Chosen.lean}, \texttt{AdaptiveCube.lean}, \texttt{Allocation.lean}, \texttt{QueryBudget.lean}, \texttt{Confidence.lean}, \texttt{Comparison.lean}, \texttt{PressureGain.lean}, \texttt{ActiveLaw.lean}, \texttt{ExampleAdaptive.lean} & \sym{Cube.pair_equivalence}, \sym{Cube.program_exact}, \texttt{Cube.bounds}, \sym{Cube.outperforms_iff}, \sym{Stakes.active_pressure}, \sym{Cube.noiseless_law}, \texttt{Cube.sparse}, \texttt{ExampleAdaptive.premium} \\
+Section~\ref{sec:worked} & \texttt{ExampleCollapse.lean}, \texttt{Boundary.lean} & \sym{ExampleCollapse.coverage}, \sym{ExampleCollapse.learned}, \sym{ExampleCollapse.peak}, \sym{ExampleCollapse.crash}, \sym{ExampleCollapse.raw}, \sym{ExampleCollapse.matched}, \sym{ExampleCollapse.cutoff}, \sym{Walk.margin_error} \\
+\bottomrule
+\end{tabular}
+\caption{Traceability between manuscript results and Lean~4.33.0 modules under \texttt{Goodhart/}.}
+\label{tab:lean}
+\end{table}
+
+\FloatBarrier
+\begin{thebibliography}{99}
+{\small\sloppy
+\bibitem{aminian2026smoothing}
+G.~Aminian, I.~Shenfeld, A.~R.~Asadi, A.~Beirami, and Y.~Mroueh.
+Best-of-$N$ through the smoothing lens: KL divergence and regret analysis.
+In \emph{ICLR}, 2026.
+
+\bibitem{aouad2026revisiting}
+A.~Aouad, A.~El~Gadarri, and V.~F.~Farias.
+Revisiting scaling laws for reward optimization.
+Preprint, arXiv:2609.38526, September 2026.
+
+\bibitem{bartlett2008reject}
+P.~L.~Bartlett and M.~H.~Wegkamp.
+Classification with a reject option using a hinge loss.
+\emph{Journal of Machine Learning Research}, 9:1823--1840, 2008.
+
+\bibitem{beirami2025bon}
+A.~Beirami, A.~Agarwal, J.~Berant, A.~D'Amour, J.~Eisenstein, C.~Nagpal, and A.~T.~Suresh.
+Theoretical guarantees on the best-of-$n$ alignment policy.
+In \emph{ICML}, 2025 (arXiv:2401.01879).
+
+\bibitem{chen2015crowd}
+X.~Chen, Q.~Lin, and D.~Zhou.
+Statistical decision making for optimal budget allocation in crowd labeling.
+\emph{Journal of Machine Learning Research}, 16:1--46, 2015.
+
+\bibitem{coste2024ensembles}
+T.~Coste, U.~Anwar, R.~Kirk, and D.~Krueger.
+Reward model ensembles help mitigate overoptimization.
+In \emph{ICLR}, 2024 (arXiv:2310.02743).
+
+\bibitem{eisenstein2024helping}
+J.~Eisenstein, C.~Nagpal, A.~Agarwal, A.~Beirami, A.~D'Amour, D.~Dvijotham, A.~Fisch, K.~Heller, S.~Pfohl, D.~Ramachandran, P.~Shaw, and J.~Berant.
+Helping or herding? Reward model ensembles mitigate but do not eliminate reward hacking.
+In \emph{COLM}, 2024 (arXiv:2312.09244).
+
+\bibitem{fluri2025perils}
+L.~Fluri, L.~Lang, A.~Abate, P.~Forr\'e, D.~Krueger, and J.~M.~V.~Skalse.
+The perils of optimizing learned reward functions: Low training error does not guarantee low regret.
+In \emph{ICML}, PMLR 267:17306--17377, 2025.
+
+\bibitem{franc2023reject}
+V.~Franc, D.~Prusa, and V.~Voracek.
+Optimal strategies for reject option classifiers.
+\emph{Journal of Machine Learning Research}, 24:1--49, 2023.
+
+\bibitem{gao2023scaling}
+L.~Gao, J.~Schulman, and J.~Hilton.
+Scaling laws for reward model overoptimization.
+In \emph{ICML}, 2023 (arXiv:2210.10760).
+
+\bibitem{garciapuente2011toric}
+L.~D.~Garc\'ia-Puente, F.~Sottile, and C.~Zhu.
+Toric degenerations of B\'ezier patches: Extended abstract.
+\emph{MEGA}, 2011.
+
+\bibitem{gui2026whether}
+C.~Gui, Y.~Shao, L.~Li, J.~Guo, and M.~Wang.
+Whether or where? Tail calibration signals finite-budget reward hacking in best-of-$N$ selection.
+Preprint, arXiv:2610.34375, October 2026.
+
+\bibitem{hahami2026unifying}
+E.~Hahami, Y.~Zimmermann, R.~Zhou, and J.~Benarroch~Jedlicki.
+A unifying lens on reward uncertainty in RLHF.
+Preprint, arXiv:2606.09073, June 2026.
+
+\bibitem{hanneke2026alignment}
+S.~Hanneke, H.~Wang, and M.~Xu.
+Towards a theory of inference-time alignment with unknown rewards.
+Preprint, arXiv:2608.15402, August 2026.
+
+\bibitem{huan2016sequential}
+X.~Huan and Y.~M.~Marzouk.
+Sequential Bayesian optimal experimental design via approximate dynamic programming.
+Preprint, arXiv:1604.08320, 2016.
+
+\bibitem{huang2025bon}
+A.~Huang, A.~Block, Q.~Liu, N.~Jiang, A.~Krishnamurthy, and D.~J.~Foster.
+Is best-of-$N$ the best of them? Coverage, scaling, and optimality in inference-time alignment.
+In \emph{ICML}, PMLR 267:25075--25126, 2025.
+
+\bibitem{karp2025unimodality}
+D.~Karp, A.~Vishnyakova, and Y.~Zhang.
+Unimodality preservation by ratios of functional series and integral transforms.
+Preprint, arXiv:2408.01755v2, March 2025.
+
+\bibitem{karwowski2024goodhart}
+J.~Karwowski, O.~Hayman, X.~Bai, K.~Kiendlhofer, C.~Griffin, and J.~Skalse.
+Goodhart's law in reinforcement learning.
+In \emph{ICLR}, 2024.
+
+\bibitem{khalaf2025inference}
+H.~Khalaf, C.~Mayrink~Verdun, A.~Oesterling, H.~Lakkaraju, and F.~du~Pin~Calmon.
+Inference-time reward hacking in large language models.
+In \emph{NeurIPS}, 2025 (arXiv:2506.19248).
+
+\bibitem{kim2026coverage}
+J.~Kim, J.~Yun, J.~D.~Lee, and K.-S.~Jun.
+Coverage improvement and fast convergence of on-policy preference learning.
+In \emph{ICML}, PMLR 306:59211--59246, 2026.
+
+\bibitem{kwa2024catastrophic}
+T.~Kwa, D.~Thomas, and A.~Garriga-Alonso.
+Catastrophic Goodhart: Regularizing RLHF with KL divergence does not mitigate heavy-tailed reward misspecification.
+In \emph{NeurIPS}, 2024.
+
+\bibitem{li2026onebit}
+X.~Li, L.~Zhao, D.~Shi, J.~Jiang, J.~Gao, and A.~Han.
+Alignment modulo prompt baselines: Learning best-of-$k$ selection from one reward bit.
+Preprint, arXiv:2612.26595, December 2026.
+
+\bibitem{mao2023function}
+Z.-X.~Mao and J.-F.~Tian.
+Monotonicity rules for the ratio of two function series and two integral transforms.
+Preprint, arXiv:2306.04659, June 2023.
+
+\bibitem{mao2024power}
+Z.-X.~Mao and J.-F.~Tian.
+Monotonicity rules for the ratio of power series.
+Preprint, arXiv:2404.18168, April 2024.
+
+\bibitem{monteiropaes2026limits}
+L.~Monteiro~Paes, N.~Mackraz, B.-J.~Theobald, and F.~Danieli.
+Theoretical limits of language model alignment.
+Preprint, arXiv:2605.07105v2, December 2026.
+
+\bibitem{openai2022goodhart}
+OpenAI.
+Measuring Goodhart's law.
+Technical blog post, 2022.
+
+\bibitem{rafailov2023dpo}
+R.~Rafailov, A.~Sharma, E.~Mitchell, S.~Ermon, C.~D.~Manning, and C.~Finn.
+Direct preference optimization: Your language model is secretly a reward model.
+In \emph{NeurIPS}, 2023 (arXiv:2305.18290).
+
+\bibitem{skalse2022defining}
+J.~Skalse, N.~H.~R.~Howe, D.~Krasheninnikov, and D.~Krueger.
+Defining and characterizing reward hacking.
+In \emph{NeurIPS}, 2022 (arXiv:2209.13085).
+
+\bibitem{sriraman2026bon}
+V.~Sriraman and A.~Block.
+Revisiting the (sub)optimality of best-of-$N$ for inference-time alignment.
+In \emph{COLT}, PMLR 336:1--49, 2026.
+
+\bibitem{tamuz2020info}
+O.~Tamuz.
+The value and cost of information: Mini course lecture notes.
+Caltech lecture notes, 2020.
+
+\bibitem{xie2025xpo}
+T.~Xie, D.~J.~Foster, A.~Krishnamurthy, C.~Rosset, A.~Awadallah, and A.~Rakhlin.
+Exploratory preference optimization: Harnessing implicit $Q^*$-approximation for sample-efficient RLHF.
+In \emph{ICLR}, 2025 (arXiv:2405.21046).
+
+\bibitem{xiong2024iterative}
+W.~Xiong, H.~Dong, C.~Ye, Z.~Wang, H.~Zhong, H.~Ji, N.~Jiang, and T.~Zhang.
+Iterative preference learning from human feedback: Bridging theory and practice for RLHF under KL-constraint.
+In \emph{ICML}, 2024 (arXiv:2312.11456).
+
+\bibitem{yang2024asymptotics}
+J.~Q.~Yang, S.~Salamatian, Z.~Sun, A.~T.~Suresh, and A.~Beirami.
+Asymptotics of language model alignment.
+In \emph{ISIT}, 2024 (arXiv:2404.01730).
+
+\bibitem{yu2026curiosity}
+Z.~Yu, Z.~S.~Wu, and A.~Block.
+From curiosity to caution: Mitigating reward hacking for best-of-$N$ with pessimism.
+In \emph{ICLR}, 2026 (arXiv:2604.04648).
+
+\bibitem{zhao2025sharp}
+H.~Zhao, C.~Ye, Q.~Gu, and T.~Zhang.
+Sharp analysis for KL-regularized contextual bandits and RLHF.
+In \emph{NeurIPS}, 2025.
+
+\bibitem{zhao2026offline}
+Q.~Zhao, K.~Ji, H.~Zhao, T.~Zhang, and Q.~Gu.
+Towards a sharp analysis of offline policy learning for $f$-divergence-regularized contextual bandits.
+In \emph{ICLR}, 2026.
+
+\bibitem{zhou2018chernoff}
+Z.~Zhou and P.~Li.
+Non-asymptotic Chernoff lower bound and its application to community detection in stochastic block model.
+Preprint, arXiv:1812.11269, December 2018.
+
+\bibitem{zhu2023principled}
+B.~Zhu, J.~Jiao, and M.~I.~Jordan.
+Principled reinforcement learning with human feedback from pairwise or $K$-wise comparisons.
+In \emph{ICML}, 2023 (arXiv:2301.11270).
+
+\bibitem{zhuang2020consequences}
+S.~Zhuang and D.~Hadfield-Menell.
+Consequences of misaligned AI.
+In \emph{NeurIPS}, 2020.
+}
+\end{thebibliography}
+
+\end{document}

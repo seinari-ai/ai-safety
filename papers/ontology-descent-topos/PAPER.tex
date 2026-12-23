@@ -1,0 +1,540 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+\usepackage{placeins}
+\usepackage{needspace}
+\PassOptionsToPackage{obeyspaces}{url}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={When Does a Latent Value Survive an Ontology Change?},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\B}{\{0,1\}}
+\newcommand{\xor}{\oplus}
+\newcommand{\obs}{\mathrm{obs}}
+\newcommand{\State}{\mathrm{State}}
+\newcommand{\Realizable}{\mathrm{Realizable}}
+\newcommand{\kerop}{\ker}
+\newcommand{\imop}{\mathrm{im}}
+\newcommand{\hol}{\mathrm{hol}}
+\DeclareUrlCommand\code{\def\UrlFont{\normalfont\ttfamily}\def\UrlBigBreaks{\do\_\do\.\do\/}\def\UrlBreaks{\do\_\do\.\do\/}}
+\newcommand{\mcode}[1]{\text{\normalfont\ttfamily\detokenize{#1}}}
+
+\title{When Does a Latent Value Survive an Ontology Change?\\[4pt]
+\large Fibre-Constancy, Latent-Lift Realizability in Nonabelian \v{C}ech $H^1$,\\
+Functorial Observation Refinement, and Interventional Identification}
+\author{Seinari Research}
+\date{December 2026}
+
+\emergencystretch=3em
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A state-level translator across empirically adequate models must be constant on present-reading fibres: naturality across state projections exists uniquely if and only if equal readings on the reference model imply equal target values. This semantic boundary survives deleting the empirical quotient and every injective-reading model, because equal-reading fibre products remain inside the noninjective adequate class. Moreover, empirical adequacy alone compares observable supports without constraining a rival ontology's own physical predicate: complementing both vault occupancy and camera relay while allowing an emptying intervention to flip the relay preserves every paired reading and every branch name, yet defeats the unique natural translator on all $8$ terminal states.
+
+We prove nine theorems (plus the baseline fibre-constancy lemma), all machine-checked in Lean~4.33.0 against Mathlib~v4.33.0's nonabelian \v{C}ech cohomology \mcode{PresheafOfGroups.H1} under \mcode{--trust=0} for arbitrary relational intervention models and possibly noncommutative groups $G$.
+First, when sparse pins and relative trial increments are supplied, unique natural translation is equivalent to Grothendieck descent on the empirical causal site and to triviality of a fixed-cover obstruction class $[\gamma] = 1 \in H^1$ (Theorems~\ref{thm:descent}--\ref{thm:obstruction}); on the canonical elementary cover, $H^1$ is pointed-equivalent to pin-anchored observed-graph gains modulo pin-fixing vertex switching, recovering the anchored cycle-rank count $|G|^{|E| - (|V| - 1)}$ via direct spanning-tree normalization (Theorem~\ref{thm:gain}).
+Second, for general recurrent latent lifts, the classes realized by locally soluble latent targets form the exact pullback kernel $\ker(\obs^* : H^1(X) \to H^1(X_{\mathrm{full}}))$, characterized by vanishing pin-to-pin holonomy along every projected latent walk between pinned states (Theorem~\ref{thm:realizable}). Every observation coarsening $\obs_C = q \circ \obs_F$ induces a functorial pointed pullback $q^* : H^1(X_C) \to H^1(X_F)$ obeying the exact preimage law $\Realizable(X_C) = (q^*)^{-1}(\Realizable(X_F))$ and $\{1\} \subseteq \ker(q^*) \subseteq \Realizable(X_C) \subseteq H^1(X_C)$ (Theorem~\ref{thm:refinement}). On a $4$-state orbit over a $2$-state display, $H^1 \simeq G$ with realizability $h^2 = 1$: $C_2$ realizes $2/2$ classes ($4/8$ pin-fixed targets), $C_3$ realizes $1/3$ ($3/27$ targets, forcing \emph{every} locally soluble $C_3$-target to descend despite $|H^1| = 3$), and noncommutative $S_3$ realizes $4/6$ ($24/216$ targets). On an $8$-state binary-counter tower over noncommutative $S_4$, $q^*(h) = h^2$ realizes $16/24$ coarse classes, puts $10$ classes in $\ker(q^*)$ ($9$ repaired), realizes $10$ fine classes with only $4$ in $\imop(q^*)$ ($6$ single transpositions unlocked), and exhibits non-uniform fibres of sizes $10$, $2$, and $0$, refuting any general product splitting outside branching sensors.
+Third, under an explicit safety information budget combining sparse anchor agreement and intervention-increment faithfulness, natural transport recovers a rival ontology's own physical truth predicate on every state without any state-correspondence map $Y \leftrightarrow X$; withdrawing anchors leaves an exact $|G|$-fold shift ambiguity, and withdrawing increment faithfulness yields the inverted-relay vault failure (Theorem~\ref{thm:identification}).
+For branching sensors, $H^1(X_{\mathrm{full}}) = \{1\}$ recovers full realizability $|G|^{|B|-|D|}$ and a product splitting whose residual is canonical and whose complement is canonical on $\ker(q^*)$ yet section-dependent away from it (Theorems~\ref{thm:branching}--\ref{thm:splitting}); in the vault experiment, $64$ coarse classes split into $1$ initially trivial, $3$ repaired, and $60$ still obstructed (uniform fibre size $4$ over $16$ fine classes; $256$ Boolean targets split into $4$, $12$, and $240$).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+When an AI system shifts from one internal world model to another that remains empirically adequate—the \emph{ontological crisis} problem~\cite{deblanc2011} and the \emph{ontology identification} core of Eliciting Latent Knowledge (ELK)~\cite{christiano2021elk}—when can a group-valued latent predicate $P : \State(X) \to G$ on the reference model $X$ be transported canonically to every empirically adequate replacement $Y$?
+
+Three distinct questions are often conflated in informal discussions:
+\begin{enumerate}
+\item \textbf{Naturality over empirical adequacy:} Which predicates $P$ admit a unique state-level translation $T_Y : \State(Y) \to G$ commuting with all state projections between empirically adequate models?
+\item \textbf{Cohomological obstruction and latent-lift realizability:} Given sparse trusted pins and relative trial increments, when does local calibration glue globally, and which abstract classes in nonabelian \v{C}ech $H^1$ actually arise from locally soluble latent dynamics lifting the observed transition graph?
+\item \textbf{Rival-ontology identification:} Under what additional interventional hypotheses does the resulting natural translator agree with a rival model's \emph{own} physical truth predicate on every state, without assuming a state-correspondence map $Y \leftrightarrow X$?
+\end{enumerate}
+
+This paper answers all three questions sharply in a unified, machine-checked Lean~4.33.0 development built directly on Mathlib~v4.33.0's nonabelian \v{C}ech cohomology \mcode{PresheafOfGroups.H1}. Table~\ref{tab:summary} summarizes the main theorems.
+
+\begin{table}[t]
+\centering
+\small
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{6.2cm} >{\raggedright\arraybackslash\footnotesize}p{5.6cm} @{}}
+\toprule
+\textbf{Result} & \textbf{Exact Characterization} & \textbf{Primary Lean Declarations} \\
+\midrule
+Lemma~\ref{lem:natural} \& Thm~\ref{thm:noninj} &
+Unique natural translation $\iff$ present-reading fibre-constancy, even on \mcode{NonInjectiveAdequate X}. &
+\mcode{Latent.natural_iff_factors}, \mcode{noninjective_unique_iff_fibreConstant} \\
+Thms~\ref{thm:descent}--\ref{thm:obstruction} &
+Unique natural translation $\iff$ Grothendieck descent on site $J$ $\iff$ $[\gamma] = 1 \in H^1(K, U)$. &
+\mcode{ontologyInvariance_iff_descent}, \mcode{Latent.translation_iff_H1} \\
+Theorem~\ref{thm:gain} &
+Elementary $H^1 \simeq$ pin-anchored gains modulo vertex switching; rooted tree gives $|G|^{|E|-(|V|-1)}$. &
+\mcode{elemH1EquivGainClass}, \mcode{RootedTree.tree_class_count} \\
+Thms~\ref{thm:realizable}--\ref{thm:refinement} &
+$\Realizable(X) = \ker(\obs^*) =$ trivial latent pin-to-pin holonomy; $\Realizable(X_C) = (q^*)^{-1}(\Realizable(X_F))$. &
+\mcode{realizable_iff_pullback_full_eq_one}, \mcode{realizable_coarsen_iff} \\
+Theorem~\ref{thm:identification} &
+$[\gamma]=1$ + \mcode{AnchorProtocol} + \mcode{IncrementFaithful} recovers rival's physical truth; dropping either fails sharply. &
+\mcode{identifies_faithful_rival_of_H1}, \mcode{shift_injective}, \mcode{Vault.antiVault} \\
+Thms~\ref{thm:branching}--\ref{thm:splitting} &
+Branching sensors: $H^1 \simeq G^{|B|-|D|}$, full realizability, product splitting, canonical residual, exact vault counts. &
+\mcode{Sensor.classification}, \mcode{Sensor.split}, \mcode{repaired_class_count} \\
+\bottomrule
+\end{tabular}
+\caption{Overview of results and Lean~4.33.0 declarations in namespace \mcode{Grounding}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Related work.}
+Beyond ontological crises~\cite{deblanc2011}, ELK~\cite{christiano2021elk,friedl2026impossibility}, and natural abstraction~\cite{wentworth2022}, causal abstraction~\cite{geiger2025causal} and sheaf-theoretic networks of causal abstractions~\cite{dacunto2025} align causal models via explicit abstraction maps or connection Laplacians, whereas we characterize universal transport across all empirically adequate models via nonabelian \v{C}ech $H^1$. Sheaf and \v{C}ech obstructions to global sections were developed for contextuality in~\cite{abramsky2011,abramsky2012,caru2017}; classical torsor descent appears in the Stacks Project~\cite{stacks03AI}, and synchronization via flat bundles in~\cite{gao2016}. Gain graphs and vertex switching originate with Zaslavsky~\cite{zaslavsky1989}, and spanning-tree switching counts for connected gain graphs up to simultaneous conjugation are given by Cavaleri and Donno~\cite{cavaleri2022}. Our formal bridge goes strictly beyond observed-graph switching by characterizing the \emph{realizable} latent-lift kernel $\ker(\obs^*)$, proving the functorial refinement preimage law with non-uniform fibres over noncommutative $S_4$, and closing the semantic loop to rival-ontology identification. Full source-by-source comparisons with URLs appear in \mcode{LITERATURE.md}.
+
+\section{Empirical Adequacy and the Fibre-Constancy Boundary}
+\label{sec:boundary}
+
+Fix a type $I$ of intervention labels and a type $O$ of present observations. A \emph{world model} $X$ (\mcode{WorldModelSite I O} in \mcode{Grounding/Site.lean}) consists of a small type $\State(X)$ of latent states, a reading map $\obs_X : \State(X) \to O$, and a transition relation $\mathrm{step}_X(s, a, t)$ meaning that applying intervention $a \in I$ at state $s$ can reach state $t$. Deterministic, partial, and nondeterministic dynamics are all admitted. The empirical support protocol records:
+\[
+V(X) := \{\, \obs_X(s) \mid s \in \State(X) \,\} \subseteq O, \qquad
+E(X) := \{\, (\obs_X(s), a, \obs_X(t)) \mid \mathrm{step}_X(s, a, t) \,\} \subseteq O \times I \times O.
+\]
+Two models $X$ and $Y$ are \emph{empirically adequate} for each other (\code{Adequate X Y}) if $V(Y) = V(X)$ and $E(Y) = E(X)$. This is a support protocol (the recurrent orbit in Section~\ref{sec:tests} satisfies the strictly stronger property of equality of all finite passive observation streams).
+
+A \emph{projection} $q : Y \to Z$ (\code{Projection Y Z}) is a surjection $q : \State(Y) \to \State(Z)$ preserving readings ($\obs_Z(q(s)) = \obs_Y(s)$), sending transitions to transitions of the same label, and lifting every target transition $\mathrm{step}_Z(z_1, a, z_2)$ to some source transition $\mathrm{step}_Y(y_1, a, y_2)$ with $q(y_1) = z_1$ and $q(y_2) = z_2$.
+
+Fix a group $G$ (possibly noncommutative) and a latent predicate $P : \State(X) \to G$ on reference model $X$. A \emph{natural state translator} $T$ assigns to every adequate model $Y$ a state function $T_Y : \State(Y) \to G$ such that $T_X = P$ and $T_Y = T_Z \circ q$ for every projection $q : Y \to Z$ between adequate models (\code{Translates P T}). Write \code{UniquelyTranslatableAcrossModels P} if exactly one such family $T$ exists.
+
+\begin{lemma}[Natural translation equals fibre-constancy]
+\label{lem:natural}
+For any model $X$ and predicate $P : \State(X) \to G$ (\code{Latent.natural_iff_factors}, \code{Latent.factors_iff}), the following are equivalent:
+\begin{enumerate}
+\item There exists a unique natural state translator $T$ for $P$ across all adequate models.
+\item $P = f \circ \obs_X$ for some function $f : V(X) \to G$.
+\item $P$ is \emph{fibre-constant}: $\obs_X(s) = \obs_X(t) \implies P(s) = P(t)$ for all $s, t \in \State(X)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Construct the empirical quotient model $Q = \mcode{record X}$ with state space $V(X)$, identity reading, and transition relation $E(X)$ (\code{record_adequate}). Every adequate model $Y$ projects onto $Q$ via $\obs_Y$ (\code{collapse}). Naturality at $X \to Q$ gives $P = T_Q \circ \obs_X$. Conversely, defining $T_Y := f \circ \obs_Y$ is natural for every projection because projections preserve readings; uniqueness follows because $X \to Q$ is surjective, pinning $T_Q = f$, and $Y \to Q$ then pins every $T_Y$. Choosing a witness per realized reading gives $(3) \implies (2)$.
+\end{proof}
+
+\paragraph{Equal-reading fibre products: why deleting \mcode{record X} changes nothing.}
+One might wonder whether Lemma~\ref{lem:natural} is an artifact of admitting the collapsed quotient \code{record X} with injective reading map. It is not. Given any two adequate models $Y, Z$, form their equal-reading fibre product \code{pair Y Z} with state type $\{(y, z) \in \State(Y) \times \State(Z) \mid \obs_Y(y) = \obs_Z(z)\}$, reading $(y, z) \mapsto \obs_Y(y)$, and componentwise transitions of equal action label (\code{Grounding/Identification.lean}). Both coordinate projections \code{pair_fst}, \code{pair_snd} are surjective and lift every target trial by pairing against an equal-reading witness in the opposite factor (\code{pair_adequate}). Moreover, if $\obs_Y$ is noninjective, then $\obs_{\mathrm{pair}(Y, Z)}$ is noninjective as well (\code{pair_noninjective_left}).
+
+\begin{theorem}[Semantic boundary on noninjective models]
+\label{thm:noninj}
+Let \code{NonInjectiveAdequate X} be the class of adequate models whose reading map is not injective (\code{noninjective_exists_iff_fibreConstant}, \code{noninjective_unique_iff_fibreConstant}). Then $\mcode{record X} \notin \mcode{NonInjectiveAdequate X}$ (\code{record_not_noninjective}). Whenever $\obs_X$ is noninjective, the following are equivalent:
+\begin{enumerate}
+\item There exists a natural translator for $P$ defined solely on \code{NonInjectiveAdequate X}.
+\item There exists a unique such translator on \code{NonInjectiveAdequate X}.
+\item $P$ is fibre-constant on $\obs_X$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $\obs_X$ is noninjective, $\mcode{pair X X} \in \mcode{NonInjectiveAdequate X}$. For any $s, t \in \State(X)$ with $\obs_X(s) = \obs_X(t)$, naturality along \code{pair_fst} and \code{pair_snd} gives $P(s) = T_{\mathrm{pair}(X,X)}(s, t) = P(t)$. For uniqueness, any two translators on \code{NonInjectiveAdequate X} agree on every $Y$ in the class by pulling back to $\mcode{pair X Y} \in \mcode{NonInjectiveAdequate X}$. Sufficiency pulls back a factor $f : V(X) \to G$ along $\obs_Y$.
+\end{proof}
+
+\section{The Empirical Causal Site, Grothendieck Descent, and Nonabelian \texorpdfstring{\v{C}ech $H^1$}{Cech H1}}
+\label{sec:descent}
+
+Equip \code{WorldModelSite I O} with a thin preorder category structure: there is a unique morphism $Y \to X$ iff $V(Y) \subseteq V(X)$ and $E(Y) \subseteq E(X)$ (\code{Refines} in \code{Grounding/Site.lean}). Unlike state projections, site morphisms record empirical-support containment without choosing latent preimages. Define two elementary probe models: an isolated point \code{point x} with $V = \{x\}, E = \varnothing$, and a two-state arc \code{arc x a y} with $V = \{x, y\}, E = \{(x, a, y)\}$ (including self-loops $x = y$). A sieve $S$ on $X$ lies in the Grothendieck topology $J$ (\code{CausalCoverage}, \code{J}) iff $S$ contains every elementary point and arc refining $X$. For any family $(U_i \to X)$, this holds iff $\bigcup_i V(U_i) = V(X)$ and $\bigcup_i E(U_i) = E(X)$ (\code{covering_iff}).
+
+For any vertex predicate and edge relation on $G$-valued functions $V(Y) \to G$, the presheaf of valid local labelings is a sheaf for $J$ (\code{Rule.isSheaf}): a compatible family on a covering sieve determines a unique value on every point test and satisfies every arc test by restriction to that arc.
+
+\paragraph{Local semantic data: sparse pins and relative trial increments.}
+Equip $X$ with a predicate $\mathrm{pin} : \State(X) \to \mathrm{Prop}$ selecting at least one trusted reference state in every weak connected component of the latent transition graph (\code{Latent.reaches} in \code{Grounding/Descent.lean}). (Weak connectivity uses undirected chains of equalities, not invertible physical actions.) Given $P : \State(X) \to G$, the local solution sheaf $F_P$ assigns to each $Y \to X$ the functions $u : V(Y) \to G$ obeying:
+\begin{enumerate}
+\item \emph{Pin anchoring:} $u(\obs_X(s)) = P(s)$ whenever $s$ is pinned and $\obs_X(s) \in V(Y)$.
+\item \emph{Relative increments:} For every displayed trial $(x, a, y) \in E(Y)$ and \emph{every} latent realization $\mathrm{step}_X(s, a, t)$ with $\obs_X(s) = x$ and $\obs_X(t) = y$,
+\[
+u(x) \cdot \bigl(P(s)^{-1} P(t)\bigr) = u(y).
+\]
+\end{enumerate}
+For Boolean predicates, we embed $\B \hookrightarrow \mathrm{Perm}(\B)$ via $\mathrm{false} \mapsto 1$ and $\mathrm{true} \mapsto \mathrm{swap}$ (\code{bit}, \code{bit_injective}). Write \code{SatisfiesGrothendieckDescent J P} if every covering sieve of $X$ carries a unique compatible family of local $F_P$-solutions (in Mathlib's \code{Presieve.FamilyOfElements.Compatible}).
+
+\begin{theorem}[Ontology invariance iff Grothendieck descent]
+\label{thm:descent}
+For every pinned target $P$ on $X$ (see \code{ontologyInvariance_iff_descent} and \code{translation_iff_matching}),
+\[
+\mcode{UniquelyTranslatableAcrossModels P} \iff \mcode{SatisfiesGrothendieckDescent J P}.
+\]
+Equivalently, a unique compatible family exists on any single fixed covering sieve of $X$.
+\end{theorem}
+
+\begin{proof}
+Any reading factor $f$ from Lemma~\ref{lem:natural} satisfies both local equations globally and restricts to a unique compatible family on every sieve. Conversely, given a compatible family on a covering sieve, the sheaf condition \code{Rule.isSheaf} glues it to a global solution $u : V(X) \to G$. On any latent step $\mathrm{step}_X(s, a, t)$, right-multiplying $u(\obs_X(s)) P(s)^{-1} P(t) = u(\obs_X(t))$ by $P(t)^{-1}$ yields
+\[
+u(\obs_X(s)) P(s)^{-1} = u(\obs_X(t)) P(t)^{-1}
+\]
+(\code{Latent.error_constant}). Hence the left calibration error $s \mapsto u(\obs_X(s)) P(s)^{-1}$ is constant on every weak component. Since each component contains a pin where the ratio is $1$, we obtain $u(\obs_X(s)) = P(s)$ for every state $s$ (\code{Latent.recovers}), proving fibre-constancy and uniqueness (\code{Latent.solutions_unique}) and completing the equivalence via Lemma~\ref{lem:natural}.
+\end{proof}
+
+\paragraph{Calibration torsor and nonabelian \v{C}ech $H^1$.}
+Fix a covering family $U = (U_i \to X)_{i \in \Lambda}$ on which local solutions $p_i \in F_P(U_i)$ exist (\code{Grounding/Obstruction.lean}). Define the group sheaf $K = \mcode{P.gauges}$ assigning to $Y$ the pointwise group of functions $c : V(Y) \to G$ equal to $1$ on pinned readings and constant across every edge in $E(Y)$ (\code{gauges_isSheaf}). Left multiplication $(c, u) \mapsto c \cdot u$ acts simply transitively on every nonempty $F_P(Y)$ because trial increments sit on the right and cancel in $u \cdot v^{-1}$ (\code{Latent.torsor}). On each common refinement $T \to U_i, T \to U_j$, define the transition gauge
+\[
+\gamma_{ij}(T) := p_i|_T \cdot (p_j|_T)^{-1} \in K(T).
+\]
+This satisfies naturality and the cocycle identity $\gamma_{ij} \gamma_{jk} = \gamma_{ik}$, defining a Mathlib \code{PresheafOfGroups.OneCocycle} and a pointed cohomology class $[\gamma] \in H^1(K, U)$ independent of the choice of local frames $p_i$ (\code{Latent.frame_independence}).
+
+\begin{theorem}[Complete cohomological obstruction]
+\label{thm:obstruction}
+For any covering family $U$ admitting local frames $p_i \in F_P(U_i)$ (\code{Latent.translation_iff_H1}, \code{descent_iff_H1}, \code{cover_independence}),
+\begin{align*}
+\mcode{UniquelyTranslatableAcrossModels P}
+&\iff \mcode{SatisfiesGrothendieckDescent J P} \\
+&\iff [\gamma] = 1 \in H^1(K, U).
+\end{align*}
+Moreover, if every elementary point and arc admits a local solution, the canonical elementary cover supplies frames, and triviality of $[\gamma]$ is independent of the choice of locally soluble cover (\code{cover_independence}, \code{translation_iff_elementary}).
+\end{theorem}
+
+\begin{proof}
+By Mathlib's quotient relation for $H^1(K, U)$, $[\gamma] = 1$ iff there exist $c_i \in K(U_i)$ such that $c_i|_T \cdot \gamma_{ij}(T) = c_j|_T$ on every common test $T$ (\code{trivialization_iff}). Right-multiplying by $p_j|_T$ turns this into $(c_i p_i)|_T = (c_j p_j)|_T$, i.e., a compatible family of local solutions glued by the sheaf condition to a global solution (\code{obstruction_iff_solution}). Conversely, a global solution yields $c_i := u|_{U_i} \cdot p_i^{-1} \in K(U_i)$ trivializing $\gamma$. Combining with Theorem~\ref{thm:descent} finishes the proof.
+\end{proof}
+
+Notice that obstructions separate cleanly into two stages: (i)~local inconsistency on an elementary point or arc (where no cover admits frames), and (ii)~global non-triviality $[\gamma] \neq 1 \in H^1(K, U)$ despite local solubility on every elementary test.
+
+\section{Anchored Gain Graphs, Latent-Lift Realizability, and Functorial Refinement}
+\label{sec:realization}
+
+Because the gauge sheaf $K = \mcode{S.gauges G}$ depends only on the pinned model $S = (X, \mathrm{pin})$ (\code{Pinned X} in \code{Grounding/Realization.lean}) and not on the target values $P$, every locally soluble target on $(X, S)$ has its obstruction class in the common pointed set
+\[
+\mcode{S.ElemH1 G} := H^1\bigl(\mcode{S.gauges G}, (\mcode{elementary X}).U\bigr).
+\]
+
+\subsection{Anchored Gain Graphs and Direct Spanning-Tree Normalization}
+
+An \emph{admissible observed gain} $\alpha \in \mcode{S.Gain G}$ assigns $\alpha(e) \in G$ to each displayed edge $e = (x, a, y) \in E(X)$ such that $\alpha(e) = 1$ on displayed self-loops ($x = y$) and $\alpha(e) = 1$ whenever both $x$ and $y$ are pinned readings. Two gains $\alpha, \beta$ are \emph{pin-switching equivalent} ($\alpha \sim \beta$) if there exists a vertex map $f : V(X) \to G$ with $f(x) = 1$ on every pinned reading such that $\beta(e) = f(\mathrm{src}\,e) \cdot \alpha(e) \cdot f(\mathrm{tgt}\,e)^{-1}$ for all $e \in E(X)$. Denote the quotient pointed set by \code{S.GainClass G}.
+
+\begin{theorem}[Gain-graph presentation and spanning-tree normalization]
+\label{thm:gain}
+For every pinned model $(X, S)$ and group $G$ (\code{elemH1EquivGainClass}, \code{RootedTree.treeClassification}, \code{RootedTree.tree_class_count}):
+\begin{enumerate}
+\item There is a canonical pointed bijection $\mcode{S.ElemH1 G} \simeq \mcode{S.GainClass G}$ sending a cocycle $\gamma$ to the gain $e \mapsto l(e)^{-1} r(e)$, where $l(e), r(e) \in G$ are the evaluations of $\gamma$ on the overlaps of \code{arc e} with its source and target point charts.
+\item If $(X, S)$ has a single pinned reading $x_0$ and a rooted spanning tree $T$ of the observed graph (with parent edges of arbitrary orientation and depth function), then every gain admits a unique pin-fixing vertex switching setting $\alpha(e) = 1$ on all tree edges, yielding a bijection
+\[
+\mcode{S.ElemH1 G} \simeq \bigl(\{e \in E(X) \mid \mathrm{src}\,e \neq \mathrm{tgt}\,e \land e \notin T\} \to G\bigr).
+\]
+For finite loop-free observed graphs, $|\mcode{S.ElemH1 G}| = |G|^{|E(X)| - (|V(X)| - 1)}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Under a zero-cochain $c$, the constant gauge on \code{arc e} cancels in $l(e)^{-1} r(e)$, leaving vertex switching by $c_{\mathrm{pt}}$ fixing pinned readings. Conversely, given a gain $\alpha$, setting $l_\alpha(e) = 1$ on unpinned sources (and $r_\alpha(e) = \alpha(e)$ or its anchored variant) constructs a cocycle on all overlaps via point tests; switching equivalences lift to cohomologous cocycles. For a rooted spanning tree $T$, strong induction on vertex depth determines the unique pin-fixing vertex map $f$ neutralizing all tree edges, leaving $|E(X)| - (|V(X)| - 1)$ free non-tree edges.
+\end{proof}
+
+Theorem~\ref{thm:gain} matches Cavaleri and Donno's cycle-rank count $m - n + 1$ for connected gain graphs~\cite{cavaleri2022}, with the anchored pin removing simultaneous conjugation.
+
+\subsection{Exact Latent-Lift Realizability and Functorial Observation Refinement}
+
+For any observation coarsening $q : O_1 \to O_2$, define \code{coarsenModel X q} with the same latent states and transitions and observation $q \circ \obs_X$. Pulling back admissible gains along $(x, a, y) \mapsto (q(x), a, q(y))$ respects pin-switching and induces a canonical pointed pullback map
+\[
+q^* = \mcode{S.pullback q} : (\mcode{S.coarsen q}).\mcode{ElemH1 G} \longrightarrow \mcode{S.ElemH1 G}.
+\]
+In particular, the full-state model $X_{\mathrm{full}} = \mcode{fullModel X}$ (with $\obs = \mathrm{id}$) carries the canonical pullback $\obs^* = \mcode{S.full.pullback X.obs} : \mcode{S.ElemH1 G} \to \mcode{S.full.ElemH1 G}$. Along any undirected observed walk $w$ between pinned readings, the path product $w.\hol(\alpha)$ is strictly invariant under pin-fixing switching (\code{ObsWalk.classHol}).
+
+\begin{theorem}[Exact latent-lift realizability]
+\label{thm:realizable}
+For every pinned model $(X, S)$, every group $G$, and every class $c \in \mcode{S.ElemH1 G}$ (\code{realizable_iff_pullback_full_eq_one}, \code{realizable_iff_latent_holonomy_one}), the following are equivalent:
+\begin{enumerate}
+\item $\mcode{S.Realizable c}$: $c$ is the obstruction class of some locally soluble latent target $P : \State(X) \to G$.
+\item $\obs^*(c) = 1$ in $\mcode{S.full.ElemH1 G}$.
+\item For every undirected latent walk $w$ in $X$ between pinned states $s, t$, the projected observed walk $w.\mathrm{project}$ has trivial holonomy $(w.\mathrm{project}).\mathrm{classHol}(c) = 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+$(1) \implies (2)$: Pulling back local frames of $P$ along $\obs_X$ yields local frames on $X_{\mathrm{full}}$, where $P$ trivially factors through $\mathrm{id}$, forcing $\obs^*(c) = 1$.
+$(2) \implies (1)$: If $\obs^*([\alpha]) = 1$, a trivializing vertex switching $f : \State(X) \to G$ on $X_{\mathrm{full}}$ satisfies $f(s) = 1$ on pinned states and $f(s)^{-1} f(t) = \alpha(\obs_X(s), a, \obs_X(t))$ on every latent step $\mathrm{step}_X(s, a, t)$. Taking $P := f$ defines a locally soluble target whose elementary obstruction has gain $\alpha$ and class $c$.
+$(2) \iff (3)$: On any pinned model, a gain is switching-equivalent to $1$ if and only if its holonomy vanishes on every walk between pinned vertices (\code{gain_equiv_one_iff_pin_holonomy}).
+\end{proof}
+
+\begin{theorem}[Functorial observation refinement and preimage law]
+\label{thm:refinement}
+For every observation coarsening $q : O_1 \to O_2$ (\code{pullback_comp}, \code{kernel_iff_fine_holonomy_one}, \code{realizable_coarsen_iff}, \code{repaired_iff_kernel}):
+\begin{enumerate}
+\item $q^*$ is functorial (\code{pullback_id}, \code{pullback_comp}), preserves the basepoint $1$, and commutes with realizing coarse-locally-soluble targets (\code{pullback_realize}).
+\item $q^*(c) = 1$ if and only if $c$ has trivial holonomy on the $q$-image of every fine observed walk between pinned readings.
+\item \textbf{Exact preimage law:} $\Realizable(X_C) = (q^*)^{-1}(\Realizable(X_F))$. In particular,
+\[
+\{1\} \subseteq \ker(q^*) \subseteq \Realizable(X_C) \subseteq H^1(X_C),
+\]
+and a coarse-locally-soluble target is repaired by refining $q \circ \obs_X$ to $\obs_X$ if and only if its coarse class lies in $\ker(q^*) \setminus \{1\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Functoriality gives $(q \circ \obs_X)^* = \obs_X^* \circ q^*$. Applying Theorem~\ref{thm:realizable} immediately yields $(3)$; $(2)$ follows from the walk-holonomy criterion on the fine observed graph.
+\end{proof}
+
+\subsection{Concrete Recurrent Separations Beyond Observed-Graph Synchronization}
+\label{sec:recurrent}
+
+When the latent graph is a tree, $H^1(X_{\mathrm{full}}) = \{1\}$ and Theorem~\ref{thm:realizable} gives $\Realizable(X) = H^1(X)$. For recurrent latent dynamics, latent cycles impose nontrivial group equations inside $H^1(X)$ that observed-graph switching alone cannot see (\code{Grounding/Recurrent.lean}).
+
+\paragraph{Four-state orbit over a two-state display.}
+Take states $\B \times \B$ with transition $(b, d) \mapsto (\neg b, d \xor b)$, readout $\obs(b, d) = b$, and pin $(0, 0)$. The observed graph is a $2$-cycle $0 \to 1 \to 0$, so $\mcode{orbit4H1Equiv}$ identifies $H^1 \simeq G$ via the $2$-cycle holonomy $h = \alpha(0 \to 1)\alpha(1 \to 0)$. Because the latent $4$-cycle projects to the square of the observed $2$-cycle, Theorem~\ref{thm:realizable} gives
+\[
+\Realizable(h) \iff h^2 = 1 \qquad (\mcode{orbit4_realizable_iff}),
+\]
+and pin-fixed locally soluble targets biject with $G \times \{h \in G \mid h^2 = 1\}$ (\code{orbit4TargetsEquiv}). Evaluating across $C_2$, $C_3$, and noncommutative $S_3 = \mathrm{Perm}(\mathrm{Fin}\,3)$ (\code{orbit4_benchmark_counts}) gives Table~\ref{tab:orbit4}. In particular, on $C_3$, \emph{every} locally soluble $C_3$-valued target must descend and translate uniquely (\code{orbit4_C3_every_locally_soluble_descends}) even though $|H^1| = 3$: observed-graph synchronization sees two nontrivial $C_3$ classes, but the latent-lift kernel excludes both.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{} l r r r @{}}
+\toprule
+\textbf{Group $G$} & $|H^1|$ & \textbf{Realizable classes} & \textbf{Pin-fixed locally soluble targets} \\
+\midrule
+$C_2$ (\code{Polarity}) & 2 & 2 / 2 & 4 / 8 \\
+$C_3$ & 3 & \textbf{1 / 3} & 3 / 27 \\
+$S_3$ (\code{Perm (Fin 3)}) & 6 & \textbf{4 / 6} & 24 / 216 \\
+\bottomrule
+\end{tabular}
+\caption{Exact latent-lift realizability on the $4$-state orbit over a $2$-state display (\mcode{orbit4_benchmark_counts}).}
+\label{tab:orbit4}
+\end{table}
+
+\paragraph{Eight-state binary-counter tower over noncommutative $S_4$.}
+Take states $\B^3$ with 3-bit counter transition $(b, d, z) \mapsto (\neg b, d \xor b, z \xor (b \land d))$, coarse readout $b$ ($2$-cycle), intermediate readout $(b, d)$ ($4$-cycle), coarsening $q = \mathrm{Prod.fst}$, and pin $(0,0,0)$. Both $H^1(X_C)$ and $H^1(X_M)$ biject with $G$, and the canonical pullback is the squaring map $q^*(h) = h^2$ (\code{tower_pullback_eq_sq}). By Theorems~\ref{thm:realizable}--\ref{thm:refinement}, $\Realizable(X_M) = \{h' \mid h'^2 = 1\}$ and $\Realizable(X_C) = \{h \mid h^4 = 1\}$ (\code{tower_mid_realizable_iff}, \code{tower_coarse_realizable_iff}). Taking noncommutative $G = S_4 = \mathrm{Perm}(\mathrm{Fin}\,4)$ (\code{tower_S4_structure}, \code{tower_S4_no_product_splitting}):
+\begin{itemize}
+\item $|H^1(X_C)| = 24$, while $|\Realizable(X_C)| = 16$ (the $8$ three-cycles are excluded);
+\item $|\ker(q^*)| = 10$: $1$ initially trivial class plus $9$ classes repaired by refining $b \mapsto (b, d)$;
+\item $|\Realizable(X_M)| = 10$, while $|q^*(\Realizable(X_C))| = 4$: only the Klein subgroup $V_4 = \{1, (0\,1)(2\,3),\allowbreak (0\,2)(1\,3),\allowbreak (0\,3)(1\,2)\}$ lies in $\imop(q^*)$, whereas the $6$ single transpositions are unlocked by refinement because odd permutations are not squares in $S_4$;
+\item The fibres of $q^*$ over $\Realizable(X_M)$ are \textbf{non-uniform}: size $10$ over $1$, size $2$ over $(0\,2)(1\,3)$, and size $0$ over $(0\,1)$. Consequently, no product splitting $\Realizable(X_C) \simeq \Realizable(X_M) \times K$ exists ($10 \nmid 16$), refuting any general product splitting outside branching sensors.
+\end{itemize}
+
+\section{Safety Information Budget and Rival-Ontology Identification}
+\label{sec:identification}
+
+Naturality (\code{Translates P T}) transports a value across adequate models using empirical support alone and never inspects a rival model's own physical predicate. Table~\ref{tab:budget} makes explicit which quantities are supplied to the auditor and which are determined.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.1cm} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{7.4cm} @{}}
+\toprule
+\textbf{Quantity} & \textbf{Supplied?} & \textbf{Role} \\
+\midrule
+Present reading $\obs(s)$ & Yes (runtime input) & Reporter sees only present state, not action history. \\
+Action label $a \in I$ & Calibration only & Used in increment law; not passed to $T_Y$. \\
+Sparse pins $P|_{\mathrm{pin}}$ & Yes (1 per comp.) & Removes global left-multiplication ambiguity. \\
+Reference increments $P(s)^{-1} P(t)$ & Yes (calibration) & Relative change along displayed transitions. \\
+Rival anchors (\code{AnchorProtocol}) & For rival ID & Sparse states in $Y$ matching equal-reading pins in $X$. \\
+Rival increments (\code{IncrementFaithful}) & For rival ID & Rival interventions induce matching relative change in $R.\mathrm{truth}$. \\
+State map $Y \leftrightarrow X$ / unpinned $R.\mathrm{truth}$ & \textbf{No} (output) & Recovered on every state by Theorem~\ref{thm:identification}(1). \\
+\bottomrule
+\end{tabular}
+\caption{Information budget separating empirical calibration data from rival-ontology identification.}
+\label{tab:budget}
+\end{table}
+
+Let $R = (Y, \mathrm{adequate}, \mathrm{truth})$ (\code{Rival X G} in \code{Grounding/Identification.lean}) be an adequate rival model $Y$ equipped with its own physical predicate $R.\mathrm{truth} : \State(Y) \to G$. Say $R$ satisfies \code{AnchorProtocol P R} if every weak component of $Y$ contains an anchor state whose reading matches some pinned state $x$ of $X$ with $R.\mathrm{truth}(y) = P(x)$, and \code{IncrementFaithful P R} if every transition $\mathrm{step}_Y(y_1, a, y_2)$ induces the same relative change $R.\mathrm{truth}(y_1)^{-1} R.\mathrm{truth}(y_2) = P(x_1)^{-1} P(x_2)$ as any matching observed reference transition $\mathrm{step}_X(x_1, a, x_2)$.
+
+\begin{theorem}[Rival identification and sharp necessity of every premise]
+\label{thm:identification}
+In \code{Grounding/Identification.lean} and \code{Grounding/Examples.lean}:
+\begin{enumerate}
+\item {\raggedright \textbf{Identification} (\code{identifies_faithful_rival}, \code{identifies_faithful_rival_of_H1}): If $[\gamma] = 1$ (yielding unique natural translator $T$), and $R$ satisfies \code{AnchorProtocol P R} and \code{IncrementFaithful P R}, then $T_Y(y) = R.\mathrm{truth}(y)$ for \emph{every} state $y \in \State(Y)$, with no state-correspondence map between $X$ and $Y$.\par}
+\item \textbf{Withdrawing anchors} (\code{shift_incrementFaithful}, \code{shift_disagrees}, \code{shift_injective}): For every $g \in G$, left-shifting $R.\mathrm{truth}$ to $y \mapsto g \cdot R.\mathrm{truth}(y)$ preserves empirical adequacy and \code{IncrementFaithful}, disagrees on every state whenever $g \neq 1$, and produces $|G|$ distinct indistinguishable predicates on any nonempty rival.
+\item \textbf{Withdrawing increment faithfulness} (\code{Vault.antiVault_defeats_natural_translation}, \code{Vault.antiVault_not_incrementFaithful}): In the vault inspection protocol ($H^1 = 1$), complementing both occupancy and camera inversion $(d, r, z) \mapsto (\neg d, \neg r, z)$ while letting the emptying intervention flip the relay preserves the exact paired reading $(d \xor r, r)$ on every branch name (\code{antiVault_adequate}) and satisfies \code{AnchorProtocol} at the initial state, yet the unique natural translator disagrees with the rival's physical occupancy on \emph{all $8$ terminal states}.
+\item \textbf{Withdrawing $[\gamma] = 1$:} By Theorems~\ref{thm:noninj} and~\ref{thm:obstruction}, no natural state translator exists at all, even when restricted to \code{NonInjectiveAdequate X}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Under \code{IncrementFaithful}, matching each rival step to an empirical reference transition via \code{Adequate} shows $y \mapsto T_Y(y) \cdot R.\mathrm{truth}(y)^{-1}$ is constant along weak components of $Y$; \code{AnchorProtocol} pins this ratio to $1$ on each component, giving $T_Y = R.\mathrm{truth}$. Left shifts cancel in $(g q_1)^{-1}(g q_2) = q_1^{-1} q_2$. The inverted-relay vault is verified directly across all $(d, r, z) \in \B^3$.
+\end{proof}
+
+\section{Branching Sensors, Section Dependence, and Finite Case Studies}
+\label{sec:branching}
+
+\subsection{Branching Classification and Product Splitting}
+
+Let $B$ be a nonempty set of interventions and $r : B \to D$ a surjective observation channel with chosen section $s : D \to B$ ($r(s(d)) = d$) (\code{Sensor} in \code{Grounding/Branching.lean}). Starting from a single pinned root, applying $b \in B$ transitions to terminal state $b$ with reading $r(b)$. Using one chart per branch edge, every chart gauge is forced to be $1$ (\code{Sensor.rigid}), so cohomologous cocycles have identical evaluations (\code{same_eval}).
+
+\begin{theorem}[Branching sensor classification]
+\label{thm:branching}
+For the branch cover of $r : B \to D$ and any group $G$ (\code{Sensor.classification}, \code{realizes_all}, \code{class_count}), there is a pointed bijection
+\[
+H^1(r; G) \simeq \{x : B \to G \mid \forall d \in D,\ x(s(d)) = 1\}, \qquad
+[p] \longmapsto \bigl(b \mapsto p(b) \cdot p(s(r(b)))^{-1}\bigr).
+\]
+Every class is realized by a latent target, and for finite $B$ and $G$, $|H^1(r; G)| = |G|^{|B| - |D|}$ (matching Theorem~\ref{thm:gain} at $m = |B|$, $n = 1 + |D|$).
+\end{theorem}
+
+Now let $q : D \to O$ coarsen the observation channel (so refining $q \circ r$ to $r$ adds a diagnostic readout while keeping latent states and target values fixed; \code{Grounding/Experiment.lean}).
+
+\begin{theorem}[Branching splitting, section dependence, and exact counts]
+\label{thm:splitting}
+There is a pointed bijection (\code{Sensor.split}, \code{complement_canonical_on_kernel}, \code{repaired_class_count}, \code{repaired_target_count})
+\[
+H^1(q \circ r; G) \simeq H^1(r; G) \times H^1(q; G), \qquad
+[p] \longmapsto \bigl([p], [p \circ s]\bigr).
+\]
+\begin{enumerate}
+\item \textbf{Canonical residual vs.\ section-dependent complement:} The first projection (residual class) is canonical (\code{split_realize}). On the kernel fibre $[p] = 1 \in H^1(r; G)$, the second factor $[p \circ s]$ is canonical and independent of the section $s$ (\code{complement_canonical_on_kernel}). Away from the kernel, the second factor depends on the choice of $s$: on three branches $\{0, 1, 2\}$ with fine fibres $\{0,1\}, \{2\}$, one coarse outcome, and bit values $(0, 1, 0)$, choosing $s = 0$ versus $s = 1$ preserves the nontrivial residual while flipping the complement from trivial to nontrivial (\code{SectionDependence.section_changes_complement}).
+\item \textbf{Uniform fibres and repaired counts:} Every fine class in $H^1(r; G)$ has uniform fibre size $|G|^{|D| - |O|}$ (\code{fibre_class_count}). Among $|G|^{|B| - |O|}$ coarse classes, $1$ is initially trivial, $|G|^{|D| - |O|} - 1$ are repaired, and $|G|^{|B| - |O|} - |G|^{|D| - |O|}$ remain obstructed. Across all $|G|^{|B|}$ targets, $|G|^{|O|}$ are initially translatable, $|G|^{|D|} - |G|^{|O|}$ are repaired, and $|G|^{|B|} - |G|^{|D|}$ remain obstructed.
+\end{enumerate}
+\end{theorem}
+
+As Theorem~\ref{thm:refinement} and the $S_4$ counter tower of Section~\ref{sec:recurrent} prove, this product splitting and uniform fibre cardinality are special to branching sensors and fail structurally for recurrent lifts.
+
+\subsection{Two Finite Tests: Recurrent Orbit and Lying Camera Vault}
+\label{sec:tests}
+
+\paragraph{Test 1: Recurrent four-state orbit vs.\ two-state rival (\mcode{Grounding/Orbit.lean}).}
+The reference $(b, d) \mapsto (\neg b, d \xor b)$ (reading $b$) projects onto the two-state rival $b \mapsto \neg b$ (reading $b$). The two models have identical empirical supports (\code{adequate}) and identical finite passive prediction streams of arbitrary length (\code{all_predictions}, \code{hidden_forever}), yet opposite hidden contents $d$ at the same phase make any display-factored translator impossible (\code{no_display_label}, \code{impossible_pair}). Pinning $(0,0) \mapsto 1$, every elementary chart has a local solution (\code{passiveFrame}), yet the forward edge $0 \to 1$ has increment $1$ and the return edge $1 \to 0$ has increment $\mathrm{swap}$, forcing a nontrivial class (\code{passive_nontrivial}). Applying a diagnostic pulse $(b, d) \mapsto (b \xor d, d)$ and reading the before/after pair decodes $d$ by XOR (\code{pulse_decodes}); even with a reversed local convention producing a nonidentity overlap evaluation (\code{active_transition}), the global decoder trivializes the cohomology class (\code{active_trivial}) and restores unique translation and descent (\code{intervention_restores}).
+
+\paragraph{Test 2: Camera that can lie (\mcode{Grounding/Examples.lean}).}
+Eight terminal settings $(d, r, z) \in \B^3$ encode vault occupancy $d$, camera inversion $r$, and an unobservable serial bit $z$. The passive camera reports $d \xor r$; the normalized coordinate evaluates to a transposition on $(0, 1, 0)$ (\code{Vault.nonzero_coordinate}), directly witnessing nontriviality. Intervening by emptying a paired copy (holding $r, z$ fixed) yields the pair $(d \xor r, r)$, whose XOR recovers $d$ (\code{Vault.intervention_kills}) while leaving $z$ obstructed (\code{serial_obstructed}). As Theorem~\ref{thm:identification}(3) proves via \code{Vault.antiVault}, recovering the rival's own $d$ requires preserving $r$ under emptying. For $G = \mathrm{Perm}(\B)$, Theorems~\ref{thm:branching}--\ref{thm:splitting} (\code{Vault.class_counts}, \code{repaired_and_target_counts}) yield Table~\ref{tab:vault}. Notably, uniform fibre size $4$ over $16$ fine classes means reducing $64$ coarse classes to $16$ fine classes repairs exactly $3$ coarse classes (not $48$).
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{6.2cm} r r r r @{}}
+\toprule
+\textbf{Vault enumeration ($G = \mathrm{Perm}(\B)$)} & \textbf{Total} & \textbf{Triv./transl.} & \textbf{Repaired} & \textbf{Obstructed} \\
+\midrule
+Coarse $H^1$ classes ($8$ branches, $2 \to 4$ outcomes) & 64 & 1 & \textbf{3} & 60 \\
+Boolean targets ($\mathrm{Branch} \to \mathrm{Polarity}$) & 256 & 4 & \textbf{12} & 240 \\
+\bottomrule
+\end{tabular}
+\caption{Exact vault cohomology and target counts (\mcode{Vault.class_counts}, \mcode{Vault.repaired_and_target_counts}).}
+\label{tab:vault}
+\end{table}
+
+\section{Limitations and Scope}
+\label{sec:limits}
+
+\begin{enumerate}
+\item \textbf{Support adequacy vs.\ stochastic dynamics:} Empirical adequacy equates reachable support sets $(V(X), E(X))$, not full probabilistic laws (although the recurrent \code{Orbit} counterexample preserves every finite passive observation sequence).
+\item \textbf{Memoryless state translators:} Naturality requires $T_Y : \State(Y) \to G$ to depend only on the current latent state; reporters allowed to retain an intervention log correspond to enlarging the observation alphabet $O$.
+\item \textbf{External justification of interventional premises:} Theorem~\ref{thm:identification} proves that recovering a rival ontology's own physical truth predicate requires both \code{AnchorProtocol} and \code{IncrementFaithful}; verifying those hypotheses on a real physical or learned system lies outside the formal proof.
+\end{enumerate}
+
+\section{Machine-Checked Verification (Lean 4)}
+\label{sec:lean}
+
+All results are machine-checked in Lean~4.33.0 (\code{leanprover/lean4:v4.33.0}) against Mathlib~v4.33.0 (pinned in \code{lake-manifest.json}; no vendored third-party code or private packages). All library modules compile with \code{--trust=0} via \code{moreLeanArgs} in \code{lakefile.toml}. Running \code{./run.sh} builds \code{Grounding} and executes \code{lake env lean --trust=0 Audit.lean}, verifying module completeness against the source tree, rejecting forbidden proof escapes (\code{sorry}, \code{admit}, \code{native_decide}, custom axioms), and checking transitive axiom dependencies for every declaration.
+
+\begin{table}[ht]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{} l r r >{\raggedright\arraybackslash}p{7.4cm} @{}}
+\toprule
+\textbf{Module} & \textbf{Pub.} & \textbf{Priv.} & \textbf{Scope} \\
+\midrule
+\code{Grounding/Site.lean}           &  3 & 0 & Empirical site, Grothendieck topology $J$, sheaf lemma \\
+\code{Grounding/Descent.lean}        & 11 & 0 & Fibre-constancy (Lem~\ref{lem:natural}) \& descent (Thm~\ref{thm:descent}) \\
+\code{Grounding/Obstruction.lean}    & 10 & 0 & Gauge sheaf, torsor cocycle, Mathlib $H^1$ (Thm~\ref{thm:obstruction}) \\
+\code{Grounding/Realization.lean}    & 37 & 9 & Gain graphs, tree count (Thm~\ref{thm:gain}), realizability \& pullback (Thms~\ref{thm:realizable}--\ref{thm:refinement}) \\
+\code{Grounding/Recurrent.lean}      & 19 & 0 & $4$-state orbit ($C_2, C_3, S_3$) \& $8$-state $S_4$ counter tower \\
+\code{Grounding/Identification.lean} & 12 & 0 & Noninjective boundary (Thm~\ref{thm:noninj}) \& rival ID (Thm~\ref{thm:identification}) \\
+\code{Grounding/Branching.lean}      & 13 & 0 & Branching sensor classification (Thm~\ref{thm:branching}) \\
+\code{Grounding/Experiment.lean}     & 11 & 0 & Branching splitting, kernel canonicity, exact counts (Thm~\ref{thm:splitting}) \\
+\code{Grounding/Orbit.lean}          & 11 & 0 & $4$-state vs.\ $2$-state recurrent orbit \& pulse decoding \\
+\code{Grounding/Examples.lean}       & 18 & 0 & Vault camera counts, \code{antiVault}, section-dependence example \\
+\code{Grounding.lean}                &  0 & 0 & Bundled \code{Sheaf} objects \\
+\midrule
+\textbf{Total (11 modules)} & \textbf{145} & \textbf{9} & \textbf{154 explicit source thms; 938 decls; 468 thm decls} \\
+\bottomrule
+\end{tabular}
+\caption{Lean~4.33.0 + Mathlib~v4.33.0 module inventory verified under \mcode{--trust=0} and \mcode{Audit.lean}.}
+\label{tab:lean}
+\end{table}
+
+The audit confirms 11 modules, 938 declarations, 468 theorem declarations (145 top-level \code{theorem} statements plus 9 \code{private theorem} helpers in source, 154 explicit source theorems total), zero custom axioms, zero forbidden markers, and transitive axiom union strictly within \code{Quot.sound}, \code{Classical.choice}, and \code{propext}.
+
+\section*{References}
+{\small
+\begin{thebibliography}{99}
+
+\bibitem{abramsky2011}
+S.~Abramsky and A.~Brandenburger.
+The sheaf-theoretic structure of non-locality and contextuality.
+\emph{New J.\ Phys.}, 13:113036, 2011 (\emph{arXiv:1102.0264}).
+
+\bibitem{abramsky2012}
+S.~Abramsky, S.~Mansfield, and R.~S.~Barbosa.
+The cohomology of non-locality and contextuality.
+In \emph{QPL}, EPTCS 95:1--14, 2012 (\emph{arXiv:1111.3620}).
+
+\bibitem{caru2017}
+G.~Car\`u.
+On the cohomology of contextuality.
+In \emph{QPL}, EPTCS 236:21--39, 2017 (\emph{arXiv:1701.00656}).
+
+\bibitem{cavaleri2022}
+M.~Cavaleri and A.~Donno.
+On cospectrality of gain graphs.
+\emph{Special Matrices}, 10(1):343--365, 2022 (\emph{arXiv:2111.12428}).
+
+\bibitem{christiano2021elk}
+P.~Christiano, A.~Cotra, and M.~Xu.
+Eliciting latent knowledge: How to tell if your eyes deceive you.
+Alignment Research Center technical report, December 2021.
+
+\bibitem{dacunto2025}
+G.~D'Acunto, P.~Di Lorenzo, and S.~Barbarossa.
+Networks of causal abstractions: A sheaf-theoretic framework.
+\emph{arXiv:2509.25236}, 2025.
+
+\bibitem{deblanc2011}
+P.~de Blanc.
+Ontological crises in artificial agents' value systems.
+Machine Intelligence Research Institute technical report (\emph{arXiv:1105.3821}), 2011.
+
+\bibitem{friedl2026impossibility}
+K.~Friedl, F.~R.~Ward, P.~Y.~Rapoport, T.~Everitt, and J.~Richens.
+The impossibility of eliciting latent knowledge.
+\emph{arXiv:2606.12268}, June 2026.
+
+\bibitem{gao2016}
+T.~Gao, J.~Brodzki, and S.~Mukherjee.
+The geometry of synchronization problems and learning group actions.
+\emph{arXiv:1610.09051}, 2016.
+
+\bibitem{geiger2025causal}
+A.~Geiger, D.~Ibeling, A.~Zur, M.~Chaudhary, S.~Chauhan, J.~Huang, et al.
+Causal abstraction: A theoretical foundation for mechanistic interpretability.
+\emph{JMLR}, 2025 (\emph{arXiv:2301.04709}).
+
+\bibitem{stacks03AI}
+The Stacks Project Authors.
+\emph{The Stacks Project}, Section 21.4, Lemma 21.4.2 (Tag \code{03AI}).
+\url{https://stacks.math.columbia.edu/tag/03AI}.
+
+\bibitem{wentworth2022}
+J.~Wentworth.
+Testing the natural abstraction hypothesis: Project intro.
+Alignment Forum, 2022.
+
+\bibitem{zaslavsky1989}
+T.~Zaslavsky.
+Biased graphs. I. Bias, balance, and gains.
+\emph{J.\ Combin.\ Theory Ser.\ B}, 47(1):32--52, 1989.
+
+\end{thebibliography}
+}
+
+\end{document}

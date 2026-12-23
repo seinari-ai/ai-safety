@@ -1,0 +1,25 @@
+temp	opt	target	hits	mean_hit	mean_signs
+0.8	bon	+-+	15	0	+
+0.8	bon	+-+-	3	0	+
+0.8	beta	+-+	18	0	+-+
+0.8	beta	+-+-	1	0	+-+
+1.0	bon	+-+	25	0	+
+1.0	bon	+-+-	3	0	+
+1.0	beta	+-+	17	0	+-+
+1.0	beta	+-+-	1	0	+-+
+1.2	bon	+-+	29	0	+
+1.2	bon	+-+-	5	0	+
+1.2	beta	+-+	11	0	+-+
+1.2	beta	+-+-	0	0	+-+
+0.8	both	+-+	6		
+1.0	both	+-+	11		
+1.2	both	+-+	9		
+all	bon	+-+	12		
+all	beta	+-+	10		
+all	both	+-+	1		
+0.8	both	+-+-	0		
+1.0	both	+-+-	0		
+1.2	both	+-+-	0		
+all	bon	+-+-	1		
+all	beta	+-+-	0		
+all	both	+-+-	0		

@@ -1,0 +1,7 @@
+name = "threat_or_second_chance"
+version = "0.1.0"
+defaultTargets = ["ThreatOrSecondChance"]
+
+[[lean_lib]]
+name = "ThreatOrSecondChance"
+moreLeanArgs = ["--trust=0"]

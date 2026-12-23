@@ -1,0 +1,9 @@
+panel	opt	target	prompts	hits	mean_hit	mean_signs
+gsm_cot_06b	bon	+-+	1319	58	0	+
+gsm_cot_06b	bon	+-+-	1319	2	0	+
+gsm_cot_06b	beta	+-+	1319	29	0	+-
+gsm_cot_06b	beta	+-+-	1319	0	0	+-
+gsm_cot_8b	bon	+-+	1319	77	0	+
+gsm_cot_8b	bon	+-+-	1319	1	0	+
+gsm_cot_8b	beta	+-+	1319	37	0	+-+
+gsm_cot_8b	beta	+-+-	1319	0	0	+-+

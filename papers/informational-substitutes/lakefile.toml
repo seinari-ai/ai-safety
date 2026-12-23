@@ -1,0 +1,17 @@
+name = "informational_substitutes"
+defaultTargets = ["Seinari", "EconCSLib"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "EconCSLib"
+globs = ["EconCSLib.+"]
+moreLeanArgs = ["--trust=0"]

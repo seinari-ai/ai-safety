@@ -1,0 +1,7 @@
+name = "teaching_forgiveness"
+version = "0.1.0"
+defaultTargets = ["TeachingForgiveness"]
+
+[[lean_lib]]
+name = "TeachingForgiveness"
+moreLeanArgs = ["--trust=0"]

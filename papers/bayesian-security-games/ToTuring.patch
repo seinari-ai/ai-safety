@@ -1,0 +1,128 @@
+diff --git a/eth/proof/machines/ToTuring/Lib/Int.lean b/eth/proof/machines/ToTuring/Lib/Int.lean
+index 54bb051..d74b3a7 100644
+--- a/eth/proof/machines/ToTuring/Lib/Int.lean
++++ b/eth/proof/machines/ToTuring/Lib/Int.lean
+@@ -149,7 +149,7 @@ theorem mul_eq (z w : ℤ) : mkZ (sgn z ^^ sgn w) (z.natAbs * w.natAbs) = z * w
+ 
+ /-- The test of equality on integers in polynomial time: compare signs and absolute values. -/
+ instance : EqT ℤ := ⟨by
+-  have h : PolyT (fun p : ℤ × ℤ => decide ((sgn p.1, p.1.natAbs) = (sgn p.2, p.2.natAbs))) := by fun_prop
++  have h : PolyT (fun p : ℤ × ℤ => decide ((sgn p.1, p.1.natAbs) = (sgn p.2, p.2.natAbs))) := by apply decide_eq <;> fun_prop
+   refine h.congr fun p => ?_
+   simp only [sgn, Prod.mk.injEq, decide_eq_decide]
+   omega⟩
+diff --git a/eth/proof/machines/ToTuring/Lib/List1.lean b/eth/proof/machines/ToTuring/Lib/List1.lean
+index dc1d65d..a0917ff 100644
+--- a/eth/proof/machines/ToTuring/Lib/List1.lean
++++ b/eth/proof/machines/ToTuring/Lib/List1.lean
+@@ -123,7 +123,7 @@ theorem foldr_add {l : α → List ε} {a : α → γ} {g : α → ε → γ →
+       omega
+   exact h.congr fun x => by induction l x with
+     | nil => rfl
+-    | cons e r ih => cases hfe : f x e <;> simp [ih, hfe]
++    | cons e r ih => rw [List.foldr_cons, ih]; cases hfe : f x e <;> simp [hfe]
+ 
+ @[fun_prop] theorem all {f : α → β → Bool} {l : α → List β} (hf : PolyT fun p : α × β => f p.1 p.2) (hl : PolyT l) :
+     PolyT (fun x => (l x).all (f x)) := by
+@@ -178,7 +178,7 @@ theorem foldr_add {l : α → List ε} {a : α → γ} {g : α → ε → γ →
+       omega
+   exact h.congr fun x => by induction l x with
+     | nil => rfl
+-    | cons e r ih => cases hfe : f x e <;> simp [ih, hfe]
++    | cons e r ih => rw [List.foldr_cons, ih]; cases hfe : f x e <;> simp [hfe]
+ 
+ @[fun_prop] theorem find? {f : α → β → Bool} {l : α → List β} (hf : PolyT fun p : α × β => f p.1 p.2) (hl : PolyT l) :
+     PolyT (fun x => (l x).find? (f x)) := by
+@@ -195,6 +195,6 @@ theorem foldr_add {l : α → List ε} {a : α → γ} {g : α → ε → γ →
+       omega
+   exact h.congr fun x => by induction l x with
+     | nil => rfl
+-    | cons e r ih => cases hfe : f x e <;> simp [ih, hfe]
++    | cons e r ih => rw [List.foldr_cons, ih]; cases hfe : f x e <;> simp [hfe]
+ 
+ end Groundwork.PolyT
+diff --git a/eth/proof/machines/ToTuring/Lib/List1b.lean b/eth/proof/machines/ToTuring/Lib/List1b.lean
+index 555736e..17fa6c6 100644
+--- a/eth/proof/machines/ToTuring/Lib/List1b.lean
++++ b/eth/proof/machines/ToTuring/Lib/List1b.lean
+@@ -120,7 +120,7 @@ def eqStep [DecidableEq β] (s : Bool × List β) (e : β) : Bool × List β :=
+ /-- The step of the comparison is polynomial-time. -/
+ theorem eqStep_poly [DecidableEq β] [EqT β] : PolyT fun p : (Bool × List β) × β => eqStep p.1 p.2 :=
+   (listCases (l := fun p : (Bool × List β) × β => p.1.2) (d := fun _ => (false, []))
+-    (f := fun p c r => (p.1.1 && decide (p.2 = c), r)) (by fun_prop) (by fun_prop) (by fun_prop)).congr
++    (f := fun p c r => (p.1.1 && decide (p.2 = c), r)) (by fun_prop) (by fun_prop) (prodMk (and' (by fun_prop) (decide_eq (by fun_prop) (by fun_prop))) (by fun_prop))).congr
+     fun p => by rcases p with ⟨⟨b, _ | ⟨c, r⟩⟩, e⟩ <;> rfl
+ 
+ omit [Enc β] in
+diff --git a/eth/proof/machines/ToTuring/Lib/List3.lean b/eth/proof/machines/ToTuring/Lib/List3.lean
+index d88b0f0..085155c 100644
+--- a/eth/proof/machines/ToTuring/Lib/List3.lean
++++ b/eth/proof/machines/ToTuring/Lib/List3.lean
+@@ -23,7 +23,10 @@ it is not the one made
+ from `DecidableEq`. -/
+ @[fun_prop] theorem elem [DecidableEq β] [EqT β] [BEq β] [LawfulBEq β] {b : α → β} {l : α → List β} (hb : PolyT b)
+     (hl : PolyT l) : PolyT (fun x => (l x).elem (b x)) := by
+-  have h : PolyT (fun x => (l x).any fun e => decide (b x = e)) := by fun_prop
++  have h : PolyT (fun x => (l x).any fun e => decide (b x = e)) := by
++    apply any
++    · apply decide_eq <;> fun_prop
++    · exact hl
+   exact h.congr fun x => by rw [Bool.eq_iff_iff]; simp
+ 
+ /-- Membership in the form `contains`. -/
+@@ -79,7 +82,7 @@ it. -/
+       omega
+   exact h.congr fun x => by induction l x with
+     | nil => rfl
+-    | cons e r ih => cases hfe : f x e <;> simp [ih, hfe]
++    | cons e r ih => simp only [List.foldr_cons, ih]; cases hfe : f x e <;> simp [hfe]
+ 
+ /-- The list without its longest prefix whose elements pass a test. -/
+ @[fun_prop] theorem dropWhile {f : α → β → Bool} {l : α → List β} (hf : PolyT fun p : α × β => f p.1 p.2) (hl : PolyT l) :
+diff --git a/eth/proof/machines/ToTuring/Lib/Nat1.lean b/eth/proof/machines/ToTuring/Lib/Nat1.lean
+index 0394df4..8b4225f 100644
+--- a/eth/proof/machines/ToTuring/Lib/Nat1.lean
++++ b/eth/proof/machines/ToTuring/Lib/Nat1.lean
+@@ -316,7 +316,7 @@ theorem pred {f : α → ℕ} (hf : PolyT f) :
+   exact h.congr fun x => (Nat.max_def ..).symm
+ 
+ instance : EqT ℕ := ⟨by
+-  have h : PolyT (fun p : ℕ × ℕ => decide (Nat.bits p.1 = Nat.bits p.2)) := by fun_prop
++  have h : PolyT (fun p : ℕ × ℕ => decide (Nat.bits p.1 = Nat.bits p.2)) := by apply decide_eq <;> fun_prop
+   refine h.congr fun p => ?_
+   refine decide_eq_decide.mpr ⟨fun e => ?_, fun e => by rw [e]⟩
+   rw [← bval_bits p.1, e, bval_bits]⟩
+diff --git a/eth/proof/machines/ToTuring/Lib/Nat1b.lean b/eth/proof/machines/ToTuring/Lib/Nat1b.lean
+index 7e58011..9c775e6 100644
+--- a/eth/proof/machines/ToTuring/Lib/Nat1b.lean
++++ b/eth/proof/machines/ToTuring/Lib/Nat1b.lean
+@@ -5,6 +5,7 @@ SPDX-License-Identifier: Apache-2.0
+ -/
+ module
+ 
++public import Mathlib.Data.Nat.Bitwise
+ public import ToTuring.Lib.Nat1
+ 
+ /-! Polynomial time for binary numbers: size, log2, single bits, and numbers computed from a list
+@@ -146,7 +147,7 @@ found so far. -/
+ `PolyT.beq'`). -/
+ @[fun_prop] theorem count [DecidableEq β] [EqT β] [BEq β] [LawfulBEq β] {l : α → List β} {b : α → β} (hb : PolyT b)
+     (hl : PolyT l) : PolyT (fun x => (l x).count (b x)) :=
+-  (countP (f := fun x e => decide (e = b x)) (by fun_prop) hl).congr fun x => by
++  (countP (f := fun x e => decide (e = b x)) (by apply decide_eq <;> fun_prop) hl).congr fun x => by
+     rw [List.count]
+     exact congrArg (fun p => List.countP p (l x)) (funext fun e => (beq_eq_decide e (b x)).symm)
+ 
+@@ -157,7 +158,11 @@ for `PolyT.beq'`). -/
+     (hl : PolyT l) : PolyT (fun x => (l x).idxOf (b x)) := by
+   obtain ⟨_, t, ht, -, -, hlen⟩ := hl.elim
+   have h : PolyT (fun x => (l x).foldr (fun e c => if e = b x then 0 else c + 1) 0) := by
+-    refine foldr (g := fun x e c => if e = b x then 0 else c + 1) hl (by fun_prop) (by fun_prop)
++    refine foldr (g := fun x e c => if e = b x then 0 else c + 1) hl (by fun_prop) (by
++      apply ite'
++      · apply decide_eq <;> fun_prop
++      · fun_prop
++      · fun_prop)
+       ⟨fun n => 3 * t n + 2, ((PB.const 3).mul ht).add (PB.const 2), ?_⟩
+     intro x k
+     show len (((l x).drop k).foldr (fun e c => if e = b x then 0 else c + 1) 0) ≤ 3 * t (len x) + 2

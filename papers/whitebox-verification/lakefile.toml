@@ -1,0 +1,17 @@
+name = "whitebox_verification"
+version = "0.1.0"
+defaultTargets = ["Seinari", "WhiteBox"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0", "-j2"]
+
+[[lean_lib]]
+name = "WhiteBox"
+moreLeanArgs = ["--trust=0", "-j2"]

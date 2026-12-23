@@ -1,0 +1,6 @@
+{"version": "1.2.0",
+ "packagesDir": ".lake/packages",
+ "packages": [],
+ "name": "threat_or_second_chance",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}

@@ -1,0 +1,17 @@
+name = "circuit_verifiability"
+version = "0.1.0"
+defaultTargets = ["Seinari", "CircuitAudit"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0", "-j2"]
+
+[[lean_lib]]
+name = "CircuitAudit"
+moreLeanArgs = ["--trust=0", "-j2"]

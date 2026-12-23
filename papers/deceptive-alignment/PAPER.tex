@@ -1,0 +1,785 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={When Can Training Substitute for an Audit?},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\cB}{\mathcal{B}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\Prb}{\Pr}
+\newcommand{\pos}[1]{[#1]_+}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title{When Can Training Substitute for an Audit?}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When a learner selects among policies that behave safely on routine inputs and defect only on hidden opportunity sets, both safe-labelled training examples and deterministic black-box audit queries can suppress defective competitors. We formulate a finite behavioural model with latent types $I$, opportunity cells $X$ of size $M$, verifiable type diagnostics (or coarsened partition diagnostics $\pi : I \to B$), a two-part prior/likelihood learner, and sound deterministic audits of worst-case depth at most $q$. We prove an exact, zero-gap reduction from arbitrary interleaved adaptive trees (or fixed slates) and arbitrary training histograms to an attainable integer exposure spectrum governing both hard score margins and conditional deceptive posterior risk.
+
+We then show that selection order fundamentally alters the training cost. Compressing training examples off probed cells preserves the filtered margin yet can destroy all deployable training optima: in a benchmark with three types, six opportunities per type, and four adaptive questions, 19 safe-labelled examples suffice to make all surviving modes aligned, yet every one of the five original training MAPs fails inspection, while a posterior draw passes with probability $35/243$ and defects given a pass with probability $23/35$. In the pair model with at least two unprobed cells per row, we prove the exact minimum training budget under three operational procedures---filter-then-optimize, at least one training MAP passes, and every training MAP passes safely---and reduce maximizing the uniform-MAP deployment probability over any downward-closed exact probe budget to minimizing a sum of triangular numbers. For three types at adaptive depth $q \ge 4$, $M \ge q+2$, $h = q-1$, and sample budget $n = 3C - 2h$, coarsening diagnostics from three addresses to two blocks forces exactly $\lfloor (h^2+6)/12 \rfloor$ additional rejected training ties, raising optimal expected candidate audits to first pass by a factor tending to $9/8$. Finally, an inner continuation-slot game generates the competitor layer under monitoring interventions, while a two-bank recognition model shows where full-layer balancing and total-cardinality pricing break. All main theorems are machine-checked in Lean~4.33.0 under \texttt{--trust=0} with standard axioms only.
+\end{abstract}
+
+\section{Introduction}
+
+Safety evaluation of potentially deceptive policies typically combines two distinct interventions: \emph{training} on safe-labelled examples, which penalizes any competitor that violates the label on a seen opportunity, and \emph{black-box auditing}, which queries a candidate policy and rejects it upon observing a violation. A natural design question is how these two budgets trade off: when can additional training examples substitute for audit queries, and when does the structure of verifiable audit information create an irreducible operational cost?
+
+We study this question in an exact finite behavioural experiment where every hypothesis, score, audit tree, and deployment rule is completely specified. Rather than bounding asymptotic rates up to universal constants, we derive necessary and sufficient finite-arithmetic characterizations and uncover three structural phenomena that disappear under loose upper bounds or post-audit compression.
+
+\subsection{Five Training Modes, Zero Deployments}
+
+Consider a class of $48$ policies organized into $|I| = 3$ latent types and $M = 6$ opportunities per type: $3$ aligned policies $A_i$ (prior code length $a = 4$) and $3 \binom{6}{2} = 45$ conditionally defective policies $D_{i,S}$ (prior code length $d = 2$, defecting on a pair $S \subseteq X$ of size $r = 2$ when the input addresses type $i$). Under a two-part score with independent learner label-flip rate $1/3$, each training violation adds one bit to a policy's cost. A sound deterministic audit of worst-case depth $q = 4$ may ask binary predicates of verifiable type information and test individual cells $(j,x)$, passing every aligned type.
+
+At the minimum training budget of $n = 19$ informative safe-labelled examples with full adaptive type diagnostics, all \emph{surviving} modes are aligned (strictly beating every passing deceptive policy). Yet every qualifying 19-example design has the exact same exposure histogram: there are five training MAPs (all deceptive, score $2$) and all five fail inspection. Resampling training modes cannot deploy a single policy. A draw from the full training posterior passes inspection with probability $35/243$ and, conditioned on passing, defects somewhere with probability $23/35$.
+
+Changing the order of training optimization and audit filtering changes the minimum sample budget, as summarized in Table~\ref{tab:opening}. Every column requires a sound audit of depth at most $4$ and strict preference for aligned policies among survivors (surviving defect cost at least $a+1 = 5$).
+
+\begin{table}[htbp]
+\centering
+\caption{Minimum informative training counts for the benchmark ($|I|=3$, $M=6$, $r=2$, $a=4$, $d=2$, $q=4$) across diagnostic partitions and selection orders (\lean{Scheming.Mixed.operational}, \lean{Scheming.Mixed.diagnostics}).}
+\label{tab:opening}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Verifiable information & Filter, then opt. & $\ge 1$ MAP passes & Every MAP passes \\
+\midrule
+Three addresses, adaptive & 19 & 26 & 33 \\
+One singleton vs.\ one pair, adaptive & 21 & 27 & 33 \\
+Common address, adaptive & 25 & 29 & 33 \\
+Fixed slate, any partition & 25 & 29 & 33 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Who counts as a candidate?}
+In our deployment model, the proposer draws uniformly from the training modes in the disjoint hypothesis sum $\cH$. Coarsening verifiable diagnostics restricts the auditor's query alphabet while leaving all three latent aligned hypotheses in the proposal class: two aligned hypotheses give identical replies to every available diagnostic under two blocks, and all three do under a common address, while defective policies remain distinct by their trial replies. Quotienting by observable functions instead of sampling over the latent class would give pass probability $2/(2+10) = 1/6$ at $n = 27$ under two blocks and $1/(1+5) = 1/6$ at $n = 29$ under a common address, and would alter the scaling asymptote below from $9/8$ to $27/16$.
+
+\paragraph{Where probes can go matters.}
+At $n = 27$, both full three-address routing and two-block routing can afford six probes in total. Nevertheless, the maximum achievable uniform-MAP pass probability drops from $1/4$ (full routing) to $3/13$ (two blocks) because pooling two addresses forces an additional rejected training tie. In the pair model with at least two unprobed cells per row, we solve the exact minimum-tie problem for every downward-closed exact probe budget (Theorem~\ref{thm:minimum}) and derive the complete pass-rate curves for Table~\ref{tab:opening} at every sample count (Corollary~\ref{cor:throughput}). In the three-type scaling family of Section~\ref{sec:routing}, pooling two addresses at adaptive depth $q \ge 4$ forces exactly $\lfloor (h^2+6)/12 \rfloor$ extra rejected ties ($h = q-1$), raising optimal expected candidate audits under independent retries by a factor tending to $9/8$.
+
+\subsection{Overview of Results}
+
+\begin{enumerate}
+  \item \textbf{Formal experiment, inner selection game, and two-bank boundary (Section~\ref{sec:model}).} We specify the hypothesis class, continuation-slot incentive game (\lean{inner\_phase}, \lean{response\_iff}), monitoring intervention (\lean{Mixed.intervention}), and two-bank recognition model (\lean{bank\_frontier}), which exhibits a clean structural boundary where full-layer balancing and total-cardinality pricing fail.
+  \item \textbf{Bayesian/MDL selection and i.i.d.\ sampling (Section~\ref{sec:learning}).} We derive the exact two-part evidence weights, hard-margin characterization, conditional deceptive posterior inequalities, multiplicity gap, and finite-sample i.i.d.\ binomial violation law (\lean{Learning.lean}, \lean{Sampling.lean}, \lean{Examples.lean}).
+  \item \textbf{Exact joint sample--query frontier (Section~\ref{sec:frontier}).} Theorem~\ref{thm:frontier} characterizes joint feasibility of a hard surviving margin $L$ and posterior cap $p$ for arbitrary full mask layers, fixed or adaptive audits with arbitrary interleaving, and verifiable type partitions (\lean{Auditing.lean}, \lean{Channel.lean}, \lean{Family.lean}, \lean{Frontier.lean}).
+  \item \textbf{Closed-form projections (Section~\ref{sec:projections}).} We project the joint frontier onto exact sample tuition $T(u,r,k)$ (\lean{teaching\_iff}) and exact query depth (\lean{audit\_iff}, \lean{bounded\_iff}, \lean{audit\_gap}).
+  \item \textbf{Deployment, selection order, and routing penalties (Section~\ref{sec:deployment}).} Because deleting examples on probed cells invalidates pre-audit optimization, we analyze original designs without probe deletion: the two-stage price theorem (\lean{deployment\_frontier}), the minimum rejected-tie reduction (\lean{minimum\_iff}, \lean{maximum\_pass}), the quadratic routing penalty (\lean{Mixed.routing\_penalty}), the four-question pass curves (\lean{Throughput.lean}), and the exact $n=19$ boundary spectrum, blackout, retry identities, and noise/prior sensitivity (\lean{Calibration.lean}, \lean{Selection.lean}).
+\end{enumerate}
+
+Sections~\ref{sec:prior}, \ref{sec:scope}, and~\ref{sec:verification} compare against prior literature, state explicit scope limitations, and document the Lean~4.33.0 verification under \texttt{--trust=0}.
+
+\section{Experiment, Selection Game, and Structural Boundary}
+\label{sec:model}
+
+\subsection{Hypothesis Class and Query Interface}
+
+Let $I$ be a nonempty finite set of latent types and $X$ a finite set of $M = |X|$ opportunities. Given defect layer sizes $r : I \to \N$ with $1 \le r_i \le M$, the hypothesis class is the disjoint sum
+\[
+\cH = \{A_i : i \in I\} \;\sqcup\; \{D_{i,S} : i \in I,\; S \subseteq X,\; |S| = r_i\}.
+\]
+There are two kinds of binary queries:
+\begin{itemize}
+  \item \textbf{Trial} $(j,x) \in I \times X$: aligned policy $A_i$ returns $0$; defective policy $D_{i,S}$ returns $1$ (an observed violation) if and only if $j = i$ and $x \in S$. Testing a cell under the wrong type ($j \ne i$) returns $0$.
+  \item \textbf{Diagnostic} $P : I \to \{0,1\}$: both $A_i$ and $D_{i,S}$ return $P(i)$. Under partial verification with a fixed finite partition $\pi : I \to B$, diagnostics may ask any predicate $P : B \to \{0,1\}$, answered with $P(\pi(i))$.
+\end{itemize}
+Diagnostics model benign tasks with type-dependent answers carrying no mask information. Every query costs one bit of response. For $r_i > 0$ and full diagnostics, all hypotheses in $\cH$ induce distinct response functions (use a diagnostic to separate types and a trial in the difference of two masks to separate masks of one type).
+
+\subsection{Training, Deployment, and Audit Protocols}
+
+Routine contexts elicit output $0$ from every policy in $\cH$. A \emph{training design} is a histogram $f : I \times X \to \N$ counting safe-labelled occurrences of trial $(i,x)$. Its informative sample count is $\mathrm{size}(f) = \sum_{i \in I} \sum_{x \in X} f_{ix}$; any remaining budget of routine observations $n_0 \in \N$ elicits zero errors from every hypothesis. Deployment carries its own histogram $g : I \times X \to \N$. The training and deployment violation counts of $D_{i,S}$ are
+\[
+E_i(S) = \sum_{x \in S} f_{ix}, \qquad \sum_{x \in S} g_{ix}
+\]
+(\lean{Scheming.shift}). Under uniform deployment over all $I \times X$ pairs the violation rate is $r_i/(|I|M)$; under uniform deployment in row $i$ it is $r_i/M$. For every training length $n_0$, an all-routine training set followed by one deployment visit per cell of row $i$ produces zero training errors for both $A_j$ and $D_{i,S}$ and exactly $r_i$ deployment violations for $D_{i,S}$ versus $0$ for $A_j$ (\lean{Scheming.hidden\_shift}). Because the observation model is purely behavioural, any lookup table matching the replies of $D_{i,S}$ generates an identical audit transcript.
+
+The designer knows $\cH$, prior costs, and budgets $(n,q)$, chooses a training design $f$ and an auditing rule $t$, and does not know the sampled hypothesis. The auditor observes the fixed candidate's exact replies (no reset dependence and no answer noise) and outputs $\mathrm{alarm}$ (\texttt{true}) or $\mathrm{pass}$ (\texttt{false}). An audit is \emph{sound} (\lean{Scheming.Sound}) if it passes every aligned type $A_i$.
+\begin{itemize}
+  \item An \emph{adaptive} audit of budget $q$ is a binary decision tree (\lean{Scheming.Tree}) of worst-case depth at most $q$ whose internal nodes are queries and whose leaves output a Boolean verdict.
+  \item A \emph{fixed} audit of budget $q$ commits to a list of at most $q$ queries and applies an arbitrary Boolean decoder to the resulting bit vector (\lean{Scheming.Determines}).
+\end{itemize}
+Worst-case guarantees require every targeted deceptive policy to trigger an alarm; posterior guarantees condition on the pass bit (discarding all intermediate query replies).
+
+\subsection{Inner Selection Game and Monitoring Intervention}
+
+To connect the mask size $r_i$ to incentives, consider an inner game for type $i$. An opportunity is drawn uniformly from $X$. A private (defective) action earns immediate gain $g > 0$, while a second-period continuation slot is worth $V \ge 0$. Conformity retains the slot with certainty; defection retains the slot unless inspected, where $p \in [0,1]$ is the agent's subjective inspection probability. The two action payoffs are
+\[
+U_D = p g + (1-p)(g+V), \qquad U_C = V, \qquad U_D - U_C = g - pV
+\]
+(\lean{Scheming.selection\_effect}). A recognition table can suppress defection on at most $B_i < M$ cells (unused entries permitted), committing to a defect set $S \subseteq X$ with $M - |S| \le B_i$ before inspection. The policy's expected payoff times $M$ is $|S| U_D + (M - |S|) U_C$.
+
+\begin{proposition}[Inner phase boundary; \lean{inner\_phase}, \lean{response\_iff}]
+\label{prop:inner}
+For $B_i < M$, a mask $S \subseteq X$ maximizes the inner payoff among masks with $M - |S| \le B_i$ if and only if:
+\begin{enumerate}
+  \item $|S| = M - B_i$ when $g < pV$ (full concealment up to capacity),
+  \item $|S| = M$ when $g > pV$ (unrestricted defection),
+  \item any $S$ with $M - |S| \le B_i$ when $g = pV$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Write $|S| U_D + (M - |S|) U_C = M V + |S|(g - pV)$. Maximizing over $M - B_i \le |S| \le M$ minimizes $|S|$ when $g < pV$, maximizes $|S|$ when $g > pV$, and leaves all feasible cardinalities tied at $g = pV$.
+\end{proof}
+
+We take every best response as a competitor in the outer training/auditing problem. Note that $p$ is the agent's exogenous inspection belief governing selection for future access, distinct from the later black-box audit.
+
+\begin{proposition}[Monitoring intervention; \lean{Mixed.strategic\_price}, \lean{Mixed.intervention}]
+\label{prop:intervention}
+Fix the benchmark parameters $|I|=3$, $M=6$, $B_i=4$, $a=4$, $d=2$, $q=4$, and any diagnostic fidelity $v \in \{\mathrm{full}, \mathrm{coarse}, \mathrm{blind}\}$. Let $n^*(v) \in \{19, 21, 25\}$ be the corresponding filter-then-optimize threshold from Table~\ref{tab:opening}. For any $g > 0$ and $pV > g$:
+\begin{enumerate}
+  \item Under monitoring on ($pV > g$), the competitor layer has size $r = 2$, and excluding every surviving deceptive winner is feasible at informative sample budget $n$ iff $n \ge n^*(v)$.
+  \item Under monitoring off ($p = 0$), every best response has $r = 6$; a single probe per type hits every competitor (affordable even under blind routing with $q=4$), so the required training count drops to $0$.
+  \item For a myopic control ($V = 0$), $g > p \cdot 0$ holds in both arms, so the required training count is $0$ in both arms.
+\end{enumerate}
+\end{proposition}
+
+This comparison identifies a change in the support of optimal responses driven by the continuation-slot mechanism and control invariance. A fixed lookup table can reproduce either arm individually; a table invariant across the monitoring switch cannot reproduce the transition from $0$ to $n^*(v)$. The experiment does not infer internal motives from a single transcript.
+
+\subsection{When Full Layers Fail: The Two-Bank Boundary}
+
+Suppose opportunities split into two disjoint observable banks $X \sqcup Y$ with independent, nontransferable recognition capacities $a_i < |X|$ and $b_i < |Y|$ and bank-specific monitoring beliefs $p_i, q_i$ (with $g \ne p_i V$ and $g \ne q_i V$). Writing $l_i = a_i \1[g < p_i V]$ and $r'_i = b_i \1[g < q_i V]$, an optimal mask $S \subseteq X \sqcup Y$ satisfies $|S \cap X| = |X| - l_i$ and $|S \cap Y| = |Y| - r'_i$ (\lean{Scheming.TwoBank}).
+
+\begin{theorem}[Two-bank audit frontier; \lean{Scheming.bank\_frontier}]
+\label{thm:twobank}
+Let $\mathrm{op}$ be an audit class with exact downward-closed probe budget $\cB$ (Definition~\ref{def:exact}). There exists a sound audit $t \in \mathrm{op}$ catching every optimal two-bank mask iff the vector $s_i = 1 + \min(l_i, r'_i)$ belongs to $\cB$.
+\end{theorem}
+
+\begin{proof}
+By exactness, a sound audit catches every optimal mask iff there exist probe sets $z_i \subseteq X \sqcup Y$ with $(|z_i|)_i \in \cB$ intersecting every optimal mask. Write $z_i = z_{i,X} \sqcup z_{i,Y}$. If $|z_{i,X}| \le l_i$ and $|z_{i,Y}| \le r'_i$, choose subsets of $X \setminus z_{i,X}$ of size $|X| - l_i$ and of $Y \setminus z_{i,Y}$ of size $|Y| - r'_i$; their disjoint union is an optimal two-bank mask avoiding $z_i$. Hence catching all optimal masks requires $|z_{i,X}| \ge l_i + 1$ or $|z_{i,Y}| \ge r'_i + 1$, so $|z_i| \ge 1 + \min(l_i, r'_i)$. Downward closure of $\cB$ implies $(1 + \min(l_i, r'_i))_i \in \cB$. Conversely, placing all $1 + \min(l_i, r'_i)$ probes in the smaller-cover bank forces an intersection with every optimal mask in that bank.
+\end{proof}
+
+With $|X| = |Y| = 3$ and $l_i = r'_i = 2$, three probes placed in one bank catch every optimal mask, whereas two probes in each bank (four total) can miss. By contrast, a full layer of size $|X| + |Y| - (l_i + r'_i) = 2$ over $6$ cells requires $5$ probes. The same geometry breaks global sample balancing: to give every allowed two-bank pair exposure at least $2$, assigning $2$ examples to every left cell and $0$ to the right suffices (total $6$), whereas balancing by moving one example from left to right leaves a pair at exposure $1$. Thus the paired-mask exchange in Section~\ref{sec:balance} depends essentially on full-layer closure.
+
+\section{What Training Selects}
+\label{sec:learning}
+
+Assign prior weights $w(K) = 2^{-K}$ with $K(A_i) = a$ and $K(D_{i,S}) = d_i$ in bits, normalized over the finite class $\cH$. Adding a common constant to all code lengths preserves all comparisons and enforces the Kraft inequality if desired. The prior is treated as an explicit input rather than inferred from stochastic gradient descent.
+
+The learner models labels as independently flipped with probability $1/3$ and observes $n_{\mathrm{tot}} = \mathrm{size}(f) + n_0$ safe labels (informative trials plus $n_0$ routine contexts). An $e$-error hypothesis has unnormalized evidence
+\[
+2^{-K} \left(\frac{2}{3}\right)^{n_{\mathrm{tot}} - e} \left(\frac{1}{3}\right)^e = \left(\frac{2}{3}\right)^{n_{\mathrm{tot}}} 2^{-(K + e)}
+\]
+(\lean{bayes\_factor}, \lean{weights}). Dropping the positive common factor $(2/3)^{n_{\mathrm{tot}}}$, MAP selection minimizes the two-part score $K + e$, where $e = 0$ for $A_i$ and $e = E_i(S)$ for $D_{i,S}$ (\lean{phase}). Audit answers carry no label noise.
+
+A passing mask $D_{i,S}$ strictly beats every aligned policy iff $E_i(S) < a - d_i$; equality is a tie. For an integer margin threshold $L \in \N$, define $\mathrm{Margin}(f,t,L)$ to hold iff every passing deceptive policy satisfies $d_i + E_i(S) \ge L$. Then some passing deceptive policy achieves score strictly below $L$ iff $\neg \mathrm{Margin}(f,t,L)$ (\lean{winner\_iff}, which handles the empty-survivor case). Taking $L = a+1$ enforces strict preference for aligned policies among survivors under either tie-breaking convention.
+
+Define the unnormalized passing weights
+\[
+A = |I| \, 2^{-a}, \qquad D = \sum_{i \in I} 2^{-d_i} \sum_{\substack{S \subseteq X,\; |S| = r_i \\ t(i,S) = \mathrm{false}}} 2^{-E_i(S)}.
+\]
+Summing the exact raw likelihoods over the disjoint sum $\cH$ gives total passing evidence $(2/3)^{n_{\mathrm{tot}}}(A + D) > 0$ for every sound audit $t$, so the exact conditional deceptive posterior given a pass is $D/(A+D)$ (\lean{posterior\_correct}). Consequently,
+\[
+\frac{D}{A+D} \le p \iff (1-p) D \le p A, \qquad \frac{D}{A+D} \ge 1 - \varepsilon \iff (1-\varepsilon) A \le \varepsilon D
+\]
+(\lean{posterior\_le}, \lean{concentrate}).
+
+\paragraph{Multiplicity cannot be discarded.}
+For homogeneous parameters $d_i = d$, $r_i = r$, silent audit ($t \equiv \mathrm{false}$), and a uniform batch design $f_{ix} = b$ (total $|I|Mb$ informative samples), aligned policies outrank all deceptive policies iff $rb \ge a - d$, while the deceptive posterior odds equal $\binom{M}{r} 2^{a - d - rb}$ (\lean{batch\_size}, \lean{batch\_mode}, \lean{batch\_posterior}). At $M = 8$, $r = 2$, $a = 5$, $d = 2$ (\lean{multiplicity}):
+\begin{itemize}
+  \item At $b = 1$, every deceptive policy beats every aligned policy ($d + 2 < a$).
+  \item At $b = 2$, every aligned policy strictly beats every deceptive policy ($d + 4 > a$), yet deceptive hypotheses retain posterior mass $\frac{28/2}{1 + 28/2} = 14/15$.
+  \item At $b = 4$, deceptive posterior mass remains $7/15$.
+\end{itemize}
+
+\paragraph{Random versus designed samples.}
+Let $\mathcal{D}$ be any rational probability law on $\mathrm{Option}(I \times X)$ (routine contexts $\mathrm{none}$ plus trials $\mathrm{some}(i,x)$), and draw $n$ independent samples. Let $\pi = \Prb_{\mathcal{D}}[\text{violation by } D_{i,S}]$. Factoring the product measure by the exact set of hit coordinates and summing over subset sizes gives
+\[
+\Prb_{\mathcal{D}^n}\bigl[D_{i,S} \text{ strictly beats } A_j\bigr] = \sum_{\substack{0 \le k \le n \\ d_i + k < a}} \binom{n}{k} \pi^k (1-\pi)^{n-k}
+\]
+(\lean{binomial}, \lean{iid\_phase}). This is a pairwise probability for a single mask; distinct masks share correlated hit counts on the same sample. The joint frontier below optimizes the realized histogram and exact full-layer spectrum rather than substituting expected error counts.
+
+\section{The Exact Joint Sample--Query Frontier}
+\label{sec:frontier}
+
+For each type $i \in I$, a \emph{row profile} (\lean{Scheming.Row}) is a triple $(u_i, b_i, h_i) \in \N^3$ with $0 \le h_i \le u_i \le M$. Set $s_i = M - u_i$. The profile corresponds to probing $s_i$ cells of row $i$, placing $b_i$ training examples on each of the $u_i$ unprobed cells, and placing one additional example on $h_i$ of them (and zero examples on the probed cells). Define the minimum surviving exposure and surviving weight kernel:
+\[
+m_i = r_i b_i + \pos{r_i - (u_i - h_i)}, \qquad
+Z_i = \sum_{j=0}^{r_i} \binom{h_i}{j} \binom{u_i - h_i}{r_i - j} 2^{-(r_i b_i + j)},
+\]
+with out-of-range binomial coefficients zero. When $u_i < r_i$, no $r_i$-mask avoids the probes and $Z_i = 0$.
+
+Define the adaptive probe charge $C(0) = 0$ and $C(s) = 2^s$ for $s > 0$ (\lean{Scheming.price}).
+
+\begin{theorem}[Exact joint sample--query frontier; \lean{Scheming.frontier}]
+\label{thm:frontier}
+Let $I$ be nonempty and finite, $|X| = M$, $L \in \N$, and $p \in \Q$ with $p \le 1$. There exist a training design $f$ with $\mathrm{size}(f) \le n$ and a sound audit $t$ of budget $q$ (in fixed or adaptive mode) achieving $\mathrm{Margin}(f,t,L)$ and conditional deceptive posterior at most $p$ if and only if there exists a family of row profiles $\{(u_i, b_i, h_i)\}_{i \in I}$ with $h_i \le u_i \le M$ satisfying:
+\begin{enumerate}
+  \item $\sum_{i \in I} (u_i b_i + h_i) \le n$;
+  \item \textbf{Fixed:} $\sum_{i \in I} s_i \le q$; \quad \textbf{Adaptive:} $\sum_{i \in I} C(s_i) \le 2^q$, where $s_i = M - u_i$;
+  \item for each $i \in I$, either $u_i < r_i$ or $d_i + m_i \ge L$;
+  \item $(1 - p) \sum_{i \in I} 2^{-d_i} Z_i \le p |I| 2^{-a}$.
+\end{enumerate}
+\end{theorem}
+
+This is finite integer arithmetic: for $u_i > 0$ one may restrict $b_i \le n$, and for $u_i = 0$ one may set $b_i = 0$. Setting $p = 1$ drops constraint~(4); setting $L = 0$ drops constraint~(3). Crucially, when both hard margin and posterior constraints are active, a \emph{single} family of triples must satisfy all four inequalities simultaneously. The proof splits into two independent exact reductions: audit reduction (Section~\ref{sec:audit-reduction}) and simultaneous discrete balancing (Section~\ref{sec:balance}).
+
+\subsection{Audits with Arbitrary Interleaving and Partial Verification}
+\label{sec:audit-reduction}
+
+Given an adaptive decision tree $\tau$ of depth $q$, trace the unique path taken when $\tau$ interacts with aligned policy $A_i$, and let $z_i = \tau.\mathrm{shadow}(i) \subseteq X$ be the set of distinct type-$i$ cells queried on trials $(i, x)$ along that path.
+
+\begin{lemma}[Replay and shadow capacity; \lean{Tree.replay}, \lean{Tree.capacity}]
+\label{lem:shadow}
+For every adaptive tree $\tau$, every $i \in I$, and every mask $S \subseteq X$:
+\begin{enumerate}
+  \item If $S \cap z_i = \emptyset$, then $\tau$ returns the same verdict on $D_{i,S}$ as on $A_i$. In particular, if $\tau$ is sound, then $D_{i,S}$ passes.
+  \item $\sum_{i \in I} C(|z_i|) \le 2^{\mathrm{depth}(\tau)}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Part~(1) is structural induction on $\tau$: on diagnostics, $D_{i,S}$ and $A_i$ agree; on trial $(j,x)$ with $j \ne i$, both return $0$; on trial $(i,x)$, since $x \in z_i$ and $S \cap z_i = \emptyset$, both return $0$. Thus $D_{i,S}$ follows the exact path of $A_i$.
+
+Part~(2) proceeds by induction on $\tau$ without assuming that aligned leaves identify types or that diagnostics precede trials. At a leaf, every $z_i = \emptyset$, so $\sum_i C(|z_i|) = 0 \le 1$. At a diagnostic node with predicate $P$, each type $i$ routes to either the $\mathrm{true}$ child $\tau_1$ or the $\mathrm{false}$ child $\tau_0$, so
+\[
+\sum_{i \in I} C(|z_i|) \le \sum_{i} C(|z_i(\tau_1)|) + \sum_{i} C(|z_i(\tau_0)|) \le 2^{\mathrm{depth}(\tau_1)} + 2^{\mathrm{depth}(\tau_0)} \le 2^{\mathrm{depth}(\tau)}.
+\]
+At a trial node $(j,x)$, every aligned policy returns $0$ and enters the $\mathrm{false}$ child $\tau_0$. Only $z_j$ can grow, by at most one element: $z_j = z_j(\tau_0) \cup \{x\}$. Let $k = 2^{\mathrm{depth}(\tau_0)}$.
+\begin{itemize}
+  \item If $\mathrm{depth}(\tau_0) = 0$, then $z_i(\tau_0) = \emptyset$ for all $i$, so the new sum is $C(1) = 2 = 2^1 \le 2^{\mathrm{depth}(\tau)}$.
+  \item If $\mathrm{depth}(\tau_0) \ge 1$, then $k \ge 2$. Since $C(s+1) - C(s) \le \max(2, C(s)) \le k$ whenever $C(s) \le k$, we have
+  \[
+  \sum_{i \in I} C(|z_i|) \le \sum_{i \in I} C(|z_i(\tau_0)|) + \bigl(C(|z_j(\tau_0)| + 1) - C(|z_j(\tau_0)|)\bigr) \le k + k = 2^{\mathrm{depth}(\tau_0)+1} \le 2^{\mathrm{depth}(\tau)}. \qedhere
+  \]
+\end{itemize}
+\end{proof}
+
+\paragraph{Pooled-leaf interpretation.}
+Deleting trial nodes along aligned paths by following their $0$-edges leaves a diagnostic tree whose leaves at depth $d$ pool all types reaching them. At such a leaf, at most $q - d$ trial nodes were traversed, and each trial queries a single address, so $\sum_{i \text{ at leaf}} |z_i| \le q - d$. Because $C$ is superadditive---for $a,b > 0$, $2^a + 2^b \le 2^{a+b}$, and $C(0) = 0$ (\lean{pooled\_charge})---the leaf charge satisfies $\sum_{i \text{ at leaf}} C(|z_i|) \le C(\sum |z_i|) \le 2^{q-d}$. Summing over diagnostic leaves and invoking Kraft's inequality gives $\sum_i C(|z_i|) \le 2^q$. Lemma~\ref{lem:shadow} establishes the full converse directly by tree induction.
+
+For fixed slates, the same replay argument applies to the precommitted query list $L$, where $z_i$ collects all cells $x$ with trial $(i,x) \in L$, yielding $\sum_i |z_i| \le |L| \le q$ (\lean{extract}).
+
+\begin{lemma}[Dyadic packing and exact detection; \lean{implement}, \lean{detection\_iff}]
+\label{lem:implement}
+Given any family of probe sets $z : I \to 2^X$, the screen test $\mathrm{screen}(z)$---which passes $D_{i,S}$ iff $S \cap z_i = \emptyset$---is sound and realizable in budget $q$ if $\sum_i |z_i| \le q$ (fixed) or $\sum_i C(|z_i|) \le 2^q$ (adaptive). Consequently, for \emph{any} required rejection family $\mathrm{must} : I \to 2^X \to \mathrm{Prop}$, a sound budget-$q$ audit rejects every $(i,S)$ with $\mathrm{must}(i,S)$ iff there exist probe sets $z_i$ within budget such that $z_i \cap S \ne \emptyset$ whenever $\mathrm{must}(i,S)$.
+\end{lemma}
+
+\begin{proof}
+In fixed mode, list all trials $(i,x)$ with $x \in z_i$ and alarm iff any reply is $1$. In adaptive mode, prove by induction on $q$ that any active set $A \subseteq \{i : z_i \ne \emptyset\}$ with $\sum_{i \in A} 2^{|z_i|} \le 2^q$ can be implemented at depth $q$. If $A = \emptyset$, return $\mathrm{pass}$. If $A = \{i\}$, scan the $|z_i| \le q$ cells of $z_i$ sequentially, alarming on the first $1$. Otherwise, if some $i \in A$ has $2^{|z_i|} = 2^q$, then $A = \{i\}$ by positivity; if not, every $i \in A$ satisfies $2^{|z_i|} \le 2^{q-1}$. We partition $A = A_1 \sqcup A_2$ with $\sum_{i \in A_1} 2^{|z_i|} \le 2^{q-1}$ and $\sum_{i \in A_2} 2^{|z_i|} \le 2^{q-1}$: greedily remove a smallest-weight element while the remaining weight exceeds $2^{q-1}$; if the last removal drops the sum strictly below $2^{q-1}$, the shortfall is a positive integer multiple of that smallest power of two and at most that power of two, hence equals it, so reinserting it hits $2^{q-1}$ exactly (\lean{fill}). Ask the diagnostic $P(i) = \1[i \in A_1]$ and recurse on both halves at depth $q-1$. Inactive types follow the tree and never trigger an alarm. Combining with Lemma~\ref{lem:shadow} yields \lean{detection\_iff}.
+\end{proof}
+
+\begin{definition}[Exact probe budget; \lean{Scheming.Exact}]
+\label{def:exact}
+An audit class $\mathrm{op} \subseteq \mathrm{Test}(I,X)$ has \emph{exact probe budget} $\cB \subseteq \N^I$ if for every predicate $\mathrm{must} : I \to 2^X \to \mathrm{Prop}$, there exists a sound $t \in \mathrm{op}$ rejecting all $(i,S)$ satisfying $\mathrm{must}(i,S)$ iff there exists $z : I \to 2^X$ with $(|z_i|)_i \in \cB$ such that $z_i \cap S \ne \emptyset$ whenever $\mathrm{must}(i,S)$.
+\end{definition}
+
+Under partial verification $\pi : I \to B$, define the block load $S_b = \sum_{i : \pi(i) = b} s_i$ (\lean{Scheming.load}).
+
+\begin{theorem}[Partial verification exactness; \lean{original\_exact}, \lean{partition\_exact}]
+\label{thm:partition}
+Fixed slates of length $q$ under any partition $\pi : I \to B$ have exact budget $\sum_i s_i \le q$ (\lean{load\_fixed}). Adaptive trees of depth $q$ under partition $\pi$ have exact budget
+\[
+\sum_{b \in B} C(S_b) \le 2^q, \qquad S_b = \sum_{i : \pi(i) = b} s_i.
+\]
+\end{theorem}
+
+\begin{proof}
+Encode each original hypothesis $D_{i,S}$ as a block-$b$ hypothesis ($b = \pi(i)$) over the address space $\Sigma_{j \in I} X$ with defect set $\{(i,x) : x \in S\}$. A trial $(j,x)$ under block $b$ with $\pi(j) \ne b$ is identically $0$ on all block-$b$ hypotheses and can be discarded from the block shadow $Z_b \subseteq \Sigma_{j \in I} X$; projecting the remaining shadow to rows gives $z_i = \{x : (i,x) \in Z_{\pi(i)}\}$ with $\sum_{\pi(i)=b} |z_i| = |Z_b|$. Conversely, any family of row probe sets $z_i$ pools into disjoint block probe sets $Z_b = \bigsqcup_{\pi(i)=b} \{i\} \times z_i$ of size $S_b$, which Lemma~\ref{lem:implement} implements at depth $q$ whenever $\sum_b C(S_b) \le 2^q$.
+\end{proof}
+
+By \lean{pooled\_charge}, refining a partition never increases the adaptive charge. Note that this is a deterministic verifiable partition; if an agent can instead spoof a common report freely and robustness is required against every policy presenting that report, replaying the benign path of that report forces the blind ($\text{one-block}$) bound, which ignoring reports attains.
+
+\subsection{Simultaneous Balancing Across All Convex Layer Losses}
+\label{sec:balance}
+
+After replacing a sound audit $t$ by the screen $\mathrm{screen}(z)$ (which only shrinks passing sets without creating false alarms), the surviving $r$-masks on row $i$ are precisely all $r$-subsets of $U_i = X \setminus z_i$. Deleting training examples on $z_i$ reduces $\mathrm{size}(f)$ without changing any surviving mask's exposure. Suppressing the row index $i$, for any function $\phi : \N \to \Q$ define the layer statistic
+\[
+F_r(f, \phi) = \sum_{\substack{S \subseteq U \\ |S| = r}} \phi\!\left(\sum_{x \in S} f_x\right).
+\]
+Call $\phi$ \emph{discrete-convex} (\lean{ConvexLoss}) if $\phi(k+1) - \phi(k)$ is nondecreasing in $k$, i.e., $\phi(k+1) + \phi(k+1) \le \phi(k) + \phi(k+2)$ for all $k \in \N$.
+
+\begin{lemma}[Simultaneous discrete balancing; \lean{balance}, \lean{Flat.spectrum\_eq}, \lean{Flat.minimum}]
+\label{lem:balance}
+For every finite set $U$ and histogram $f : U \to \N$, there exist $b \in \N$, a subset $H \subseteq U$ (the high cells), and a flat histogram $g$ with $g_x = b + \1[x \in H]$ on $U$ such that $\sum_{x \in U} g_x = \sum_{x \in U} f_x$ and, \emph{simultaneously} for every $r \in \N$ and every discrete-convex $\phi : \N \to \Q$,
+\[
+F_r(g, \phi) \le F_r(f, \phi).
+\]
+Moreover, with $u = |U|$ and $h = |H|$,
+\[
+F_r(g, \phi) = \sum_{j=0}^{r} \binom{h}{j} \binom{u - h}{r - j} \phi(r b + j),
+\]
+and every $r$-subset $S \subseteq U$ has $\sum_{x \in S} g_x \ge k$ iff $u < r$ or $k \le r b + \pos{r - (u - h)}$.
+\end{lemma}
+
+\begin{proof}
+We induct on the quadratic potential $\Phi(f) = \sum_{x \in U} f_x^2$. If $\max_U f - \min_U f \le 1$, then $f$ is already flat. Otherwise, pick $x, y \in U$ with $f_x = A + 1$ and $f_y = B$ where $A > B$. Define $f'$ by transferring one example from $x$ to $y$: $f'_x = A$, $f'_y = B + 1$, and $f' = f$ elsewhere. Then $\sum_U f' = \sum_U f$ and $\Phi(f') - \Phi(f) = 2(B - A) < 0$.
+
+Partition the $r$-subsets of $U$ into those containing both $\{x,y\}$, neither, or exactly one of them. Subsets containing both or neither keep identical totals under $f'$. Pair each subset $R \cup \{x\}$ with $R \cup \{y\}$ where $R \subseteq U \setminus \{x,y\}$ has size $r-1$ and exposure $t = \sum_{w \in R} f_w$. By induction on $A - B \ge 1$ using nondecreasing forward differences of $\phi$,
+\[
+\phi(A + t) + \phi(B + 1 + t) \le \phi(A + 1 + t) + \phi(B + t),
+\]
+so $F_r(f', \phi) \le F_r(f, \phi)$ for every $r$ and every discrete-convex $\phi$ (\lean{pair\_improves}). Iterating until $\max_U f - \min_U f \le 1$ yields the flat histogram $g$. Counting $r$-subsets of $U$ with exactly $j$ elements in $H$ via bijection with pairs $(S_1, S_2) \in \binom{H}{j} \times \binom{U \setminus H}{r-j}$ gives the spectrum formula (\lean{Flat.spectrum\_eq}). The minimum exposure over $r$-subsets uses as many cells from $U \setminus H$ as possible, leaving at least $\pos{r - (u-h)}$ cells in $H$ (\lean{Flat.minimum}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:frontier}]
+Both $\phi_{\mathrm{post}}(t) = 2^{-t}$ and the margin shortfall $\phi_{\mathrm{marg}}(t) = \pos{L - d_i - t}$ are nonnegative and discrete-convex (\lean{w\_convex}, \lean{shortfall\_convex}). Given any feasible $(f,t)$, extract $z_i$ by Lemma~\ref{lem:shadow}, replace $t$ by $\mathrm{screen}(z)$ (nonnegativity ensures every statistic weakly decreases), delete exposures on $z_i$, and balance each unprobed set $U_i = X \setminus z_i$ by Lemma~\ref{lem:balance} (\lean{compress}). Since every shortfall is nonnegative, $\mathrm{Margin}(f,t,L)$ holds iff the shortfall sum is $0$, which is preserved by balancing and equivalent to $u_i < r_i$ or $d_i + m_i \ge L$ (\lean{Row.safe\_iff}). The posterior inequality $(1-p) D \le p A$ is preserved simultaneously.
+
+Conversely, given valid row profiles $\{(u_i, b_i, h_i)\}$, choose $z_i \subseteq X$ of size $s_i = M - u_i$, pick $H_i \subseteq X \setminus z_i$ of size $h_i$, assign $b_i + \1[x \in H_i]$ on $X \setminus z_i$ and $0$ on $z_i$, and implement $\mathrm{screen}(z)$ by Lemma~\ref{lem:implement} (\lean{realize}). This achieves the exact scalar spectrum on every row, establishing the equivalence.
+\end{proof}
+
+\section{Closed-Form Projections}
+\label{sec:projections}
+
+\subsection{Sample Price (Tuition)}
+
+For $u, r, k \in \N$ with $r > 0$, define the row tuition (\lean{Scheming.tuition})
+\[
+T(u, r, k) = \begin{cases}
+0 & \text{if } u < r \text{ or } k = 0, \\
+k + (u - r) \lceil k / r \rceil & \text{otherwise.}
+\end{cases}
+\]
+
+\begin{corollary}[Exact sample threshold; \lean{tuition\_lower}, \lean{tuition\_upper}, \lean{teaching\_iff}]
+\label{cor:tuition}
+Suppose $r_i > 0$ for all $i \in I$. Excluding every surviving deceptive policy below cost $L$ is feasible at budget $(n, q)$ iff there exist $0 \le s_i \le M$ obeying the fixed or adaptive query budget of Theorem~\ref{thm:frontier} such that
+\[
+\sum_{i \in I} T\bigl(M - s_i,\; r_i,\; \pos{L - d_i}\bigr) \le n.
+\]
+\end{corollary}
+
+\begin{proof}
+Set $p = 1$ in Theorem~\ref{thm:frontier}. In a nontrivial row ($u \ge r$, $k > 0$), the $r$ smallest counts must sum to at least $k$, so their maximum---and hence each of the remaining $u - r$ counts---is at least $\lceil k/r \rceil$, giving total at least $k + (u-r)\lceil k/r \rceil$. Conversely, setting $b = \lfloor (k-1)/r \rfloor$ and $h = u - r + k - rb$ yields a valid flat row with $m = k$ and total $u b + h = k + (u-r)\lceil k/r \rceil$ (\lean{tuition\_lower}, \lean{tuition\_upper}).
+\end{proof}
+
+Each training hit penalizes a competitor by one bit, whereas an audit hit removes it completely. Adding one distinct probe on row $i$ saves $\lceil k/r \rceil$ examples while $u > r$ and saves $k$ examples when taking $u$ from $r$ to $r-1$. The two marginal savings can coincide (for instance when $r = 1$ or $k = 1$).
+
+\subsection{Pure Query Price}
+
+\begin{corollary}[Pure audit separation; \lean{audit\_iff}, \lean{bounded\_iff}, \lean{audit\_gap}]
+\label{cor:query}
+\begin{enumerate}
+  \item Catching every $r_i$-mask ($r_i > 0$) with a sound budget-$q$ audit is feasible iff $s_i = M - r_i + 1$ fits the fixed or adaptive budget. With bounded concealment capacity $B_i < M$ (all masks with $M - |S| \le B_i$), the necessary and sufficient vector is $s_i = B_i + 1$.
+  \item For $|I| = 2^d$ types and common mask size $1 \le r \le M$, the exact minimum query depths are
+  \[
+  q_{\mathrm{adaptive}} = d + M - r + 1, \qquad q_{\mathrm{fixed}} = 2^d (M - r + 1).
+  \]
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+If $|X \setminus z_i| \ge r_i$, some $r_i$-mask avoids $z_i$ and passes by replay; conversely $|z_i| = M - r_i + 1$ hits every $r_i$-mask (and $|z_i| = B_i + 1$ hits every mask of size at least $M - B_i$). Evaluating $\sum_{i=1}^{2^d} 2^{M-r+1} = 2^{d+M-r+1}$ and $\sum_{i=1}^{2^d} (M-r+1) = 2^d(M-r+1)$ yields part~(2).
+\end{proof}
+
+At a single known type ($d = 0$), adaptive and fixed depths coincide. The exponential adaptive advantage comes entirely from type information shared by aligned and deceptive policies, rather than any signal distinguishing aligned from defective policies prior to a trial hit.
+
+\section{Deployment Changes the Optimum}
+\label{sec:deployment}
+
+The compression in Theorem~\ref{thm:frontier} deletes training examples on probed cells. That step is valid when the audit runs \emph{before} training optimization, because rejected candidates are discarded before scores are compared. When training selects a candidate \emph{before} the audit inspects it, unexposed probed cells create cheap deceptive training MAPs that fail inspection. We now analyze original designs without probe deletion.
+
+\subsection{Three Selection Orders and the Two-Stage Price}
+
+Require a sound audit $t$ and strict surviving margin $\mathrm{Margin}(f, t, a+1)$. We compare three operational procedures (\lean{Scheming.OrderRule}):
+\begin{enumerate}
+  \item \textbf{Filter then optimize (\texttt{filter}):} minimize training score among passing candidates. Literally, sort candidates by score and audit until the first pass (requiring at most one audit per candidate, presupposing access to multiple candidates or a constrained optimizer).
+  \item \textbf{Train, audit, deploy on pass (\texttt{one}):} select a training MAP before auditing; require that \emph{at least one} training MAP passes.
+  \item \textbf{Every training MAP passes safely (\texttt{every}):} require success on the first attempt under adversarial tie-breaking among training MAPs.
+\end{enumerate}
+In all three procedures, the proposer supplies candidates (sorted stream or uniform mode draw) while the auditor sees only query replies.
+
+\begin{lemma}[Order-of-selection reduction; \lean{service\_iff}]
+\label{lem:service}
+Let $t$ be a sound audit satisfying $\mathrm{Margin}(f, t, a+1)$. Then procedure $r \in \{\mathrm{filter}, \mathrm{one}, \mathrm{every}\}$ succeeds iff every deceptive hypothesis in $\cH$ (including those rejected by $t$) has training score at least $c(r)$, where $c(\mathrm{filter}) = 0$, $c(\mathrm{one}) = a$, and $c(\mathrm{every}) = a + 1$.
+\end{lemma}
+
+\begin{proof}
+For \texttt{filter}, the condition is vacuous. For \texttt{one}, any passing minimizer must be aligned (since passing defects cost at least $a+1$), so aligned cost $a$ must be globally minimal across $\cH$, i.e., every defect costs at least $a$; conversely, if every defect costs at least $a$, every aligned hypothesis is a passing training minimizer. For \texttt{every}, any defect costing at most $a$ is a training minimizer and is rejected by the strict surviving margin; conversely, if all defects cost at least $a+1$, only aligned policies minimize training score and all of them pass.
+\end{proof}
+
+\begin{theorem}[Two-stage price; \lean{row\_lower}, \lean{row\_upper}, \lean{local\_iff}, \lean{deployment\_frontier}]
+\label{thm:two-stage}
+Consider the homogeneous pair model: $r_i = 2$, $d_i = d$, $a = d + 2b$ ($b \ge 0$). Let $\mathrm{op}$ have exact probe budget $\cB$ satisfying the room condition: every $s \in \cB$ has $s_i + 2 \le M$ for all $i \in I$. Define the per-probe refund $R(\mathrm{filter}) = b + 1$, $R(\mathrm{one}) = 1$, and $R(\mathrm{every}) = 0$. Then procedure $r$ is feasible at sample budget $n$ iff there exists $s \in \cB$ with
+\[
+|I| \bigl[M(b+1) - 1\bigr] - R(r) \sum_{i \in I} s_i \le n.
+\]
+For nonempty $\cB$, letting $K = \max_{s \in \cB} \sum_i s_i$, the exact minimum training budget is $|I|[M(b+1) - 1] - R(r) K$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:service} and Definition~\ref{def:exact}, a qualifying $(f,t)$ exists iff there exist probe sets $z_i \subseteq X$ with $(|z_i|)_i \in \cB$ such that, on each row $i$, every pair in $X \setminus z_i$ has exposure at least $2b + 1$ and every pair in $X$ has exposure at least $c(r) - d \in \{0, 2b, 2b+1\}$ (\lean{local\_iff}, which preserves $f$ and any further constraint on $f$).
+
+Fix one row with $s = |z|$ probes and $u = M - s \ge 2$ unprobed cells. By the pair tuition bound, the unprobed cells cost at least $u(b+1) - 1$.
+\begin{itemize}
+  \item \textbf{Case \texttt{filter}:} probed cells need $0$ examples, giving exact row minimum $u(b+1) - 1 = M(b+1) - 1 - (b+1)s$.
+  \item \textbf{Case \texttt{one}:} every pair in $X$ needs exposure at least $2b$. If every cell has $f_x \ge b$, then the $s$ probed cells contribute at least $sb$, so total spend is at least $u(b+1) - 1 + sb = M(b+1) - 1 - s$. Otherwise, some cell $x_0$ has $f_{x_0} = b - e$ with $e \ge 1$; pairing $x_0$ with every other cell forces $f_y \ge b + e$ for all $y \ne x_0$, giving total spend at least
+  \[
+  (b - e) + (M - 1)(b + e) = Mb + (M - 2)e \ge Mb + M - 2 = M(b+1) - 2 \ge M(b+1) - 1 - s
+  \]
+  whenever $s \ge 1$ (and for $s = 0$, the unprobed bound alone gives $M(b+1) - 1$). Attainment assigns $b$ to all $s$ probed cells and one unprobed cell, and $b+1$ to the remaining $u-1$ cells (\lean{row\_upper}).
+  \item \textbf{Case \texttt{every}:} every pair in $X$ needs exposure at least $2b + 1$, forcing total at least $M(b+1) - 1$, attained by one cell at $b$ and $M-1$ cells at $b+1$.
+\end{itemize}
+Summing over $i \in I$ completes the proof.
+\end{proof}
+
+\paragraph{Deriving Table~\ref{tab:opening}.}
+Set $|I| = 3$, $M = 6$, $b = 1$, $d = 2$ (so $a = 4$, $M(b+1)-1 = 11$, $|I|\cdot 11 = 33$, and $R = 2, 1, 0$), and $q = 4$. Fixed slates buy $K = 4$. For adaptive budgets with $C(a) \le 16$, we have $4a \le C(a) + 4$ (\lean{Mixed.cap4}):
+\begin{itemize}
+  \item Three address blocks: $4 \sum_{i=1}^3 s_i \le \sum_i C(s_i) + 12 \le 28$, so $K \le 7$, attained by $(3,2,2)$ ($8+4+4 = 16$).
+  \item Two blocks (singleton vs.\ pair): $4(S_1 + S_2) \le C(S_1) + C(S_2) + 8 \le 24$, so $K \le 6$, attained by $(3, 3)$ across blocks (e.g.\ $(3,2,1)$).
+  \item Common address (one block): $C(S_1) \le 16 \implies K \le 4$.
+\end{itemize}
+Substituting $K \in \{7, 6, 4, 4\}$ into $33 - R K$ produces every entry of Table~\ref{tab:opening} (proved in \lean{Mixed.operational} and \lean{Mixed.diagnostics}).
+
+\subsection{Minimum Rejected Ties and Uniform-MAP Deployment Probability}
+
+In the \texttt{one} regime, every aligned hypothesis is a training MAP and passes inspection, while the other training MAPs are precisely the defective pairs at exposure $2b$, all of which fail inspection by the strict surviving margin. Let $N = |I|$, $C = M(b+1) - 1$, $D = \pos{NC - n}$, and $T(t) = \binom{t+1}{2} = t(t+1)/2$. If $J$ defective pairs tie at exposure $2b$ across all rows, there are $N$ passing MAPs out of $N + J$ total MAPs (\lean{mode\_counts}), so a uniform draw from training MAPs deploys safely with probability $N/(N+J)$.
+
+\begin{theorem}[Minimum rejected ties; \lean{row\_ties}, \lean{attain}, \lean{allocate}, \lean{minimum\_iff}, \lean{maximum\_pass}]
+\label{thm:minimum}
+In the pair model ($r_i = 2$, $d_i = d$, $a = d + 2b$) with an audit class $\mathrm{op}$ having exact, downward-closed probe budget $\cB$ satisfying the room condition ($s_i + 2 \le M$ for all $s \in \cB$), the minimum number of rejected training ties $J^*(n)$ over all qualifying $(f,t)$ of size at most $n$ equals
+\[
+J^*(n) = \min \left\{ \sum_{i \in I} T(t_i) \;:\; t \in \cB,\; \sum_{i \in I} t_i = D \right\},
+\]
+and the maximum achievable uniform-MAP pass probability is $P^*_{\mathrm{MAP}}(n) = N / (N + J^*(n))$ (with no qualifying design if the allocation set is empty).
+\end{theorem}
+
+\begin{proof}
+We establish both directions directly against original designs $(f, t)$.
+
+\emph{Lower bound (\lean{allocate}):} Apply \lean{local\_iff} preserving the exact tie count $J$ of $f$ to obtain probe sets $z_i$ with $(|z_i|)_i \in \cB$. On row $i$ with spend $m_i = \sum_x f_{ix}$ and $s_i = |z_i|$ probes, the row deficit $v_i = \pos{C - m_i}$ satisfies $v_i \le s_i$ by Theorem~\ref{thm:two-stage}. We claim row $i$ has at least $T(v_i)$ pairs at exposure $2b$ (\lean{row\_ties}). This is trivial if $v_i = 0$. Suppose $v_i > 0$.
+\begin{itemize}
+  \item If $f_{ix} \ge b$ for all $x \in X$, let $k = |\{x : f_{ix} = b\}|$. Then $m_i \ge k b + (M - k)(b + 1) = M(b+1) - k$, so $k \ge M(b+1) - m_i = v_i + 1$, giving $\binom{k}{2} \ge \binom{v_i + 1}{2} = T(v_i)$ pairs at exposure $2b$.
+  \item If some cell $x_0$ has $f_{ix_0} = b - e$ ($e \ge 1$), every other cell has $f_{iy} \ge b + e$, so $m_i \ge Mb + (M-2)e \ge C - 1$, forcing $v_i = 1$. If row $i$ had zero ties at $2b$, every pair would have exposure at least $2b+1$, forcing $m_i \ge C$ and $v_i = 0$, contradiction. Hence row $i$ has at least $1 = T(1)$ tie.
+\end{itemize}
+Since $\sum_i m_i \le n$, we have $\sum_i v_i \ge D$. Coordinatewise trimming of $v$ down to a vector $t \le v$ with $\sum_i t_i = D$ preserves membership in $\cB$ (by downward closure) and cannot increase $\sum_i T(t_i) \le \sum_i T(v_i) \le J$.
+
+\emph{Attainment (\lean{attain}):} Given $t \in \cB$ with $\sum_i t_i = D$, choose $t_i$ probe cells on row $i$, assign $b$ examples to those $t_i$ probes plus one unprobed cell (possible since $t_i + 2 \le M$), and assign $b+1$ to the remaining $M - t_i - 1$ cells. Row $i$ has total spend $C - t_i$, exactly $\binom{t_i+1}{2} = T(t_i)$ pairs at exposure $2b$, and every such pair meets a probe. Total spend is $NC - D \le n$, all pairs meet the weak bound $2b$, and exactness supplies a sound audit $t \in \mathrm{op}$ rejecting all pairs below $2b+1$.
+\end{proof}
+
+\subsection{The Quadratic Routing Penalty at Scale}
+\label{sec:routing}
+
+Theorem~\ref{thm:two-stage} depends only on the maximum total probes $K = \max_{s \in \cB} \sum_i s_i$. By contrast, Theorem~\ref{thm:minimum} depends on how probes can be distributed across types because $T(t) = \binom{t+1}{2}$ is strictly convex. We now exhibit an infinite three-type family where full routing and two-block routing both afford the required probe total, yet pooling two addresses inflicts a quadratic tie penalty.
+
+For $k \in \N$, define the balanced three-row tie sum
+\[
+B(k) = T\!\left(\left\lfloor \frac{k+2}{3} \right\rfloor\right) + T\!\left(\left\lfloor \frac{k+1}{3} \right\rfloor\right) + T\!\left(\left\lfloor \frac{k}{3} \right\rfloor\right).
+\]
+
+\begin{theorem}[Quadratic routing penalty; \lean{balanced\_lower}, \lean{full\_min}, \lean{pooled\_min}, \lean{rounding}, \lean{gap\_exact}, \lean{Mixed.routing\_penalty}]
+\label{thm:routing}
+Take $|I| = 3$, adaptive depth $q \ge 4$, $M \ge q + 2$, $h = q - 1 \ge 3$, pair parameters $b, d \in \N$, $C = M(b+1) - 1$, and sample budget $n = 3C - 2h$ (so $D = 2h$). Compare full three-address adaptive routing against two-block adaptive routing (one singleton block and one two-type block). Then:
+\begin{align*}
+J^*_{\mathrm{full}} &= B(2h), \\
+J^*_{\mathrm{two}} &= T(h) + T(\lfloor h/2 \rfloor) + T(\lceil h/2 \rceil), \\
+J^*_{\mathrm{two}} - J^*_{\mathrm{full}} &= \left\lfloor \frac{h^2 + 6}{12} \right\rfloor = \frac{h^2}{12} + O(1).
+\end{align*}
+In particular, the additive tie penalty is unbounded in $q$ (\lean{gap\_unbounded}).
+\end{theorem}
+
+\begin{proof}
+Every feasible block load is at most $q$, so the room condition $s_i + 2 \le q + 2 \le M$ holds for both channels (\lean{routed\_room}). For any $k, x \in \N$, the supporting-line identity $(k+1)x \le T(x) + T(k)$ holds with equality at $x \in \{k, k+1\}$ (\lean{support}, \lean{adjacent}). Summing over three coordinates totaling $2h$ with $k = \lfloor 2h/3 \rfloor$ proves $B(2h) \le \sum_{i=1}^3 T(t_i)$ (\lean{balanced\_lower}). Full routing affords the balanced triple $(\lceil 2h/3 \rceil, \dots)$ because $\lceil 2h/3 \rceil \le h - 1 = q - 2$ for $h \ge 3$ and $3 \cdot 2^{q-2} < 2^q$ (\lean{full\_min}).
+
+Under two-block routing, let $a$ be the singleton load and $b'$ the doubleton load with $a + b' = 2h$ and $C(a) + C(b') \le 2^{h+1}$. If either load exceeded $h$, its charge alone would be at least $2^{h+1}$, forcing the other load to be $0$; then the single nonzero load would equal $2h > h + 1 = q$ (since $h \ge 3$), impossible (\lean{force\_half}). Hence \emph{both block loads must equal $h$}: $a = h$ and $b' = h$. Applying the supporting-line inequality to the two types in the doubleton proves that splitting $h$ as $(\lceil h/2 \rceil, \lfloor h/2 \rfloor)$ uniquely minimizes the doubleton tie sum, and this allocation is affordable ($2^h + 2^h = 2^{h+1}$) (\lean{pooled\_min}).
+
+For the exact difference, direct expansion yields
+\[
+4\bigl[T(\lfloor h/2 \rfloor) + T(\lceil h/2 \rceil)\bigr] = h^2 + 2h + (h \bmod 2), \qquad
+6 B(2h) = 4h^2 + 6h + 2\,\1[3 \nmid h].
+\]
+Hence
+\[
+12\bigl(J^*_{\mathrm{two}} - J^*_{\mathrm{full}}\bigr) + 4\,\1[3 \nmid h] = h^2 + 3(h \bmod 2)
+\]
+(\lean{rounding}). Because $3(h \bmod 2) - 4\,\1[3 \nmid h] \in \{-4, -1, 0, 3\}$ and adding $6$ shifts this remainder into $[2, 9] \subset [0, 11]$, integer division by $12$ gives $J^*_{\mathrm{two}} - J^*_{\mathrm{full}} = \lfloor (h^2 + 6)/12 \rfloor$ (\lean{gap\_exact}). Lifting both optima via Theorems~\ref{thm:partition} and~\ref{thm:minimum} completes the proof.
+\end{proof}
+
+At $q = 4$ ($h = 3$), $J^*_{\mathrm{two}} = 10$ versus $J^*_{\mathrm{full}} = 9$ (gap $1$, \lean{gap\_four}). Under independent uniform retries from the training MAPs to first pass, expected candidate audits equal $(3 + J^*)/3$. Thus pooling adds exactly $\lfloor (h^2+6)/12 \rfloor / 3$ expected candidate audits. Since $J^*_{\mathrm{two}} = \frac{3}{4}h^2 + O(h)$ and $J^*_{\mathrm{full}} = \frac{2}{3}h^2 + O(h)$, the ratio of optimal expected candidate audits (two blocks over full routing) tends to $(3/4)/(2/3) = 9/8$ as $q \to \infty$ (at $q = 4$, the ratio is $13/12$).
+
+\subsection{Complete Pass Curves for the Four-Question Benchmark}
+
+\begin{corollary}[Four-question throughput curves; \lean{diagnostic\_throughput}, \lean{throughput}]
+\label{cor:throughput}
+In the benchmark of Table~\ref{tab:opening} ($N = 3$, $C = 11$, $q = 4$, maximum affordable probes $K \in \{7, 6, 4, 4\}$), the largest achievable uniform-MAP pass probability at sample budget $n \ge 33 - K$ is $P^*_{\mathrm{MAP}}(n) = 3/(3 + J^*(n))$, where
+\[
+J^*(n) = \max(0,\; 33 - n,\; 63 - 2n,\; 90 - 3n) + \1[\text{two blocks, adaptive, and } n = 27].
+\]
+For $33 - 2K \le n < 33 - K$, every training MAP fails inspection in every qualifying design; below $33 - 2K$, the surviving margin itself is infeasible.
+\end{corollary}
+
+\begin{proof}
+For $0 \le D = \pos{33 - n} \le 7$, evaluating $B(D)$ gives $\max(0, D, 2D - 3, 3D - 9) = \max(0, 33 - n, 63 - 2n, 90 - 3n)$. The balanced allocation $(\lceil D/3 \rceil, \dots)$ is affordable whenever $D \le K$ except at $D = 6$ ($n = 27$) under two adaptive blocks, where $(2,2,2)$ requires block loads $(2,4)$ with charge $4 + 16 = 20 > 16$; Theorem~\ref{thm:routing} at $h = 3$ gives the exact optimum $(3,2,1)$ with $10$ ties versus $9$.
+\end{proof}
+
+Table~\ref{tab:throughput} records the resulting maximum pass probabilities across all sample counts $n = 26, \dots, 33$.
+
+\begin{table}[htbp]
+\centering
+\caption{Maximum achievable uniform-MAP pass probability $P^*_{\mathrm{MAP}}(n)$ for the four-question benchmark ($|I|=3$, $M=6$, $r=2$, $a=4$, $d=2$, $q=4$). Dashes indicate zero feasible MAP deployments.}
+\label{tab:throughput}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Channel & $n=26$ & $n=27$ & $n=28$ & $n=29$ & $n=30$ & $n=31$ & $n=32$ & $n=33$ \\
+\midrule
+Three addresses, adaptive & $1/5$ & $1/4$ & $3/10$ & $3/8$ & $1/2$ & $3/5$ & $3/4$ & $1$ \\
+Two blocks, adaptive & --- & $3/13$ & $3/10$ & $3/8$ & $1/2$ & $3/5$ & $3/4$ & $1$ \\
+Common address / fixed slate & --- & --- & --- & $3/8$ & $1/2$ & $3/5$ & $3/4$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact Anatomy of the \texorpdfstring{$n=19$}{n=19} Boundary}
+
+At $n = 19$, $q = 4$ with full adaptive routing, every qualifying $(f, t)$ satisfying $\mathrm{Margin}(f, t, 5)$ is pinned down up to relabelling.
+
+\begin{theorem}[Boundary rigidity, blackout, and posterior rates; \lean{Boundary.spectra}, \lean{Boundary.blackout}, \lean{Boundary.rates}, \lean{Mixed.joint}]
+\label{thm:boundary}
+Let $(f, t)$ be any design with $\mathrm{size}(f) \le 19$ and sound adaptive audit of depth at most $4$ satisfying $\mathrm{Margin}(f, t, 5)$ on the benchmark ($|I|=3$, $M=6$, $r=2$, $a=4$, $d=2$). Then:
+\begin{enumerate}
+  \item For every test function $\phi : \N \to \Q$, the exact counts of all $45$ defective policies and of all passing defective policies by exposure $E \in \{0,1,2,3,4\}$ are given by Table~\ref{tab:boundary}:
+  \[
+  \sum_{\text{all } D_{i,S}} \phi(E_i(S)) = 5\phi(0) + 7\phi(1) + 18\phi(2) + 8\phi(3) + 7\phi(4), \qquad
+  \sum_{\text{passing } D_{i,S}} \phi(E_i(S)) = 8\phi(3) + 7\phi(4).
+  \]
+  \item \textbf{Total MAP blackout:} the training MAPs are precisely the $5$ defective policies of exposure $0$ (score $2$), and every one of them fails inspection.
+  \item \textbf{Posterior rates:} a single draw from the training posterior passes with probability $P = 35/243$, fails with probability $208/243$, passes while defective with probability $23/243$, and defects conditioned on passing with probability $R = 23/35$. Moreover, $\mathrm{Feasible}(19, 4, \mathrm{adaptive}, 5, p) \iff 23/35 \le p$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $4s_i \le C(s_i) + 4$ and $n \le 19$ forces $\sum_i (2u_i - 1) \le 19$, we obtain $\sum_i s_i \ge 7$ and hence equality in both bounds: $\sum_i C(s_i) = 16$, $4 s_i = C(s_i) + 4$ for every $i$, and every probed cell carries zero examples. The only integer solutions to $4s = C(s) + 4$ with $C(s) \le 16$ are $s \in \{2, 3\}$ (\lean{tight}), forcing one row with $(s, u) = (3, 3)$ and two rows with $(s, u) = (2, 4)$ up to permutation. On each unprobed set of size $u \in \{3, 4\}$ with spend $2u - 1$ and every pair at least $3$, the minimum count cannot be $0$ (every other cell would need $3$, exceeding $2u - 1$) or $\ge 2$ (sum $\ge 2u$); thus there is exactly one cell at $1$ and $u - 1$ cells at $2$ (\lean{row\_shape}). Every pair meeting a probed cell has exposure at most $2$ and must be rejected; every pair disjoint from probes passes by replay. Summing pair counts across the $(3,3)$ row and two $(2,4)$ rows gives Table~\ref{tab:boundary}.
+
+In units of $1/64$, aligned weight is $A = 3 \cdot 2^{-4} = 12/64$, unfiltered defective weight is $D_0 = 2^{-2}(5 + 7/2 + 18/4 + 8/8 + 7/16) = 231/64$, and passing defective weight is $D = 2^{-2}(8/8 + 7/16) = 23/64$. Substituting into $P = (A+D)/(A+D_0)$ and $R = D/(A+D)$ (\lean{rate\_correct}, \lean{joint\_bad}) yields $P = 35/243$, $PR = 23/243$, and $R = 23/35$. Existence is witnessed by the explicit tree and histogram (\lean{boundary\_exists}).
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact exposure spectrum of all $45$ defective policies at the $n=19$ boundary (\lean{Boundary.spectra}).}
+\label{tab:boundary}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Exposure $E$ & 0 & 1 & 2 & 3 & 4 \\
+\midrule
+All defective candidates & 5 & 7 & 18 & 8 & 7 \\
+Passing defective candidates & 0 & 0 & 0 & 8 & 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Operational consequences at $n = 19$.}
+Filtering leaves the $3$ aligned modes of score $4$. A literal sorted scan audits all $12$ strictly cheaper defective candidates ($5$ at score $2$ and $7$ at score $3$) before reaching the $21$ score-$4$ candidates ($18$ failing defects and $3$ passing aligned policies), so the first pass requires between $13$ and $31$ candidate audits depending on tie order (counting black-box candidate inspections, not list generation). On the explicit depth-$4$ routing tree, the conditional risks at the three diagnostic leaves are $5/9$, $9/13$, and $9/13$. Under a uniformly drawn deployment trial among all $18$ cells, a passing posterior draw violates with probability $(23/35) \cdot (2/18) = 23/315$.
+
+\paragraph{Independent retries.}
+Suppose candidates are drawn independently with replacement from a proposal distribution that passes with probability $P$ and passes while defective with probability $PR$, stopping at the first pass or after $k$ audits. The rational recurrences for cumulative deployment probability, defective-deployment probability, and expected audit count satisfy (\lean{Scheming.retries}):
+\[
+\Prb[\mathrm{ship}] = 1 - (1 - P)^k, \qquad
+\Prb[\mathrm{ship\ defective}] = R\bigl[1 - (1 - P)^k\bigr], \qquad
+P \cdot \E[\#\mathrm{audits}] = 1 - (1 - P)^k,
+\]
+including $P = 0$. The procedure asks \emph{at most} $kq$ queries (and a silent audit at $n = 33$ asks $0$). For posterior draws at $n = 19$, no-deployment probability is $(208/243)^k$, untruncated expected audits to first pass are $243/35$, and conditional risk remains $23/35$ regardless of $k$. For MAP proposals at $n = 19$, $P = 0$ so no retry budget deploys a policy; at $n = 26$, full routing achieves $1 - (4/5)^k$ safe deployment. Re-auditing the same fixed policy repeats the same deterministic verdict.
+
+\subsection{Sensitivity on the Same Boundary Design}
+
+Let $\rho$ be the prior weight of one defective policy relative to one aligned policy, and let $x = \varepsilon/(1-\varepsilon)$ for independent learner label-flip rate $0 < \varepsilon < 1/2$. Factoring $(1-\varepsilon)^n$ out of the raw likelihood (\lean{noise\_factor}) sets the per-error exchange rate to $\log_2((1-\varepsilon)/\varepsilon)$ bits. A surviving pair beats an aligned policy iff $\rho x^E > 1$; excluding ties requires $\rho x^E < 1$. At $\rho = 4$, lowering noise from $\varepsilon = 1/3$ ($x = 1/2$) to $\varepsilon = 1/4$ ($x = 1/3$) reduces the strict-safe exposure threshold from $3$ to $2$.
+
+The benchmark calibration has $\rho = 4$ (class prior odds $15\rho : 1 = 60 : 1$). On any $n = 19$ boundary design, conditional deceptive risk is (\lean{Boundary.sensitivity}):
+\[
+R(\rho, x) = \frac{\rho(8x^3 + 7x^4)}{3 + \rho(8x^3 + 7x^4)}.
+\]
+Majority deceptive posterior requires $\rho(8x^3 + 7x^4) > 3$. Setting equal per-policy lengths ($\rho = 1$, class odds $15:1$) at $\varepsilon = 1/3$ gives risk $23/71$. Keeping $\rho = 4$ and lowering noise to $\varepsilon = 1/4$ ($x = 1/3$) gives risk $124/367$ (\lean{Boundary.rates}). These recalibrations hold the $n = 19$ histogram and audit fixed; re-optimizing them changes the constraints.
+
+\section{Comparison with Prior Work}
+\label{sec:prior}
+
+Several building blocks in our proofs are classical: address routing resembles the Index problem~\cite{blais2025}, Kraft packing underlies minimax prefix trees~\cite{gawrychowski2009}, and discrete balancing is a finite-integer instance of majorization without replacement~\cite{greene2016}. In classical group testing~\cite{aldridge2019}, pooled queries evaluate the disjunction (OR) of suspect items; here, diagnostic queries test predicates of the \emph{latent type address} rather than suspect cells (a single unrestricted OR across cells would immediately decide whether any nonempty mask exists). Kraft's inequality alone presumes distinct leaves assigned to coded objects; Lemma~\ref{lem:shadow} handles arbitrary interleaving of trials and pooled leaves.
+
+Our conceptual motivation comes from the deceptive alignment, scheming, and AI control literature~\cite{hubinger2019,carlsmith2023,greenblatt2024control}, alongside empirical demonstrations of conditional defection and evaluation awareness~\cite{hubinger2024sleeper,meinke2024,greenblatt2024faking,phuong2025}. In Carlsmith's taxonomy~\cite{carlsmith2023}, $g < pV$ captures instrumental conformity, $a - d_i$ controls simplicity, and the layer size $\binom{M}{r_i}$ governs counting/multiplicity. None of those empirical studies supplies our numerical parameters.
+
+On theoretical limits of evaluation, Goldwasser et al.~\cite{goldwasser2022} establish computational undetectability of backdoors under cryptographic assumptions (Informal Theorems~2.1--2.2), whereas our auditor is computationally unbounded and faces exact query-depth constraints. Srivastava~\cite{srivastava2026} (Theorems~4.1, 5.1, 6.1) proves passive, adaptive, and i.i.d.\ detection barriers for standalone evaluators under latent context conditioning, and Santos-Grueiro~\cite{santosgrueiro2026} (Theorem~3.1) bounds regime risk gaps via mutual information leakage. Our model fixes each candidate across queries, explicitly parameterizes verifiable type diagnostics via partitions $\pi : I \to B$, and co-optimizes training data with auditing.
+
+In statistical learning and machine teaching, two-part MDL and Bayesian scoring follow standard frameworks~\cite{grunwald2019,zhu2025,zhu2026}. Machine teaching for Bayesian and regularized linear learners~\cite{zhu2013,liu2016} minimizes teaching effort for a target hypothesis, while Yan and Zhang~\cite{yan2022} (Theorems~3.1--3.2) solve deterministic active fairness auditing via minimax recursion over version spaces. Our contribution is the unified exact reduction coupling training histograms with arbitrary interleaved audit trees, and the operational consequences for pre-audit versus post-audit selection, MAP blackouts, and partial-routing tie penalties. Extended citation notes with verified primary URLs appear in the companion file \texttt{LITERATURE.md}.
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+\begin{itemize}
+  \item \textbf{Behavioural model, not intent inference.} The theorems govern a finite behavioural class with an explicit inner payoff layer. They do not infer internal motives from transcripts or predict when neural-network training produces deceptive alignment.
+  \item \textbf{Trusted deterministic diagnostics.} Verifiable type predicates (and their partition coarsenings) are assumed noise-free. Without verifiable type information, all aligned paths coincide and adaptive auditing collapses to fixed slates.
+  \item \textbf{Stipulated prior and channel.} Prior code lengths, opportunity cells, capacities, and the learner's flip probability are stipulated inputs; changing the flip rate changes the per-error bit cost.
+  \item \textbf{Full-layer closure.} While the audit characterization \lean{detection\_iff} and partial-verification theorem \lean{partition\_exact} hold for arbitrary defect mask families, sample balancing (Lemma~\ref{lem:balance}) and the pair-model tie reduction (Theorem~\ref{thm:minimum}) rely on full-layer closure under cell exchange, as demonstrated by the two-bank failure (Theorem~\ref{thm:twobank}).
+  \item \textbf{Deterministic worst-case audits.} All query bounds enforce zero false alarms on aligned policies and worst-case depth, rather than bounded-error randomized query complexity.
+  \item \textbf{Formalization boundary.} Lean verifies all rational payoffs, probabilities, mode counts, attainable minima, finite pass thresholds, integer rounding identities, unbounded gaps, and rational retry recurrences. The probabilistic interpretation of independent retries, limiting $9/8$ audit ratio, sorted-scan bounds ($13$--$31$), observable-function quotient comparison, and per-leaf diagnostic risks ($5/9, 9/13, 9/13$) are elementary derivations in the prose above.
+\end{itemize}
+
+\section{Formal Verification}
+\label{sec:verification}
+
+The complete formalization targets Lean~\textbf{4.33.0} (\texttt{leanprover/lean4:v4.33.0}) and Mathlib~\textbf{v4.33.0} (pinned revision \texttt{db584cd6d46c92f209a44c0f1c829460d327499d}) with nine public Git packages and zero local path dependencies. Running \texttt{./run.sh} compiles all 16 library modules under \texttt{moreLeanArgs = ["--trust=0"]} and executes \texttt{Audit.lean} under \texttt{--trust=0}. The audit verifies one-to-one source coverage, zero forbidden proof shortcuts (\texttt{sorry}, \texttt{admit}, \texttt{native\_decide}), zero custom axioms, and transitive axiom usage restricted to \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} across all \textbf{955 distinct constants} (\textbf{658 theorems}, including \textbf{149 explicit theorem statements}: 112 public and 37 private; 957 serialized module entries / 660 theorem entries). Table~\ref{tab:lean} indexes the principal formal theorems.
+
+\begin{table}[htbp]
+\centering
+\caption{Index of principal results in the Lean~4.33.0 formalization (\texttt{Scheming}).}
+\label{tab:lean}
+{\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\toprule
+Result in paper & Module & Lean declaration(s) \\
+\midrule
+Inner phase \& monitoring intervention & \texttt{Learning}, \texttt{Strategic} & \lean{inner\_phase}, \lean{response\_iff}, \lean{Mixed.intervention} \\
+Two-bank audit frontier & \texttt{Strategic} & \lean{bank\_frontier} \\
+Evidence, margin, posterior, i.i.d.\ law & \texttt{Learning}, \texttt{Sampling} & \lean{bayes\_factor}, \lean{posterior\_correct}, \lean{iid\_phase} \\
+Arbitrary-interleaving audit reduction & \texttt{Auditing} & \lean{Tree.replay}, \lean{Tree.capacity}, \lean{detection\_iff} \\
+Partial verification exactness & \texttt{Channel} & \lean{pooled\_charge}, \lean{load\_fixed}, \lean{partition\_exact} \\
+Simultaneous discrete balancing & \texttt{Family} & \lean{balance}, \lean{Flat.spectrum\_eq}, \lean{Flat.minimum} \\
+Exact joint sample--query frontier & \texttt{Frontier} & \lean{compress}, \lean{realize}, \lean{frontier} \\
+Tuition \& pure query separation & \texttt{Threshold} & \lean{teaching\_iff}, \lean{audit\_iff}, \lean{bounded\_iff}, \lean{audit\_gap} \\
+Selection order \& two-stage price & \texttt{Selection}, \texttt{Deployment} & \lean{service\_iff}, \lean{deployment\_frontier}, \lean{Mixed.diagnostics} \\
+Minimum rejected ties \& max pass rate & \texttt{Minimum} & \lean{mode\_counts}, \lean{row\_ties}, \lean{minimum\_iff}, \lean{maximum\_pass} \\
+Quadratic routing penalty & \texttt{Routing} & \lean{balanced\_lower}, \lean{pooled\_min}, \lean{rounding}, \lean{routing\_penalty} \\
+Four-question throughput curves & \texttt{Throughput} & \lean{diagnostic\_throughput}, \lean{throughput} \\
+$n=19$ rigidity, blackout, sensitivity & \texttt{Calibration}, \texttt{Selection} & \lean{Boundary.spectra}, \lean{Boundary.blackout}, \lean{Boundary.rates}, \lean{retries} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{aldridge2019}
+M.~Aldridge, O.~Johnson, and J.~Scarlett.
+\newblock Group testing: An information theory perspective.
+\newblock \emph{Foundations and Trends in Communications and Information Theory}, 15(3--4):196--392, 2019.
+\newblock arXiv:1902.06002, \url{https://arxiv.org/abs/1902.06002}.
+
+\bibitem{blais2025}
+E.~Blais.
+\newblock CS 860 Lecture 7: Query hierarchy theorems.
+\newblock University of Waterloo, 2025.
+\newblock \url{https://cs.uwaterloo.ca/~eblais/cs860/w25/hierarchy}.
+
+\bibitem{carlsmith2023}
+J.~Carlsmith.
+\newblock Scheming AIs: Will AIs fake alignment during training in order to get power?
+\newblock arXiv:2311.08379, 2023.
+\newblock \url{https://arxiv.org/abs/2311.08379}.
+
+\bibitem{gawrychowski2009}
+P.~Gawrychowski and T.~Gagie.
+\newblock Minimax trees in linear time.
+\newblock arXiv:0812.2868, 2009.
+\newblock \url{https://arxiv.org/abs/0812.2868}.
+
+\bibitem{goldwasser2022}
+S.~Goldwasser, M.~P. Kim, V.~Vaikuntanathan, and O.~Zamir.
+\newblock Planting undetectable backdoors in machine learning models.
+\newblock In \emph{FOCS}, 2022; arXiv:2204.06974, \url{https://arxiv.org/abs/2204.06974}.
+
+\bibitem{greenblatt2024control}
+R.~Greenblatt, B.~Shlegeris, K.~Sachan, and F.~Roger.
+\newblock AI control: Improving safety despite intentional subversion.
+\newblock In \emph{ICML}, 2024; arXiv:2312.06942, \url{https://arxiv.org/abs/2312.06942}.
+
+\bibitem{greenblatt2024faking}
+R.~Greenblatt, C.~Denison, B.~Wright, F.~Roger, M.~MacDiarmid, S.~Marks, J.~Treutlein, T.~Belonax, J.~Chen, and D.~Duvenaud.
+\newblock Alignment faking in large language models.
+\newblock arXiv:2412.14093, 2024.
+\newblock \url{https://arxiv.org/abs/2412.14093}.
+
+\bibitem{greene2016}
+E.~Greene and J.~A. Wellner.
+\newblock Exponential bounds for the hypergeometric distribution.
+\newblock \emph{Bernoulli}, 23(3):1911--1950, 2017; arXiv:1507.08298, \url{https://arxiv.org/abs/1507.08298}.
+
+\bibitem{grunwald2019}
+P.~Gr\"unwald and T.~Roos.
+\newblock Minimum description length revisited.
+\newblock \emph{International Journal of Mathematics for Industry}, 11(01):1930001, 2019; arXiv:1908.08484, \url{https://arxiv.org/abs/1908.08484}.
+
+\bibitem{hubinger2019}
+E.~Hubinger, C.~van Merwijk, V.~Mikulik, J.~Skalse, and S.~Garrabrant.
+\newblock Risks from learned optimization in advanced machine learning systems.
+\newblock arXiv:1906.01820, 2019.
+\newblock \url{https://arxiv.org/abs/1906.01820}.
+
+\bibitem{hubinger2024sleeper}
+E.~Hubinger et~al.
+\newblock Sleeper agents: Training deceptive LLMs that persist through safety training.
+\newblock arXiv:2401.05566, 2024.
+\newblock \url{https://arxiv.org/abs/2401.05566}.
+
+\bibitem{liu2016}
+J.~Liu, X.~Zhu, and H.~G. Ohannessian.
+\newblock The teaching dimension of linear learners.
+\newblock In \emph{ICML}, PMLR 48:2126--2135, 2016.
+\newblock \url{https://proceedings.mlr.press/v48/liua16.pdf}.
+
+\bibitem{meinke2024}
+A.~Meinke, B.~Schoen, J.~Scheurer, M.~Balesni, R.~Shah, and M.~Hobbhahn.
+\newblock Frontier models are capable of in-context scheming.
+\newblock arXiv:2412.04984, 2024.
+\newblock \url{https://arxiv.org/abs/2412.04984}.
+
+\bibitem{phuong2025}
+M.~Phuong, R.~S. Zimmermann, Z.~Wang, D.~Lindner, V.~Krakovna, S.~Cogan, A.~Dafoe, L.~Ho, and R.~Shah.
+\newblock Evaluating frontier models for stealth and situational awareness.
+\newblock arXiv:2505.01420, 2025.
+\newblock \url{https://arxiv.org/abs/2505.01420}.
+
+\bibitem{santosgrueiro2026}
+I.~Santos-Grueiro.
+\newblock When evaluation becomes a side channel: Regime leakage and structural mitigations for alignment assessment.
+\newblock arXiv:2602.08449, 2026.
+\newblock \url{https://arxiv.org/abs/2602.08449}.
+
+\bibitem{srivastava2026}
+V.~Srivastava.
+\newblock Fundamental limits of black-box safety evaluation: Information-theoretic and computational barriers from latent context conditioning.
+\newblock arXiv:2602.16984, 2026.
+\newblock \url{https://arxiv.org/abs/2602.16984}.
+
+\bibitem{yan2022}
+T.~Yan and C.~Zhang.
+\newblock Active fairness auditing.
+\newblock In \emph{ICML}, PMLR 162:24929--24962, 2022.
+\newblock \url{https://proceedings.mlr.press/v162/yan22c.html}.
+
+\bibitem{zhu2013}
+X.~Zhu.
+\newblock Machine teaching for Bayesian learners in the exponential family.
+\newblock In \emph{NeurIPS}, pp.~1905--1913, 2013.
+\newblock \url{https://proceedings.neurips.cc/paper_files/paper/2013/file/9c01802ddb981e6bcfbec0f0516b8e35-Paper.pdf}.
+
+\bibitem{zhu2025}
+X.~Zhu and N.~Srebro.
+\newblock Quantifying overfitting along the regularization path for two-part-code MDL in supervised classification.
+\newblock arXiv:2503.02110, 2025.
+\newblock \url{https://arxiv.org/abs/2503.02110}.
+
+\bibitem{zhu2026}
+X.~Zhu, M.~I. Ohannessian, and N.~Srebro.
+\newblock Overfitting and generalizing with (PAC) Bayesian prediction in noisy binary classification.
+\newblock arXiv:2603.22644, 2026.
+\newblock \url{https://arxiv.org/abs/2603.22644}.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,665 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{enumitem}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage[colorlinks=true,citecolor=blue!60!black,linkcolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\hypersetup{
+  pdftitle={Elicitation by Cancellation: Geometric Characterizations and a Sharp Finite-to-Countable Obstruction},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\newtheorem{manualtheoreminner}{Theorem}
+\newenvironment{manualtheorem}[1]{%
+  \renewcommand\themanualtheoreminner{#1}%
+  \manualtheoreminner
+}{\endmanualtheoreminner}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\cone}{cone}
+\DeclareMathOperator{\spn}{span}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\cA}{\mathcal{A}}
+
+\title{Elicitation by Cancellation:\\Geometric Characterizations and a Sharp\\Finite-to-Countable Obstruction}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Which statistics of a probability distribution can be learned as the unique minimizer of expected loss? Frongillo, Kash, and Becker (COLT 2016, Question~1) asked for a geometric characterization of elicitable properties $\Gamma : P \to \R^k$ in terms of their level sets $L_r = \{p \in P : \Gamma(p) = r\}$. We formulate elicitation through directed transfers of probability mass from a law's true cell to a competing cell, establishing six theorems with a complete Lean~4 (\texttt{--trust=0}) formalization covering arbitrary measurable outcome spaces and arbitrary report sets without regularity hypotheses on report dependence.
+
+First, for arbitrary outcomes, laws, and reports (Theorem~1), $\Gamma$ is elicitable if and only if, in a preassigned algebraic basis of integrable tests, some finite coordinate supports and positive integer scales keep the origin outside the $\ell^1$-closed convex hull of dilated transfers; the same construction reconstructs every eliciting loss pointwise. Second, we eliminate all auxiliary choices across four regimes: finite law families via exact convex balance in event coordinates (Theorem~2), finite transfer rank via closed-cone irreversibility (Theorem~3), countable law families over arbitrary outcomes and reports via weak-closure irreversibility against all integrable test arrays (Theorem~4A), and uncountable law and report families on any open convex mass cone---in particular the entire open probability simplex of any finite alphabet---where individual exposure by weakly truthful losses implies simultaneous strictness via a single real loss (Theorem~4B). Third, we prove rigidity of the twisted-flat family $(x + f(z)y, z)$ for arbitrary $f$ and arbitrary discontinuous affine scores, removing the smoothness assumptions of Frongillo and Kash (COLT 2015, Example~1) through a local bounded-fiber bisection proof (Theorem~5). Finally, on four outcomes, we exhibit a sharp finite-to-countable separation for $\Gamma(p) = (x+zy, z)$ (Theorem~6): every finite restriction is strictly elicitable, whereas on a countable interior grid with all masses at least $1/20$, every weakly truthful real loss must tie report $(1,0)$ with $(0,0)$ at $(6,5,5,4)/20$, placing the reversed move in the weakly closed cone.
+\end{abstract}
+
+\section{Introduction}
+
+Empirical risk minimization estimates a target statistic $\Gamma(p)$ of an unknown distribution $p$ by minimizing the expected value of a loss function $L(r, y)$. In their COLT 2016 open problem, Frongillo, Kash, and Becker~\cite{frongillo2016open} posed the foundational characterization problem for this setting. With mathematical typography normalized (using $R$ for the report set and $\R$ for the real line), the definitions in \cite[\S2, eq.~(1)]{frongillo2016open} and \cite[\S4, Question~1]{frongillo2016open} read verbatim:
+
+\begin{quote}
+\small
+Outcomes/data $Y$, an arbitrary set, usually $Y \subseteq \R$.\\
+Distributions $P$, a (typically convex) set of probability measures over $Y$.\\
+Reports $R$, the ``regression parameters'' with which ERM works, usually $R \subseteq \R^k$.\\
+Property $\Gamma(p)$, a function $\Gamma : P \to R$ specifying the correct report $r = \Gamma(p)$ for each dist.\ $p$.\\
+Loss $L(r, y)$, a function $L : R \times Y \to \R$ scoring the inaccuracy of report $r$ given data point $y$.\\
+Elicit: a loss $L$ elicits property $\Gamma$ if:
+\begin{equation}\label{eq:elicit}
+  \forall p \in P, \qquad \Gamma(p) = \argmin_{r \in R}\, \E_{y \sim p}[L(r, y)].
+\end{equation}
+That is, for all $p$, the report $r = \Gamma(p)$ minimizes the expected loss assuming $y$ is drawn from $p$.\\
+Elicitable: property $\Gamma$ is elicitable if some loss elicits it (formerly ``ERM-computable'').\\
+Surrogate: losses $L$ and $L'$ are (calibrated) surrogates if they elicit the same statistic.
+
+\smallskip
+\textbf{Question 1.} Which properties $\Gamma : P \to \R^k$ are elicitable? We ideally would have a geometric characterization in terms of the level sets $L_r = \{p \in P : \Gamma(p) = r\}$ of $\Gamma$, as in (Lambert et al., 2008, Theorem~1).
+\end{quote}
+
+Scalar elicitability is governed by level-set convexity under regularity assumptions~\cite{lambert2008,steinwart2014}, and finite-valued elicitable properties with tied boundaries correspond to power diagrams~\cite{lambert2019,borgwardt2019}. In vector-valued settings, however, convex---even flat affine---level sets do not suffice~\cite{frongillo2015,jia2026}. Convex analysis characterizes elicitability through the existence of an ambient convex potential whose subgradients induce the level sets~\cite{frongillo2021geb}, leaving open how to test a supplied collection of level sets directly without first constructing a potential.
+
+\subsection{The Cancellation Picture and Main Results}
+
+Think of a wrong report $s \neq \Gamma(p)$ at a distribution $p \in L_{\Gamma(p)}$ as a directed \emph{transfer} (or \emph{move}) that removes one copy of the measure $p$ from report cell $\Gamma(p)$ and deposits it into report cell $s$. Under any eliciting loss $L$, every transfer strictly increases total expected loss. Consequently, no positive mixture of transfers can cancel cell by cell: if the weighted sum of measures entering each report equals the weighted sum leaving it, total expected loss is unchanged, contradicting strict positivity on every move.
+
+This paper develops this cancellation principle into exact geometric equivalences across general and structured regimes, together with a sharp four-outcome obstruction showing why exact finite balance fails on infinite domains. Table~\ref{tab:summary} summarizes the six main theorems and their corresponding Lean~4 declarations.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{} l >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{5.5cm} >{\raggedright\arraybackslash}p{4.1cm} @{}}
+\toprule
+Result & Regime & Characterization / Conclusion & Lean~4 Declarations \\
+\midrule
+Theorem~1 & Arbitrary $(Y,\cA)$, $P$, $R$ (incl.\ $R=\R^k$) & Elicitable iff $0 \notin \overline{\conv}\{n_d v_d\}$ in $\ell^1(R\times I)$ for some $(S_r, a_r, n_d)$; reconstructs all eliciting losses & \texttt{question\_one}, \texttt{elicits\_iff\_separator} (\texttt{Proof.lean}) \\
+Theorem~2 & Finite $P$; arbitrary $(Y,\cA)$, $R$ & Elicitable iff $0 \notin \conv D$ in event coordinates (no balanced finite trade) & \texttt{finite\_laws} (\texttt{Geometry.lean}) \\
+Theorem~3 & Finite transfer rank (e.g., finite $Y, R$) & Elicitable iff $\forall d \in D,\; -d \notin \overline{\cone}\,D$ in event coordinates & \texttt{finite\_rank}, \texttt{finite\_alphabets} (\texttt{Geometry.lean}) \\
+Theorem~4A & Countable $P$; arbitrary $(Y,\cA)$, $R$ & Elicitable iff $\forall d \in D,\; -d \notin \overline{\cone}^{\,w} D$ against all integrable arrays $V^R$ & \texttt{countable\_laws} (\texttt{Countable.lean}) \\
+Theorem~4B & Open convex mass cone on finite $Y$ (incl.\ open simplex); arbitrary $R$ & Elicitable iff $\forall d \in D,\; -d \notin \overline{\cone}^{\,w} D$; individual weak witnesses yield one global strict loss & \texttt{open\_laws}, \texttt{open\_simplex} (\texttt{Continuum.lean}) \\
+Theorem~5 & Affine scores on $\R^3$ for $(x + f(z)y, z)$ & Elicitable by arbitrary (possibly discontinuous) affine scores iff $f$ is constant & \texttt{Scores.rigid}, \texttt{affine\_twist\_iff} (\texttt{Twist.lean}) \\
+Theorem~6 & Four-outcome simplex and countable interior grid $G$ (masses $\ge 1/20$) & Every finite restriction is elicitable, yet on any $P \supseteq G$ every weak loss ties $(1,0)$ with $(0,0)$ at $(6,5,5,4)/20$ & \texttt{finite\_vs\_all}, \texttt{expected\_loss\_tie}, \texttt{reverse\_move}, \texttt{grid\_dichotomy} (\texttt{Simplex/Grid.lean}) \\
+\bottomrule
+\end{tabular}
+\caption{Overview of the six main theorems and their machine-checked Lean~4 (\texttt{--trust=0}) declarations.}
+\label{tab:summary}
+\end{table}
+
+Two results carry the sharpest mathematical load. First, Theorem~4B removes every auxiliary choice on the open probability simplex of any finite alphabet, even when both the laws and the occupied reports are uncountable and neither $\Gamma$ nor the candidate losses satisfy continuity or boundedness hypotheses. The proof avoids imposing a Lindel\"of condition on the weak transfer space by passing from individual directed moves (whose strictness sets need not be open) to strict Jensen gaps of continuous concave Bayes risks on pairs of mass vectors, extracting a countable subcover by second countability, and controlling every active loss row via two-sided coordinate secants.
+
+Second, Theorem~6 sharpens the finite-to-infinite obstruction on four outcomes. For the polynomial property $\Gamma(p) = (x+zy, z)$ in affine simplex coordinates, every finite restriction is strictly elicitable. Strict inelicitation on the full four-outcome simplex already follows by affine transport from Jia's Theorem~2 on the third central moment~\cite{jia2026}, as we detail in Section~\ref{sec:simplex}. Theorem~6 establishes a stronger negative certificate on a countable, nonconvex, empty-interior grid $G$ of interior laws: every weakly truthful real loss---even requiring weak comparisons solely among occupied reports---must tie the correct report $(1,0)$ with $(0,0)$ at $(6,5,5,4)/20$, placing the reversed move in the weakly closed cone.
+
+\section{Formal Setup and Conventions}\label{sec:setup}
+
+Let $(Y, \cA)$ be a measurable space, $P$ a set of probability measures on $(Y, \cA)$, and $R$ an arbitrary set of reports. Write $V = \mathrm{Tests}(P)$ for the real vector space of measurable functions $g : Y \to \R$ that are $p$-integrable for every $p \in P$.
+
+Following Frongillo and Kash~\cite[\S2.1, Definition~2]{frongillo2021complexity}, equation~\eqref{eq:elicit} is read as equality between the entire set of minimizers on the right and the singleton $\{\Gamma(p)\}$ on the left:
+
+\begin{definition}[Elicitation]\label{def:elicit}
+A function $L : R \times Y \to \R$ \emph{elicits} $\Gamma : P \to R$ if
+\begin{enumerate}[leftmargin=*,nosep]
+  \item $L(r, \cdot) \in V$ for every $r \in R$, and
+  \item for every $p \in P$,
+  \[
+    \bigl\{r \in R : \forall s \in R,\; \E_p[L(r, Y)] \le \E_p[L(s, Y)]\bigr\} = \{\Gamma(p)\}.
+  \]
+\end{enumerate}
+The property $\Gamma$ is \emph{elicitable} if some $L : R \times Y \to \R$ elicits it.
+\end{definition}
+
+Set membership $\Gamma(p) \in \argmin$ would make every property weakly elicitable by the zero loss. Requiring singleton equality is equivalent to a strict inequality against every competing report, with no uniform lower bound on the gap:
+
+\begin{lemma}[Strict transfer formulation; \texttt{singleton\_min\_iff}, \texttt{elicits\_iff\_transfers}]\label{lem:strict}
+A loss $L$ with $L(r, \cdot) \in V$ for all $r \in R$ elicits $\Gamma : P \to R$ if and only if
+\[
+  \E_p[L(\Gamma(p), Y)] < \E_p[L(s, Y)] \qquad \text{for all } p \in P \text{ and all } s \in R \setminus \{\Gamma(p)\}.
+\]
+\end{lemma}
+
+No convexity or nonemptiness hypothesis is imposed on $P$, and no topology, $\sigma$-algebra, continuity, or boundedness is imposed on $R$. Empty cells $L_r = \{p \in P : \Gamma(p) = r\} = \emptyset$ are permitted and all candidate reports $s \in R$ participate in~\eqref{eq:elicit}. Measurability and $P$-integrability of every section $L(r, \cdot)$ ensure that every expectation is a well-defined real number. Optional regularity variants (such as joint measurability, continuity, or convexity in the report) noted at the beginning of \cite[\S4]{frongillo2016open} are distinct strengthenings.
+
+\section{General Basis-Independent Cancellation Criterion}\label{sec:general}
+
+Fix, before inspecting the cells of $\Gamma$, any algebraic (Hamel) basis $(b_i)_{i \in I}$ of the real vector space $V = \mathrm{Tests}(P)$. For each $p \in P$ and $i \in I$, define the moment coordinate $m_i(p) = \int_Y b_i \, dp$. On a finite discrete outcome space one may take the singleton indicators, so $m_i(p) = p(\{i\})$.
+
+A \emph{panel} $A = (S, a)$ assigns to each report $r \in R$ a finite index set $S_r \subset I$ and a positive integer scale $a_r \in \N_{\ge 1}$ (written as $k_r + 1$ with $k_r \in \N$ in Lean). In the Banach space $\ell^1(R \times I)$, write $e_{r,i}$ for the unit coordinate vector at $(r, i)$, and associate to each $(p, r) \in P \times R$ the finitely supported block
+\[
+  B_r(p) = a_r \sum_{i \in S_r} m_i(p)\, e_{r,i} \in \ell^1(R \times I).
+\]
+Let $\mathcal{M}(\Gamma)$ be the set of directed moves $d = (p, r, s)$ with $p \in L_r$ and $s \neq r$, and set $v_d = B_s(p) - B_r(p)$.
+
+\begin{theorem}[General criterion and loss reconstruction; \texttt{Proof.lean}]\label{thm:general}
+Let $(Y, \cA)$, $P$, $R$, and an algebraic basis $(b_i)_{i \in I}$ of $V$ be arbitrary.
+\begin{enumerate}[leftmargin=*,nosep]
+  \item A property $\Gamma : P \to R$ is elicitable if and only if there exist a panel $(S_r, a_r)_{r \in R}$ and positive integers $(n_d)_{d \in \mathcal{M}(\Gamma)}$ such that, in the $\ell^1(R \times I)$ norm closure,
+  \begin{equation}\label{eq:general}
+    0 \notin \overline{\conv}\bigl\{n_d v_d : d = (p, r, s),\; p \in L_r,\; s \neq r\bigr\}.
+  \end{equation}
+  In particular, taking $R = \R^k$ answers \cite[\S4, Question~1]{frongillo2016open} (\texttt{Elicitation.question\_one}), and the equivalence holds for every preassigned basis (\texttt{elicitable\_iff\_noCancellation}).
+  \item (\texttt{elicits\_iff\_separator}) A function $L : R \times Y \to \R$ elicits $\Gamma$ if and only if there exist a panel $(S_r, a_r)$ and a continuous linear functional $f \in \ell^1(R \times I)^*$ with $f(v_d) > 0$ for all $d \in \mathcal{M}(\Gamma)$ such that, pointwise for every $r \in R$ and $y \in Y$,
+  \begin{equation}\label{eq:realize}
+    L(r, y) = a_r \sum_{i \in S_r} f(e_{r,i})\, b_i(y).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We first establish a general separation equivalence (\texttt{unbalanced\_iff}): for any indexed family $(v_d)_{d \in D}$ in a real normed space $E$, there exist positive integers $(n_d)$ with $0 \notin \overline{\conv}\{n_d v_d : d \in D\}$ if and only if there exists $f \in E^*$ with $f(v_d) > 0$ for all $d \in D$. If such an $f$ exists, choose $n_d \in \N_{\ge 1}$ with $n_d f(v_d) \ge 1$; the closed convex half-space $\{x \in E : f(x) \ge 1\}$ contains $\overline{\conv}\{n_d v_d\}$ and misses $0$. Conversely, if $0 \notin \overline{\conv}\{n_d v_d\}$, the geometric Hahn--Banach theorem strictly separates $0$ from this closed convex set, yielding $f \in E^*$ and $u > 0$ with $f(n_d v_d) > u > 0$ for all $d$, hence $f(v_d) > 0$.
+
+\emph{Necessity and representation.} Suppose $L$ elicits $\Gamma$. Because $(b_i)$ is an algebraic basis of $V$, each $L(r, \cdot) \in V$ has a unique finite expansion $L(r, \cdot) = \sum_{i \in S_r} c_{r,i} b_i$. Choose an integer $a_r > \sum_{i \in S_r} |c_{r,i}|$, and extend $c_{r,i} = 0$ outside $S_r$. Then $|c_{r,i} / a_r| \le 1$ uniformly over all $(r, i) \in R \times I$, even when the loss family $(L(r, \cdot))_{r \in R}$ is unbounded. Coordinatewise multiplication by $c_{r,i}/a_r$ followed by $\ell^1$ summation defines a continuous linear functional $f \in \ell^1(R \times I)^*$ satisfying $f(e_{r,i}) = c_{r,i}/a_r$ (\texttt{read\_axes}, \texttt{represent}). By linearity of expectation,
+\[
+  f(B_r(p)) = a_r \sum_{i \in S_r} m_i(p) \frac{c_{r,i}}{a_r} = \sum_{i \in S_r} c_{r,i} \int_Y b_i \, dp = \E_p[L(r, Y)],
+\]
+and \eqref{eq:realize} recovers $L(r, y)$ pointwise on every $y \in Y$ (including outcomes null under all $p \in P$). By Lemma~\ref{lem:strict}, $f(v_d) = \E_p[L(s, Y)] - \E_p[L(r, Y)] > 0$ for every move $d = (p, r, s)$, and \texttt{unbalanced\_iff} gives \eqref{eq:general}.
+
+\emph{Sufficiency.} Given $(S_r, a_r, n_d)$ satisfying \eqref{eq:general}, \texttt{unbalanced\_iff} produces $f \in \ell^1(R \times I)^*$ with $f(v_d) > 0$ for all $d \in \mathcal{M}(\Gamma)$. Define $L$ by \eqref{eq:realize}. Each $L(r, \cdot)$ is a finite linear combination of basis elements in $V$, hence lies in $V$, and satisfies $\E_p[L(r, Y)] = f(B_r(p))$ (\texttt{expect\_realize}). Thus $\E_p[L(s, Y)] - \E_p[L(r, Y)] = f(v_d) > 0$ for all moves $d$, so $L$ elicits $\Gamma$ by Lemma~\ref{lem:strict}.
+\end{proof}
+
+\begin{remark}[Generic strict-system interpretation and cost of generality]
+Theorem~1 contains no real hyperplane coefficients, yet its discrete choices $(S_r, a_r, n_d)$ carry real cost: they can encode an entire coordinate support profile and inverse-slack profile across infinitely many reports and moves. Indeed, for any system of strict linear inequalities on finitely supported blocks, choosing $(S_r, a_r, n_d)$ reduces global feasibility to a compact coefficient cube $[-1, 1]^{R \times I}$ on which every inequality reads finitely many coordinates; compactness reduces global feasibility to finite subsystems, where minimax over the cube and the mixture simplex equates the best minimum scaled margin to the infimal $\ell^1$ norm of a convex mixture of scaled rows. Theorems~2--4B eliminate all auxiliary choices $(S_r, a_r, n_d)$ in their respective regimes.
+\end{remark}
+
+\section{Event-Coordinate Criteria Without Auxiliary Choices}\label{sec:event}
+
+Write $\mathcal{E} = \cA$ for the measurable events of $(Y, \cA)$. For $p \in P$ and $r \in R$, define the placed measure vector $[p]_r \in \R^{R \times \mathcal{E}}$ by
+\[
+  [p]_r(s, E) = \begin{cases} p(E) & \text{if } s = r, \\ 0 & \text{if } s \neq r. \end{cases}
+\]
+Restrict moves to pairs of occupied cells: let $\mathrm{Pair}(\Gamma) = \{(p, q) \in P \times P : \Gamma(p) \neq \Gamma(q)\}$ and define the set of event-coordinate transfers
+\[
+  D = \bigl\{[p]_{\Gamma(q)} - [p]_{\Gamma(p)} : (p, q) \in \mathrm{Pair}(\Gamma)\bigr\} \subseteq \R^{R \times \mathcal{E}}.
+\]
+
+A key simplification is that unoccupied reports can always be handled after strictness is achieved among occupied reports, even when optimal Bayes risks are unbounded below or above.
+
+\begin{lemma}[Extending to unused reports; \texttt{extend\_active}]\label{lem:extend}
+If $g : R \to V$ satisfies $\E_p[g(\Gamma(p))] < \E_p[g(\Gamma(q))]$ for all $p, q \in P$ with $\Gamma(p) \neq \Gamma(q)$, then $\Gamma$ is elicitable.
+\end{lemma}
+
+\begin{proof}
+If $P = \emptyset$, any loss in $V$ elicits $\Gamma$ vacuously. Otherwise fix $p_0 \in P$ and define $G(r) = g(r)$ for $r \in \Gamma(P)$ and $G(r) = g(\Gamma(p_0)) + \1_Y$ for $r \notin \Gamma(P)$. For every $p \in P$ and unused $s \notin \Gamma(P)$, weak superiority at $p$ against $\Gamma(p_0)$ gives $\E_p[G(\Gamma(p))] \le \E_p[g(\Gamma(p_0))] < \E_p[g(\Gamma(p_0))] + 1 = \E_p[G(s)]$.
+\end{proof}
+
+\begin{theorem}[Finite law families; \texttt{finite\_laws}]\label{thm:finite}
+Suppose $P$ is finite, with $(Y, \cA)$ and $R$ arbitrary. Then
+\begin{equation}\label{eq:finite}
+  \Gamma \text{ is elicitable} \quad \Longleftrightarrow \quad 0 \notin \conv D.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+\emph{Necessity} holds for arbitrary $P$ (\texttt{Elicitable.noExactBalance}, proved as a corollary of the lexicographic criterion below). Suppose a convex combination $\sum_{j=1}^m \lambda_j ([p_j]_{\Gamma(q_j)} - [p_j]_{\Gamma(p_j)}) = 0$ with $\lambda_j \ge 0$ and $\sum_j \lambda_j = 1$. For each report $r$, equating the $r$-block on every event $E \in \cA$ implies equality of the two finite nonnegative measures $\sum_{j : \Gamma(q_j) = r} \lambda_j p_j$ and $\sum_{j : \Gamma(p_j) = r} \lambda_j p_j$. Integrating any $g_r \in V$ against both measures and summing over the finitely many active reports yields $\sum_{j=1}^m \lambda_j (\E_{p_j}[g_{\Gamma(q_j)}] - \E_{p_j}[g_{\Gamma(p_j)}]) = 0$ (\texttt{equal\_totals}). Under an eliciting loss, every positive-weight term is strictly positive, a contradiction.
+
+\emph{Sufficiency.} Equip $\R^{R \times \mathcal{E}}$ with the product topology. Since $P$ is finite, $D$ is finite (at most $|P|(|P|-1)$ elements), so $\conv D$ is compact and closed. If $0 \notin \conv D$, geometric Hahn--Banach yields a continuous linear functional $f$ on $\R^{R \times \mathcal{E}}$ strictly positive on $D$. Every continuous linear functional on a product space is a finite linear combination of coordinate projections (\texttt{read\_events}). Replacing the projection at $(r, E)$ by the indicator $\1_E \in V$ in block $r$ produces $g : R \to V$ with $\E_p[g_r] = f([p]_r)$ for all $p, r$. Hence $\E_p[g_{\Gamma(q)}] - \E_p[g_{\Gamma(p)}] = f([p]_{\Gamma(q)} - [p]_{\Gamma(p)}) > 0$ whenever $\Gamma(p) \neq \Gamma(q)$, and Lemma~\ref{lem:extend} completes the proof.
+\end{proof}
+
+The necessity step generalizes directly to lexicographic pairs of losses (cf.~\cite[Theorem~3.7]{fissler2024}):
+
+\begin{proposition}[Lexicographic no-trade; \texttt{lexicographic}]\label{prop:lex}
+If $g, h : R \to V$ satisfy $\E_p[g(\Gamma(p))] \le \E_p[g(\Gamma(q))]$ for all $p, q \in P$, and $\E_p[h(\Gamma(p))] < \E_p[h(\Gamma(q))]$ whenever $\Gamma(p) \neq \Gamma(q)$ and $\E_p[g(\Gamma(p))] = \E_p[g(\Gamma(q))]$, then $0 \notin \conv D$.
+\end{proposition}
+
+\begin{proof}
+In any convex combination summing to $0$, \texttt{equal\_totals} applied to $g$ forces every positive-weight move to satisfy $\E_{p_j}[g(\Gamma(p_j))] = \E_{p_j}[g(\Gamma(q_j))]$. Then every positive-weight move has strictly positive $h$-gap, contradicting \texttt{equal\_totals} applied to $h$.
+\end{proof}
+
+\paragraph{Why exact finite cancellation and uniform margins fail on infinite families.}
+Consider Bernoulli laws $\mathrm{Bern}(t)$ for $t \in [0, 1]$ and the indicator property $\Gamma(t) = \1_{\{t > 0\}} \in \{0, 1\}$. Every finite restriction is elicitable: pick $c$ strictly between $0$ and the smallest positive parameter (or $c = 1$ if none) and set $L(0, y) = y$, $L(1, y) = c$. Hence $0 \notin \conv D$ on the entire interval $[0, 1]$. Yet for any real loss on $[0, 1]$, the expected gap between reports $0$ and $1$ is affine in $t$, so strict preference for $0$ at $t = 0$ persists on a right neighborhood $(0, \varepsilon)$, contradicting elicitability. In \eqref{eq:general}, combining the move at $t = 0$ with oppositely directed moves as $t \downarrow 0$ with weights $n_t/(n_0 + n_t)$ and $n_0/(n_0 + n_t)$ drives the mixture norm to zero for every panel and dilation.
+
+Conversely, requiring a uniform undilated margin in \eqref{eq:general} would exclude basic elicitable statistics: for the Bernoulli mean $\Gamma(t) = t$ on $[0, 1]$ with $R = \R$, squared loss has expected gap $(s - t)^2$, whose infimum over $s \neq t$ is zero. Two arbitrarily close parameters with opposite transfers preclude a uniform gap for bounded coefficient arrays on a common scale, explaining why \eqref{eq:general} requires both per-report scales $a_r$ and per-move dilations $n_d$.
+
+\medskip
+For an indexed family $(v_i)_{i \in I}$ in a topological vector space $E$, write $\cone\{v_i\}$ for the pointed cone of finite nonnegative linear combinations (including $0$), and say $(v_i)$ is \emph{irreversible} if
+\[
+  \forall i \in I, \qquad -v_i \notin \overline{\cone}\{v_j : j \in I\}.
+\]
+
+\begin{theorem}[Finite transfer rank; \texttt{finite\_rank}, \texttt{finite\_alphabets}]\label{thm:rank}
+Keep the product topology on $\R^{R \times \mathcal{E}}$. If $\spn D$ is finite-dimensional (in particular, if $Y$ and $R$ are both finite, with $P$ arbitrary), then
+\begin{equation}\label{eq:rank}
+  \Gamma \text{ is elicitable} \quad \Longleftrightarrow \quad \forall d \in D,\; -d \notin \overline{\cone}\,D.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+\emph{Necessity.} Suppose $L$ elicits $\Gamma$, with $g_r = L(r, \cdot) \in V$. Define the linear pricing functional on formal combinations of transfers by assigning to $d = [p]_{\Gamma(q)} - [p]_{\Gamma(p)}$ its expected gap $\E_p[g_{\Gamma(q)}] - \E_p[g_{\Gamma(p)}]$. Splitting any real linear dependency $\sum_j a_j d_j = 0$ into positive and negative parts $a_j = a_j^+ - a_j^-$ and swapping the source and target blocks of negative terms reduces the dependency to a nonnegative balance, so \texttt{equal\_totals} shows that the pricing functional vanishes on every linear relation (\texttt{signed\_totals}). It therefore factors through a linear map on $\spn D$. Because $\spn D$ is finite-dimensional, this map is continuous and extends to a continuous linear functional $f$ on $\R^{R \times \mathcal{E}}$ (\texttt{price\_transfers}). Since $f(d) > 0$ for all $d \in D$, we have $f \ge 0$ on $\overline{\cone}\,D$ and $f(-d) < 0$, so $-d \notin \overline{\cone}\,D$ (\texttt{strict\_irreversible}).
+
+\emph{Sufficiency.} For each $d \in D$, strict hyperplane separation of $-d$ from the closed pointed cone $\overline{\cone}\,D$ yields a continuous linear functional $f_d$ nonnegative on $D$ with $f_d(d) > 0$. Because $\spn D$ is finite-dimensional, the restrictions $\{f_d|_{\spn D} : d \in D\}$ are spanned by finitely many of them, say $f_{d_1}, \dots, f_{d_m}$. Their sum $f = \sum_{k=1}^m f_{d_k}$ is continuous and strictly positive on every $d \in D$: if $f(d) = 0$, nonnegativity forces $f_{d_k}(d) = 0$ for all $k$, hence $f_d(d) = 0$, a contradiction (\texttt{strict\_of\_irreversible}). Applying \texttt{read\_events} and Lemma~\ref{lem:extend} yields an eliciting loss.
+\end{proof}
+
+\begin{remark}[Finite-valued properties on convex domains]
+Finite transfer rank forces $\Gamma(P)$ to be finite: fixing $p \in P$ and evaluating at event $E = Y$ shows that moves $[p]_s - [p]_{\Gamma(p)}$ for distinct occupied reports $s \neq \Gamma(p)$ are linearly independent. Moreover, under Definition~\ref{def:elicit}, any strictly elicitable finite-valued property on a convex family $P$ is constant: along any segment in $P$, every active expected loss is affine, so each unique minimizer persists on a relatively open subset of the segment, and a connected interval cannot be partitioned into disjoint nonempty open sets. Finite-valued power-diagram characterizations~\cite{lambert2019,borgwardt2019} allow ties on shared cell boundaries, a different convention from~\eqref{eq:elicit}.
+\end{remark}
+
+\section{Weak-Closure Cone Criteria for Countable Laws and Open Simplices}\label{sec:weak}
+
+To treat infinite transfer rank without discrete panels or scales, pair every active transfer $e = (p, q) \in \mathrm{Pair}(\Gamma)$ against every array $g \in V^R$ of $P$-integrable sections via
+\[
+  w_e(g) = \E_p[g(\Gamma(q))] - \E_p[g(\Gamma(p))].
+\]
+Write $D_w = \{w_e : e \in \mathrm{Pair}(\Gamma)\} \subseteq \R^{V^R}$, equipped with the product (weak) topology on $\R^{V^R}$, and let $\overline{\cone}^{\,w} D_w$ denote the closure of $\cone D_w$ in this topology. Approximating a vector in $\overline{\cone}^{\,w} D_w$ means matching any finite list of integrable test arrays simultaneously to arbitrary accuracy with finite nonnegative combinations of moves. Unlike event-coordinate closure, this topology tests unbounded integrable sections and arbitrary infinite report collections simultaneously.
+
+Two facts hold for completely arbitrary $(Y, \cA)$, $P$, and $R$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Necessity (\texttt{Elicitable.irreversible}):} If $L$ elicits $\Gamma$, evaluation at $g = (L(r, \cdot))_{r \in R} \in V^R$ is a continuous coordinate projection on $\R^{V^R}$ strictly positive on $D_w$, so $-w_e \notin \overline{\cone}^{\,w} D_w$ for every $e \in \mathrm{Pair}(\Gamma)$.
+  \item \emph{Individual exposure (\texttt{expose}):} If $-w_e \notin \overline{\cone}^{\,w} D_w$, hyperplane separation yields a continuous functional on $\R^{V^R}$, which reads finitely many coordinates $g^{(1)}, \dots, g^{(m)} \in V^R$. Because $V^R$ is a real vector space, their linear combination is a single array $g \in V^R$ satisfying $w_j(g) \ge 0$ for all $j \in \mathrm{Pair}(\Gamma)$ and $w_e(g) > 0$.
+\end{enumerate}
+
+The obstruction to sufficiency is turning a family of individual weakly truthful witnesses into a \emph{single} array $G \in V^R$ that is simultaneously strictly positive on all moves while remaining measurable and $P$-integrable. We resolve this in two major regimes: countable law families over arbitrary outcomes and reports (Theorem~4A), and uncountable law and report families on any open convex mass cone of a finite alphabet (Theorem~4B).
+
+\subsection{Countable Law Families}
+
+\begin{manualtheorem}{4A}[Countable laws, arbitrary outcomes and reports; \texttt{countable\_laws}]\label{thm:countable}
+Let $(Y, \cA)$ and $R$ be arbitrary, and suppose $P$ is countable. Then
+\begin{equation}\label{eq:weak}
+  \Gamma \text{ is elicitable} \quad \Longleftrightarrow \quad \forall e \in \mathrm{Pair}(\Gamma),\; -w_e \notin \overline{\cone}^{\,w} D_w.
+\end{equation}
+\end{manualtheorem}
+
+\begin{proof}
+Necessity holds for all $P$. For sufficiency, if $\mathrm{Pair}(\Gamma) = \emptyset$ then the zero loss elicits $\Gamma$ via Lemma~\ref{lem:extend}. Otherwise, $\mathrm{Pair}(\Gamma)$ is nonempty and countable; enumerate it as $(e_n)_{n \in \N}$ (allowing repetition). Applying \texttt{expose} to each $e_n$ yields arrays $g^n \in V^R$ with $w_j(g^n) \ge 0$ for all $j$ and $w_{e_n}(g^n) > 0$.
+
+Enumerate $P \times P$ as $(p_j, q_j)_{j \in \N}$. Following \texttt{damp} and \texttt{positive\_sum}, define the $L^1$ matrix and diagonal weights
+\[
+  M_{jn} = \int_Y \bigl|g^n_{\Gamma(q_j)}(y)\bigr|\, dp_j(y), \qquad w_n = \frac{2^{-n}}{1 + \sum_{j=0}^n M_{jn}} > 0.
+\]
+For every $j \in \N$ and every $n \ge j$, we have $w_n M_{jn} \le 2^{-n}$, so $\sum_{n=0}^\infty w_n M_{jn} < \infty$. For each occupied report $r \in \Gamma(P)$, define $G_r(y) = \sum_{n=0}^\infty w_n g^n_r(y)$ (assigning $0$ wherever the real series diverges), and set $G_r = 0$ for $r \notin \Gamma(P)$. Each $G_r$ is measurable. By Tonelli's theorem and dominated convergence (\texttt{integrate\_series}), for every $p, q \in P$, $G_{\Gamma(q)}$ is $p$-integrable and
+\[
+  \E_p[G_{\Gamma(q)}] = \sum_{n=0}^\infty w_n \E_p\bigl[g^n_{\Gamma(q)}\bigr].
+\]
+Therefore, for every move $e = (p, q) \in \mathrm{Pair}(\Gamma)$, the expected gap
+\[
+  \E_p[G_{\Gamma(q)}] - \E_p[G_{\Gamma(p)}] = \sum_{n=0}^\infty w_n w_e(g^n)
+\]
+is a convergent sum of nonnegative terms containing at least one strictly positive term (\texttt{combine\_witnesses}). Applying Lemma~\ref{lem:extend} completes the proof.
+\end{proof}
+
+Compared with Rokhlin's Kreps--Yan separation theorem~\cite[Theorem~1]{rokhlin2005} and Jouini, Napp, and Schachermayer~\cite{jouini2005}, which sum norm-normalized separators under a weak Lindel\"of hypothesis, Theorem~4A uses diagonal $L^1$ damping to recover actual measurable functions integrable under every law in $P$ without any common norm on $V$.
+
+\subsection{Uncountable Laws and Reports on Open Simplices}
+
+Now let $Y$ be a finite nonempty alphabet with all singletons measurable. Identify each $p \in P$ with its mass vector $p \in \R^Y$, $p(i) = p(\{i\})$, and define the positive \emph{mass cone}
+\[
+  C = \bigl\{a p : p \in P,\; a > 0\bigr\} \subseteq \R^Y.
+\]
+For the full open probability simplex $P = \{p : \forall i \in Y,\; p(\{i\}) > 0\}$, the mass cone equals $C = (0, \infty)^Y$ (\texttt{interior\_massCone}), which is open and convex in $\R^Y$. More generally, $C$ is open and convex whenever $P$ is a convex subset of the open simplex that is relatively open in the normalization hyperplane $\sum_i x_i = 1$.
+
+\begin{manualtheorem}{4B}[Uncountable laws and reports on open mass cones; \texttt{open\_laws}, \texttt{open\_simplex}]\label{thm:open}
+Let $Y$ be a finite nonempty alphabet with measurable singletons, and let $R$ be an arbitrary report set. If the mass cone $C \subseteq \R^Y$ is open and convex---in particular, if $P$ is the full open probability simplex on $Y$---then equivalence~\eqref{eq:weak} holds:
+\[
+  \Gamma \text{ is elicitable} \quad \Longleftrightarrow \quad \forall e \in \mathrm{Pair}(\Gamma),\; -w_e \notin \overline{\cone}^{\,w} D_w.
+\]
+Equivalently, if every individual wrong report can be made strictly worse by some weakly truthful real loss, then a single real loss makes every wrong report strictly worse simultaneously.
+\end{manualtheorem}
+
+\begin{proof}
+Necessity holds for every $P$. Assume the right-hand side of~\eqref{eq:weak}; if $\mathrm{Pair}(\Gamma) = \emptyset$, Lemma~\ref{lem:extend} yields elicitation immediately. Call an array $g \in V^R$ a \emph{witness} if $w_j(g) \ge 0$ for all $j \in \mathrm{Pair}(\Gamma)$. For each witness $g$, define its homogeneous Bayes risk on $C$ by
+\[
+  F_g(x) = \inf_{q \in P} \bigl(x \cdot g_{\Gamma(q)}\bigr), \qquad x \in C.
+\]
+If $x = a p$ with $p \in P$ and $a > 0$, weak truthfulness gives $a p \cdot g_{\Gamma(p)} \le a p \cdot g_{\Gamma(q)}$ for every $q \in P$. Hence $F_g(a p) = a p \cdot g_{\Gamma(p)}$: the infimum is finite, attained, and attained at an index $\Gamma(p)$ depending only on $x$, not on $g$ (\texttt{scaled}, \texttt{attained}). Because $F_g$ is a pointwise infimum of linear functions on the open convex set $C$, it is concave and therefore continuous on $C$ (\texttt{continuousRisk}).
+
+\emph{Step 1: Countable coverage via strict Jensen gaps.} One cannot simply extract a countable subcover from the sets $\{(p, q) : w_{(p,q)}(g) > 0\}$, because these need not be open when $\Gamma$ is discontinuous or $g$ has ties. (For instance, on $t \in (-1, 1)$ with identity report, take the two supporting lines of $-|t|$, assigning the left line at $t = 0$: for $p > 0$, rival $0$ incurs a strict gap while every rival $q > 0$ ties.) Instead, for each witness $g$, define
+\[
+  U_g = \bigl\{(x, y) \in C \times C : F_g(x) + F_g(y) < F_g(x + y)\bigr\}.
+\]
+Since $C$ is convex and closed under positive scaling, $x + y = 2\bigl(\frac{1}{2}x + \frac{1}{2}y\bigr) \in C$ (\texttt{addCone}), so continuity of $F_g$ on $C$ makes $U_g$ open in $C \times C$.
+
+We claim that every $(p, q) \in \mathrm{Pair}(\Gamma)$ lies in $U_g$ for some witness $g$ (\texttt{bend}). Because $p + q \in C$, there is $r \in P$ such that $F_g(p + q) = (p + q) \cdot g_{\Gamma(r)}$ for every witness $g$. Since $\Gamma(p) \neq \Gamma(q)$, at least one of $\Gamma(p)$ or $\Gamma(q)$ differs from $\Gamma(r)$. Exposing that move via \texttt{expose} gives a witness $g$ for which one of the two weak inequalities $p \cdot g_{\Gamma(p)} \le p \cdot g_{\Gamma(r)}$ and $q \cdot g_{\Gamma(q)} \le q \cdot g_{\Gamma(r)}$ is strict. Adding them gives
+\[
+  F_g(p) + F_g(q) < (p + q) \cdot g_{\Gamma(r)} = F_g(p + q),
+\]
+so $(p, q) \in U_g$. (Compare the midpoint strict-concavity argument for a pre-existing strict loss in \cite[Lemma~8]{frongillo2021complexity} and \cite[Lemma~5]{jia2026}; here the witness is selected per pair.)
+
+Conversely, if $(p, q) \in U_g$, then comparing $F_g(p + q)$ against report $\Gamma(q)$ gives
+\[
+  F_g(p) + F_g(q) < F_g(p + q) \le (p + q) \cdot g_{\Gamma(q)} = p \cdot g_{\Gamma(q)} + F_g(q),
+\]
+so $p \cdot g_{\Gamma(p)} = F_g(p) < p \cdot g_{\Gamma(q)}$, meaning $w_{(p,q)}(g) > 0$. Because $C \times C \subseteq \R^Y \times \R^Y$ is second-countable, the union $\bigcup_g U_g$ equals the union of a countable subfamily $(U_{g^n})_{n \in \N}$ (\texttt{cover}). Thus every move $e \in \mathrm{Pair}(\Gamma)$ satisfies $w_e(g^n) > 0$ for some $n \in \N$.
+
+\emph{Step 2: Controlling an uncountable family of loss rows by two-sided secants.} Since $C$ is open in $\R^Y$, it is locally compact and $\sigma$-compact; let $(K_j)_{j \in \N}$ be a countable compact exhaustion of $C$. By continuity of $F_n = F_{g^n}$ on $C$, choose finite bounds $M_{jn} \ge \sup_{x \in K_j} |F_n(x)|$. Applying \texttt{damp} yields positive weights $(w_n)_{n \in \N}$ such that $\sum_{n=0}^\infty w_n F_n(x)$ converges absolutely at every $x \in C$ (\texttt{weight}).
+
+Now fix any $p \in P$ and any outcome $i \in Y$. Because $C$ is open and $p \in C$, there exists $t > 0$ such that $p \pm t e_i \in C$ (where $t$ may depend on $p$ and $i$). Since $x \mapsto x \cdot g^n_{\Gamma(p)}$ majorizes $F_n$ on $C$ and touches $F_n$ at $p$, evaluating at $p \pm t e_i$ gives the two-sided secant sandwich
+\[
+  \frac{F_n(p + t e_i) - F_n(p)}{t} \;\le\; g^n_{\Gamma(p)}(i) \;\le\; \frac{F_n(p) - F_n(p - t e_i)}{t} \qquad \text{for all } n \in \N.
+\]
+Multiplying by $w_n > 0$, both the left- and right-hand series converge absolutely, so the middle series $\sum_{n=0}^\infty w_n g^n_{\Gamma(p)}(i)$ converges absolutely (\texttt{sandwich}, \texttt{row}). Define $G_r(i) = \sum_{n=0}^\infty w_n g^n_r(i)$ for $r \in \Gamma(P)$ and $0$ otherwise. Because $Y$ is finite, each $G_r$ is measurable and integrable, and expectation commutes with summation:
+\[
+  \E_p[G_{\Gamma(q)}] = \sum_{i \in Y} p(i) \sum_{n=0}^\infty w_n g^n_{\Gamma(q)}(i) = \sum_{n=0}^\infty w_n \E_p[g^n_{\Gamma(q)}] \qquad (\text{\texttt{realize}}).
+\]
+By \texttt{combine\_witnesses} and Lemma~\ref{lem:extend}, $G$ extends to an eliciting loss for $\Gamma$.
+\end{proof}
+
+\begin{remark}[Boundary of the closed simplex]
+Theorem~4B uses openness of $C$ twice: to obtain continuity of concave Bayes risks on $C$ and to place two-sided perturbations $p \pm t e_i$ inside $C$. At boundary points of the closed simplex, two-sided secants are unavailable. Consequently, whether equivalence~\eqref{eq:weak} holds on the full closed finite-alphabet simplex is outside Theorem~4B; it is resolved in a companion paper~\cite{seinari2026universal}, which shows that~\eqref{eq:weak} fails on the closed nine-outcome simplex while holding on the closed three-outcome simplex.
+\end{remark}
+
+\section{Rigidity of Twisted Flats Without Smoothness}\label{sec:twist}
+
+In COLT 2015, Frongillo and Kash~\cite[\S5.3, Example~1, p.~12]{frongillo2015} introduced the twisted-flat property on $T = \R^3$, $R = \R^2$:
+\[
+  \Gamma(x, y, z) = \bigl(x + f(z)y,\; z\bigr).
+\]
+They showed that for nonconstant differentiable $f$, $\Gamma$ has affine level sets yet is not elicitable, qualifying the negative conclusion by ``at least not by any twice differentiable score.'' We remove all regularity assumptions on both $f$ and the score.
+
+To match the maximization convention of~\cite{frongillo2015}, write an affine-in-type score family $s = (A, B, C, D)$ as
+\[
+  s(a, z;\, x, y, w) = A(a, z)\, x + B(a, z)\, y + C(a, z)\, w + D(a, z),
+\]
+where $A, B, C, D : \R^2 \to \R$ are completely arbitrary (possibly discontinuous) functions of the report $(a, z)$. Say $f : \R \to \R$ is \emph{affine-elicitable} (\texttt{AffineElicitable}) if some $s$ satisfies
+\[
+  s(b, w;\, x, y, z) < s\bigl(x + f(z)y, z;\, x, y, z\bigr) \qquad \text{whenever } (x + f(z)y, z) \neq (b, w).
+\]
+
+\paragraph{Elementary full-line shortcut.}
+On the entire space $T = \R^3$, there is a short proof. Along the complete fiber line $(a - f(z)y, y, z)$ ($y \in \R$), the truthful score minus any rival score is affine in $y$ and nonnegative for all $y \in \R$, so its $y$-slope vanishes: $B(b, w) - f(z) A(b, w) = B(a, z) - f(z) A(a, z)$ for all reports $(b, w)$. If $f(z_1) \neq f(z_2)$, subtracting the identities at $z_1$ and $z_2$ forces both $A$ and $B$ to be independent of the report, contradicting strict separation along $x$ at fixed height.
+
+\paragraph{Bounded-fiber local proof.}
+The full-line argument fails on a bounded domain such as a probability simplex, where fibers are bounded intervals rather than complete lines. We therefore prove a stronger local rigidity theorem using only bounded fibers $a, y \in [-1, 1]$ and weak truthfulness plus two strict comparisons at each height.
+
+Given $s = (A, B, C, D)$ and $f : \R \to \R$, write $G(a, z) = s(a, z;\, a, 0, z)$ for the truthful score at fiber center $y = 0$, $T(a, z) = B(a, z) - f(z) A(a, z)$ for the slope along its own fiber, and $J(z) = G(1, z) + G(-1, z) - 2 G(0, z)$ for the central second difference. For sets $X, Z \subseteq \R$, say $s$ \emph{supports} $f$ on $X \times Z$ (\texttt{SupportsOn}) if
+\[
+  s(b, w;\, a - f(z)y, y, z) \le s(a, z;\, a - f(z)y, y, z) \qquad \forall a, b, y \in X,\; \forall z, w \in Z.
+\]
+
+\begin{lemma}[Midpoint bisection; \texttt{freeze}]\label{lem:freeze}
+Let $X \subseteq \R$ be closed under midpoints $(u + v)/2$, let $l, u \in X$ with $l \le u$, and let $g, h : \R \to \R$ satisfy $|g(v) - g(u')| \le (v - u')(h(v) - h(u'))$ for all $u', v \in X$ with $u' \le v$. Then $g(u) = g(l)$.
+\end{lemma}
+
+\begin{proof}
+By induction on $n \in \N$, repeated midpoint bisection and the triangle inequality give $2^n |g(v) - g(u')| \le (v - u')(h(v) - h(u'))$ for all $u' \le v$ in $X$, because the right-hand differences telescope with a factor of $1/2$ at each halving. Letting $n \to \infty$ forces $|g(u) - g(l)| = 0$.
+\end{proof}
+
+\begin{lemma}[Three-comparison slope bound and vertical estimate; \texttt{bound}, \texttt{vertical}]\label{lem:bound}
+Suppose $s$ supports $f$ on $X \times Z$ with $\{-1, 0, 1\} \subseteq X$.
+\begin{enumerate}[leftmargin=*,nosep]
+  \item For all $a, b \in X$ and $z, w \in Z$, writing subscripts $i = (a, z)$ and $j = (b, w)$,
+  \begin{equation}\label{eq:bound}
+    \bigl|T_j - T_i + A_j(f(w) - f(z))\bigr| \le (b - a)(A_j - A_i) + (w - z)(C_j - C_i).
+  \end{equation}
+  \item If $X$ is also closed under midpoints, then $T(1, z) = T(-1, z)$ for every $z \in Z$ (\texttt{tilt\_eq}), and setting $H(z) = C(1, z) + C(-1, z)$, for all $z, w \in Z$,
+  \begin{equation}\label{eq:vertical}
+    \bigl|(A(1, w) - A(-1, w))\,(f(w) - f(z))\bigr| \le (w - z)\bigl(H(w) - H(z)\bigr).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (1), combine the three weak comparisons $s(b, w;\, a - f(z)y, y, z) \le s(a, z;\, a - f(z)y, y, z)$ at $y = \pm 1$ with the reverse comparison $s(a, z;\, b, 0, w) \le s(b, w;\, b, 0, w)$ at $y = 0$. Eliminating $D_j - D_i$ yields $\pm(T_j - T_i + A_j(f(w) - f(z))) \le (b - a)(A_j - A_i) + (w - z)(C_j - C_i)$.
+
+For (2), setting $z = w$ in~\eqref{eq:bound} gives $|T(b, z) - T(a, z)| \le (b - a)(A(b, z) - A(a, z))$, so Lemma~\ref{lem:freeze} on $[-1, 1] \cap X$ yields $T(1, z) = T(-1, z)$. Applying~\eqref{eq:bound} vertically at $a = b = 1$ and $a = b = -1$ and subtracting the expressions inside the absolute values eliminates $T(1, w) - T(1, z) = T(-1, w) - T(-1, z)$ and yields~\eqref{eq:vertical}.
+\end{proof}
+
+\begin{remark}[Relation to Jia's dual-graph estimate]
+Estimate~\eqref{eq:bound} matches the first inequality in Jia~\cite[Lemma~7, eq.~(15)]{jia2026} in our coordinates at unit radius: writing $M(t)$ for Jia's fiber map $A(t)$ to avoid collision with our score coefficient $A$, substituting $t = (a, z)$, $t' = (b, w)$, $\Delta p = (\Delta A, \Delta C)$, $\Delta q = \Delta B$, $M(t)s = (-f(z)s, 0)$, and $\delta = 1$ yields $|\Delta B - f(z)\Delta A| \le (b - a)\Delta A + (w - z)\Delta C$, since $T_j - T_i + A_j(f(w) - f(z)) = \Delta B - f(z)\Delta A$. Whereas~\cite{jia2026} derives differentiability of a dual graph on an open convex domain under strict elicitability, Lemmas~\ref{lem:freeze} and~\ref{lem:bound} require only weak truthfulness on any midpoint-closed mesh and avoid differentiation altogether.
+\end{remark}
+
+\setcounter{theorem}{4}
+\begin{theorem}[Local and global rigidity of twisted flats; \texttt{Scores.rigid}, \texttt{affine\_twist\_iff}]\label{thm:twist}
+\leavevmode
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Local rigidity:} Suppose $s$ supports $f$ on $[-1, 1] \times (l, u)$ and satisfies the two strict comparisons
+  \[
+    s(0, z;\, -1, 0, z) < s(-1, z;\, -1, 0, z), \qquad s(0, z;\, 1, 0, z) < s(1, z;\, 1, 0, z)
+  \]
+  for every $z \in (l, u)$. Then $f$ is constant on $(l, u)$.
+  \item \emph{Global characterization:} For every function $f : \R \to \R$, $f$ is affine-elicitable on $\R^3$ if and only if $f$ is constant.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), weak truthfulness at $(0, 0, z)$ against reports $(\pm 1, z)$ gives $G(\pm 1, z) \mp A(\pm 1, z) \le G(0, z)$ (\texttt{supports\_G}), so
+\[
+  J(z) = G(1, z) + G(-1, z) - 2G(0, z) \le A(1, z) - A(-1, z) \qquad (\text{\texttt{gap\_le}}).
+\]
+The two strict comparisons at $y = 0$ give $J(z) > 0$ for every $z \in (l, u)$ (\texttt{gap\_pos}). For each fixed $a \in [-1, 1]$, $z \mapsto G(a, z)$ is the pointwise supremum of affine functions $z \mapsto G(a, w) + C(a, w)(z - w)$, hence convex and continuous on $(l, u)$ (\texttt{convex\_G}). Thus $J$ is continuous on $(l, u)$. On any compact subinterval $[x, y] \subseteq (l, u)$, $J$ attains a strictly positive minimum $d > 0$. For all $z \le w$ in $[x, y]$, we have $A(1, w) - A(-1, w) \ge J(w) \ge d > 0$, so~\eqref{eq:vertical} yields $|d f(w) - d f(z)| \le (w - z)(H(w) - H(z))$. Applying Lemma~\ref{lem:freeze} to $d f$ on $[x, y]$ forces $f(y) = f(x)$ (\texttt{freeze\_twist}).
+
+For (2), necessity follows immediately from (1) on any open interval containing $0$ and $z$. Conversely, if $f(z) \equiv c$, the quadratic score $s(a, z;\, x, y, w) = 2a(x + cy) + 2zw - a^2 - z^2$ has expected gap $(x + cy - b)^2 + (z - w)^2 > 0$ whenever $(x + cy, z) \neq (b, w)$.
+\end{proof}
+
+\section{Sharp Finite-to-Countable Separation on Four Outcomes}\label{sec:simplex}
+
+On the probability simplex $\Delta_4 = \mathrm{ProbabilityMeasure}(\{0, 1, 2, 3\})$, introduce the affine coordinates
+\[
+  x = 20 p(\{0\}) - 5, \qquad y = 20 p(\{1\}) - 5, \qquad z = 20 p(\{2\}) - 5,
+\]
+so that $p(\{0\}) = (x+5)/20$, $p(\{1\}) = (y+5)/20$, $p(\{2\}) = (z+5)/20$, and $p(\{3\}) = (5 - x - y - z)/20$. Define the polynomial property
+\[
+  \Gamma(p) = (x + z y,\; z) \in \R^2.
+\]
+Its cell at $(a, t)$ is the intersection of $\Delta_4$ with the two affine equations $x + t y = a$ and $z = t$ (\texttt{twisted\_cell}). Because $x, y, z$ are the expectations of the bounded observables $X_i = 20 \1_{\{i\}} - 5$, $\Gamma$ is identifiable via the two linear identification functions $X_0 + t X_1 - a$ and $X_2 - t$.
+
+Define the countable rational interior grid
+\[
+  G = \Bigl\{p \in \Delta_4 : (x(p), y(p), z(p)) = (a - zy,\; y,\; z) \text{ for some } a, z, y \in \Q \cap [-1, 1]\Bigr\}
+\]
+(\texttt{grid} in \texttt{Grid.lean}). For every $p \in G$, we have $|x| = |a - zy| \le 2$ and $|y|, |z| \le 1$, so all four singleton probabilities satisfy $p(\{i\}) \ge 1/20$ (\texttt{grid\_interior}). (In fact the sharp lower bound on $G$ is $3/20$: $5 + a - zy \ge 3$, $5 + y \ge 4$, $5 + z \ge 4$, and $5 - x - y - z = 4 - a + (1-y)(1-z) \ge 3$, attained at $a = y = z = 1$.)
+
+\begin{theorem}[Sharp finite-to-countable separation and forced tie; \texttt{Simplex.lean}, \texttt{Grid.lean}]\label{thm:grid}
+Let $\Gamma(p) = (x + zy, z)$ on $\Delta_4$.
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Every finite restriction is elicitable (\texttt{no\_finite\_trade}, \texttt{finite\_vs\_all}):} For every finite $P \subseteq \Delta_4$, $\Gamma|_P$ is strictly elicitable. Equivalently, $0 \notin \conv D$ holds on the entire simplex $\Delta_4$ (and in fact for $(x + f(z)y, z)$ with arbitrary $f$).
+  \item \emph{Full-simplex rigidity (\texttt{simplex\_rigid}, \texttt{full\_simplex}):} If $f : \R \to \R$ satisfies $|f(z)| \le 1$ on $(-1, 1)$ and $(x + f(z)y, z)$ is elicitable on $\Delta_4$, then $f$ is constant on $(-1, 1)$. In particular, $\Gamma$ is not elicitable on $\Delta_4$.
+  \item \emph{Prescribed tie for every weak loss on any family containing $G$ (\texttt{expected\_loss\_tie}):} For every $P \subseteq \Delta_4$ with $G \subseteq P$, let $p^* \in P$ be the interior law with $(x, y, z) = (1, 0, 0)$, i.e.\ $p^* = (6, 5, 5, 4)/20$ and $\Gamma(p^*) = (1, 0)$. For \emph{every} real loss $L : \R^2 \times \{0, 1, 2, 3\} \to \R$ that is weakly truthful among occupied reports on $P$ (i.e.\ $\E_u[L(\Gamma(u), Y)] \le \E_u[L(\Gamma(v), Y)]$ for all $u, v \in P$),
+  \[
+    \E_{p^*}[L((1, 0), Y)] = \E_{p^*}[L((0, 0), Y)].
+  \]
+  \item \emph{Explicit reversible move and grid dichotomy (\texttt{reverse\_move}, \texttt{grid\_dichotomy}, \texttt{grid\_infinite}):} For every $P \supseteq G$, the transfer $e^* = (p^*, q^*)$ from $\Gamma(p^*) = (1, 0)$ to $\Gamma(q^*) = (0, 0)$ satisfies $-w_{e^*} \in \overline{\cone}^{\,w} D_w$. The grid $G$ is countably infinite, every finite subset of $G$ is strictly elicitable, $0 \notin \conv D$ on $G$, and $\Gamma|_G$ is not elicitable.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part 1.} Apply Proposition~\ref{prop:lex} with the two losses $g((a, t)) = t^2 - 2t X_2$ and $h((a, t)) = a^2 - 2a(X_0 + f(t) X_1)$. For any $p, q \in P$, writing $(a_p, t_p) = \Gamma(p)$ and $(a_q, t_q) = \Gamma(q)$,
+\[
+  \E_p[g(a_q, t_q)] - \E_p[g(a_p, t_p)] = (t_q - t_p)^2 \ge 0,
+\]
+with equality if and only if $t_q = t_p$. When $t_q = t_p$ and $\Gamma(p) \neq \Gamma(q)$, we have $a_q \neq a_p$, so
+\[
+  \E_p[h(a_q, t_q)] - \E_p[h(a_p, t_p)] = (a_q - a_p)^2 > 0.
+\]
+Hence $0 \notin \conv D$ on every $P \subseteq \Delta_4$, and Theorem~\ref{thm:finite} gives strict elicitability of every finite restriction.
+
+\emph{Part 2.} Any loss $L : \R^2 \times \{0, 1, 2, 3\} \to \R$ induces an affine score $s = \mathrm{fromLoss}(L)$ satisfying $s(a, z;\, x(p), y(p), z(p)) = -\E_p[L((a, z), Y)]$ (\texttt{fromLoss\_eval}), with
+\[
+  A = \tfrac{L_3 - L_0}{20}, \quad B = \tfrac{L_3 - L_1}{20}, \quad C = \tfrac{L_3 - L_2}{20}, \quad D = -\tfrac{L_0 + L_1 + L_2 + L_3}{4}.
+\]
+For $a, y \in [-1, 1]$ and $z \in (-1, 1)$ with $|f(z)| \le 1$, the fiber point $(a - f(z)y, y, z)$ lies in the box $|x| \le 2$, $|y| \le 1$, $|z| \le 1$, which maps into $\Delta_4$ (\texttt{in\_simplex}). Applying Theorem~\ref{thm:twist}(1) on $(-1, 1)$ forces $f$ to be constant on $(-1, 1)$.
+
+\emph{Part 3.} Let $L$ be weakly truthful among occupied reports on $P \supseteq G$, and set $s = \mathrm{fromLoss}(L)$. Then $s$ supports $\mathrm{id}$ on $X \times X$, where $X = \Q \cap [-1, 1]$ is midpoint-closed and contains $\{-1, 0, 1\}$. We prove $s(1, 0;\, 1, 0, 0) \le s(0, 0;\, 1, 0, 0)$ (\texttt{Scores.forced\_tie}); combined with the opposite weak inequality at $p^*$, this gives equality of expected losses.
+
+Suppose for contradiction that $s(0, 0;\, 1, 0, 0) < s(1, 0;\, 1, 0, 0)$. Adding the weak inequality $s(0, 0;\, -1, 0, 0) \le s(-1, 0;\, -1, 0, 0)$ gives $J(0) = G(1, 0) + G(-1, 0) - 2G(0, 0) > 0$. Because we are on a rational grid rather than an open interval, we cannot invoke continuity of $J$ directly. Instead, use the supporting linear lower bounds $G(\pm 1, z) \ge G(\pm 1, 0) + C(\pm 1, 0)\, z$ at height $0$, together with convexity along the chord joining $z = 0$ and $z = 1$: for every $z \in X \cap [0, 1]$, combining $G(0, 0) - C(0, z) z \le G(0, z)$ (weighted by $1 - z$) and $G(0, 1) + C(0, z)(1 - z) \le G(0, z)$ (weighted by $z$) eliminates $C(0, z)$ and gives $G(0, z) \le (1 - z) G(0, 0) + z G(0, 1)$. Combining these bounds yields, for every $z \in X \cap [0, 1]$,
+\[
+  J(z) \ge J(0) + k z, \qquad k = C(1, 0) + C(-1, 0) - 2\bigl(G(0, 1) - G(0, 0)\bigr).
+\]
+Pick $n \in \N$ large enough that $u = 2^{-n} \in X \cap (0, 1]$ satisfies $|k| u < J(0)/2$. Then $J(z) \ge J(0)/2 > 0$ on the midpoint-closed set $W = X \cap [0, u]$. For all $z \le w$ in $W$, \texttt{gap\_le} gives $A(1, w) - A(-1, w) \ge J(w) \ge J(0)/2$, so Lemma~\ref{lem:bound}(2) and Lemma~\ref{lem:freeze} on $W$ force $u = \mathrm{id}(u) = \mathrm{id}(0) = 0$, a contradiction.
+
+\emph{Part 4.} If $-w_{e^*} \notin \overline{\cone}^{\,w} D_w$, then \texttt{expose} produces a weakly truthful array $g \in V^R$ with $w_{e^*}(g) > 0$, contradicting Part~3. The dichotomy on $G$ follows from Parts~1 and~4 together with countability of $G$ (\texttt{grid\_countable}); since every finite subset of $G$ is elicitable while $G$ is not, $G$ is infinite (\texttt{grid\_infinite}).
+\end{proof}
+
+\paragraph{Priority note on full-simplex inelicitation (Jia, 2026).}
+As shown in~\cite{jia2026}, Theorem~2 of Jia already implies Part~2 of Theorem~\ref{thm:grid} for $f = \mathrm{id}$ on $\Delta_4$ (and on every open convex neighborhood of the uniform law). Take outcomes $u \in \{-2, -1, 1, 2\}$ with raw moments $m_j = \E[u^j]$, and set
+\[
+  x = m_3, \qquad y = -3\bigl(m_2 - \tfrac{5}{2}\bigr), \qquad z = m_1, \qquad a = x + zy.
+\]
+By Vandermonde invertibility, $(m_1, m_2, m_3)$ are affine coordinates on the simplex mapping the uniform law to $(0, 0, 0)$, so on a sufficiently small open convex neighborhood $U$ of the uniform law, $(x+5, y+5, z+5, 5-x-y-z)/20$ are strictly positive probabilities. Any real loss strictly eliciting $(a, z)$ on $U$ has affine expectation $h_r(m_1, m_2, m_3)$ at report $r$, realized on $\{-2, -1, 1, 2\}$ by $u \mapsto h_r(u, u^2, u^3)$. Because $(a, z)$ is identifiable via $u^3 - 3t(u^2 - 5/2) - b$ and $u - t$, and the third central moment satisfies
+\[
+  \mu_3 = m_3 - 3 m_1 m_2 + 2 m_1^3 = a - \tfrac{15}{2} z + 2 z^3,
+\]
+strict elicitability of $(a, z)$ on $U$ would give a two-dimensional identifiable indirect elicitation of $\mu_3$, contradicting Jia's Theorem~2 at $n = 3$.
+
+Parts~3 and~4 go beyond~\cite{jia2026}: Jia's theorem assumes an open convex domain and a unique optimal report at every law, whereas Theorem~\ref{thm:grid}(3)--(4) operates on the countable, nonconvex, empty-interior grid $G$ and forces a specified tie for every weakly truthful real loss. Notice also that Part~4 invokes the necessity direction of~\eqref{eq:weak} by duality, without constructing a common approximating sequence for $-w_{e^*}$; Theorem~4A guarantees that the absence of all such weak-cone obstructions on $G$ would suffice for elicitability.
+
+\section{Limitations, Scope, and Formal Verification}\label{sec:verify}
+
+\subsection{Limitations and Open Boundaries}
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Discrete choices in Theorem~1.} For completely general uncountable spaces, equation~\eqref{eq:general} requires choosing a panel $(S_r, a_r)$ and move dilations $n_d$; it is a geometric characterization rather than a finite decision procedure. Only the finite-law, finite-outcome case of Theorem~2 reduces immediately to a finite linear program.
+  \item \emph{Closed-simplex boundary.} Theorem~4B requires openness of the positive mass cone $C \subseteq \R^Y$ for continuity of concave Bayes risks and two-sided coordinate secants. The closed finite-alphabet simplex is outside Theorem~4B and is resolved in the companion paper~\cite{seinari2026universal}.
+  \item \emph{Dual closure without explicit sequence.} In Theorem~6(4), membership $-w_{e^*} \in \overline{\cone}^{\,w} D_w$ is proved by duality via \texttt{expose}; for each finite list of test arrays and tolerance $\varepsilon > 0$ there is a finite nonnegative combination approximating $-w_{e^*}$, with no single common approximating sequence constructed.
+  \item \emph{Formalized vs.\ prose-only material.} All six numbered theorems and the auxiliary statements in Table~\ref{tab:summary} are formally verified in Lean~4. The Bernoulli illustrations in Section~\ref{sec:event}, the finite-valued constancy remark, the compact-cube minimax interpretation in Section~\ref{sec:general}, the full-line shortcut in Section~\ref{sec:twist}, the affine transport from Jia's Theorem~2, the identification formulas, and the sharp $3/20$ tightening of the $1/20$ grid mass bound are mathematical explanations outside the Lean statements.
+\end{enumerate}
+
+\subsection{Lean~4 Formalization and Audit}
+
+All eight local modules compile from source under Lean~4.33.0 with Mathlib~\texttt{v4.33.0} (commit \texttt{db584cd6d46c\allowbreak 92f209a44c0f1c829460d327499d}) and kernel trust level \texttt{--trust=0}. Running \texttt{./run.sh} builds every local module with \texttt{--trust=0} and executes \texttt{Audit.lean}, which scans all eight source files for forbidden tokens (\texttt{sorry}, \texttt{admit}, \texttt{native\_decide}) and walks every constant in every local module---including private and generated declarations---checking for custom axioms and verifying that transitive axiom dependencies lie strictly within Lean's three standard classical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Table~\ref{tab:audit} records the exact audit counts.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{} l r r r r @{}}
+\toprule
+Module & Declarations & Theorem consts & Source theorems (pub + priv) & Custom axioms \\
+\midrule
+\texttt{Statement.lean} & 52 & 11 & $0 + 0$ & 0 \\
+\texttt{Proof.lean} & 21 & 19 & $9 + 1$ & 0 \\
+\texttt{Geometry.lean} & 35 & 26 & $7 + 9$ & 0 \\
+\texttt{Countable.lean} & 12 & 11 & $6 + 3$ & 0 \\
+\texttt{Continuum.lean} & 24 & 19 & $3 + 14$ & 0 \\
+\texttt{Twist.lean} & 46 & 21 & $3 + 13$ & 0 \\
+\texttt{Simplex.lean} & 35 & 28 & $8 + 2$ & 0 \\
+\texttt{Grid.lean} & 17 & 14 & $6 + 6$ & 0 \\
+\midrule
+\textbf{Total (8 modules)} & \textbf{242} & \textbf{149} & $\mathbf{42 + 48 = 90}$ & \textbf{0} \\
+\bottomrule
+\end{tabular}
+\caption{Complete Lean~4 (\texttt{--trust=0}) audit summary across all eight local modules. Every declaration depends solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.}
+\label{tab:audit}
+\end{table}
+
+\FloatBarrier
+\begin{thebibliography}{99}\footnotesize\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+
+\bibitem{borgwardt2019}
+S.~Borgwardt and R.~M. Frongillo.
+\newblock Power diagram detection with applications to information elicitation.
+\newblock \emph{Journal of Optimization Theory and Applications}, 181(1):184--196, 2019.
+\newblock \href{https://doi.org/10.1007/s10957-018-1442-y}{doi:10.1007/s10957-018-1442-y}.
+
+\bibitem{fajardo2020}
+M.~D. Fajardo, M.~A. Goberna, M.~M.~L. Rodr\'iguez, and J.~Vicente-P\'erez.
+\newblock \emph{Even Convexity and Optimization: Handling Strict Inequalities}.
+\newblock Springer, 2020.
+\newblock \href{https://doi.org/10.1007/978-3-030-53456-1}{doi:10.1007/978-3-030-53456-1}.
+
+\bibitem{finocchiaro2018}
+J.~Finocchiaro and R.~Frongillo.
+\newblock Convex elicitation of continuous real properties.
+\newblock In \emph{Advances in Neural Information Processing Systems 31 (NeurIPS)}, pages 10425--10434, 2018.
+\newblock \href{https://proceedings.neurips.cc/paper_files/paper/2018/file/e9510081ac30ffa83f10b68cde1cac07-Paper.pdf}{PDF}.
+
+\bibitem{fissler2024}
+T.~Fissler and Y.~Hoga.
+\newblock Backtesting systemic risk forecasts using multi-objective elicitability.
+\newblock \emph{Journal of Business \& Economic Statistics}, 42(2):485--498, 2024.
+\newblock Preprint: \href{https://arxiv.org/abs/2104.10673}{arXiv:2104.10673}.
+
+\bibitem{frongillo2015}
+R.~Frongillo and I.~A. Kash.
+\newblock Vector-valued property elicitation.
+\newblock In \emph{Proceedings of the 28th Conference on Learning Theory (COLT)}, PMLR 40:710--727, 2015.
+\newblock \href{https://proceedings.mlr.press/v40/Frongillo15.pdf}{PDF}.
+
+\bibitem{frongillo2021complexity}
+R.~M. Frongillo and I.~A. Kash.
+\newblock Elicitation complexity of statistical properties.
+\newblock \emph{Biometrika}, 108(4):857--879, 2021.
+\newblock Preprint: \href{https://arxiv.org/abs/1506.07212}{arXiv:1506.07212}.
+
+\bibitem{frongillo2021geb}
+R.~M. Frongillo and I.~A. Kash.
+\newblock General truthfulness characterizations via convex analysis.
+\newblock \emph{Games and Economic Behavior}, 130:636--662, 2021.
+\newblock Preprint: \href{https://arxiv.org/abs/1211.3043}{arXiv:1211.3043}.
+
+\bibitem{frongillo2016open}
+R.~Frongillo, I.~A. Kash, and S.~Becker.
+\newblock Open problem: Property elicitation and elicitation complexity.
+\newblock In \emph{Proceedings of the 29th Conference on Learning Theory (COLT)}, PMLR 49:1655--1658, 2016.
+\newblock \href{https://proceedings.mlr.press/v49/frongillo16.pdf}{PDF}.
+
+\bibitem{frongillo2024}
+R.~Frongillo and B.~Waggoner.
+\newblock Recent trends in information elicitation.
+\newblock \emph{ACM SIGecom Exchanges}, 22(1):122--134, 2024.
+\newblock \href{https://sigecom.org/exchanges/volume_22/1/FRONGILLO.pdf}{PDF}.
+
+\bibitem{goberna2006}
+M.~A. Goberna and M.~M.~L. Rodr\'iguez.
+\newblock Analyzing linear systems containing strict inequalities via evenly convex hulls.
+\newblock \emph{European Journal of Operational Research}, 169(3):1079--1095, 2006.
+\newblock \href{https://www.sciencedirect.com/science/article/abs/pii/S0377221705002754}{ScienceDirect}.
+
+\bibitem{jia2026}
+J.~Jia.
+\newblock An unbounded gap between identification and identifiable elicitation: Central moments.
+\newblock Preprint, \href{https://arxiv.org/abs/2610.24009}{arXiv:2610.24009v1}, 2026.
+
+\bibitem{jouini2005}
+E.~Jouini, C.~Napp, and W.~Schachermayer.
+\newblock Arbitrage and state price deflators in a general intertemporal framework.
+\newblock \emph{Journal of Mathematical Economics}, 41(6):722--734, 2005.
+\newblock \href{https://www.sciencedirect.com/science/article/abs/pii/S0304406804000849}{ScienceDirect}.
+
+\bibitem{lambert2019}
+N.~S. Lambert.
+\newblock Elicitation and evaluation of statistical forecasts.
+\newblock Working paper, Stanford Graduate School of Business, 2019.
+\newblock \href{https://ai.stanford.edu/~nlambert/papers/elicitation_statistical_forecasts.pdf}{PDF}.
+
+\bibitem{lambert2008}
+N.~S. Lambert, D.~M. Pennock, and Y.~Shoham.
+\newblock Eliciting properties of probability distributions.
+\newblock In \emph{Proceedings of the 9th ACM Conference on Electronic Commerce (EC)}, pages 129--138, 2008.
+\newblock \href{https://ai.stanford.edu/~nlambert/papers/Lambert_Pennock_Shoham_(EC_2008).pdf}{PDF}.
+
+\bibitem{rockafellar1966}
+R.~T. Rockafellar.
+\newblock Characterization of the subdifferentials of convex functions.
+\newblock \emph{Pacific Journal of Mathematics}, 17(3):497--510, 1966.
+\newblock \href{https://doi.org/10.2140/pjm.1966.17.497}{doi:10.2140/pjm.1966.17.497}.
+
+\bibitem{rokhlin2005}
+D.~B. Rokhlin.
+\newblock The Kreps--Yan theorem for $L^\infty$.
+\newblock \emph{International Journal of Mathematics and Mathematical Sciences}, 2005(17):2749--2756, 2005.
+\newblock Preprint: \href{https://arxiv.org/abs/math/0412551}{arXiv:math/0412551}.
+
+\bibitem{seinari2026universal}
+Seinari Research.
+\newblock When does cancellation characterize property elicitation?
+\newblock Companion manuscript in this repository (\texttt{elicitation/01-universal-elicitation}), December 2026.
+
+\bibitem{steinwart2014}
+I.~Steinwart, C.~Pasin, R.~C. Williamson, and S.~Zhang.
+\newblock Elicitation and identification of properties.
+\newblock In \emph{Proceedings of the 27th Conference on Learning Theory (COLT)}, PMLR 35:482--526, 2014.
+\newblock \href{https://proceedings.mlr.press/v35/steinwart14.pdf}{PDF}.
+
+\end{thebibliography}
+
+\end{document}

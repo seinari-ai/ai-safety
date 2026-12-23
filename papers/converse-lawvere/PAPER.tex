@@ -1,0 +1,625 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Topological Obstructions, Filter-Probe Models, and Sharpness for the Converse Lawvere Problem},
+  pdfauthor={Seinari Research}
+}
+\DeclareRobustCommand{\_}{\textunderscore\allowbreak}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\I}{I}
+\newcommand{\Top}{\mathbf{Top}}
+\newcommand{\Conv}{\mathbf{Conv}}
+\newcommand{\PsTop}{\mathbf{PsTop}}
+\newcommand{\cF}{\mathcal{F}}
+\newcommand{\cN}{\mathcal{N}}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\cV}{\mathcal{V}}
+\newcommand{\fp}{\operatorname{fp}}
+\newcommand{\cl}{\operatorname{cl}}
+\newcommand{\id}{\operatorname{id}}
+\newcommand{\const}{\operatorname{const}}
+\newcommand{\clamp}{\operatorname{clamp}}
+
+\title{Topological Obstructions, Filter-Probe Models, and Sharpness for the Converse Lawvere Problem}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Scott Garrabrant's Converse Lawvere Problem (2017), motivated by naturalized decision theory and Qiaochu Yuan's question (2013, 2017) on recovering Brouwer's fixed-point theorem from Lawvere's fixed-point theorem, asks whether there exist a topological space $X$ and a jointly continuous map $f : X \times X \to [0, 1]$ whose sections $\{f(x, \cdot) : x \in X\}$ exhaust $C(X, [0, 1])$. The conjecture remains open in ZFC. We establish six groups of machine-checked Lean~4 (\texttt{--trust=0}) results that characterize the problem in filter-theoretic terms, rule out broad classes of topological spaces under strictly weakened continuity hypotheses, and prove sharpness of the resulting boundary.
+
+Specifically: (1) the existence of a Lawvere domain for $I = [0, 1]$ in $\Top$ is equivalent to the existence of a centered filter-probe model, whose realized topology is always $T_0$ and fails $T_1$ whenever any non-principal probe exists; (2) no space admitting a clopen separator between $\{x : f(x,x) \le 1/3\}$ and $\{x : f(x,x) \ge 2/3\}$ satisfies surjectivity, ruling out extremally disconnected spaces, $P$-spaces, strongly zero-dimensional spaces, Lindel\"of spaces with a clopen basis, Baire space $\N^\N$, and all Cantor cubes $\{0,1\}^\iota$ under diagonal continuity alone; (3) no countably compact space---with zero separation axioms and assuming only separate continuity---admits a surjection onto $C(X, I)$, ruling out all compact spaces, $\Sigma$-products of compact or countably compact spaces, $\omega_1$, and the long line, strictly complementing the known $\sigma$-compact obstruction; (4) no paracompact Hausdorff space---and hence no metric space of arbitrary cardinality (via Stone's theorem), no Lindel\"of regular Hausdorff space (via a formalized proof of Morita's theorem), no paracompact Hausdorff manifold, and no CW complex---admits even a \emph{diagonally jointly continuous} surjection onto $C(X, I)$; (5) no Lawvere domain $X$ for $I$ admits a continuous map $s : X \times I \to X$ with surjective pullback $s^* : C(X, I) \to C(X \times I, I)$ (in particular, $X \times I$ is never a retract of $X$), proved via an elementary explicit fixed-point-free continuous self-map of $C(I, I)$; and (6) Theorem~(4) is sharp: dropping the paracompact Hausdorff hypothesis allows diagonal joint continuity, right-factor continuity, diagonal continuity, and surjectivity simultaneously on a non-$T_1$ topology on $C(I, I)$. Every theorem and lemma is verified in Lean~4.33.0 under \texttt{--trust=0} using only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+\end{abstract}
+
+\section{Introduction}
+
+Lawvere's fixed-point theorem~\cite{Lawvere1969,Yanofsky2003} states that in any cartesian closed category, if an object $X$ admits a point-surjective morphism $X \to Y^X$, then every endomorphism $Y \to Y$ has a fixed point. In the category of sets this immediately yields Cantor's theorem, since $\{0, 1\}$ admits a fixed-point-free negation map; in logic and computability it unifies G\"odel's diagonal lemma, Tarski's undefinability theorem, and Kleene's recursion theorem.
+
+Qiaochu Yuan~\cite{Yuan2013,Yuan2017} asked whether this mechanism can be reversed in topology to recover Brouwer's fixed-point theorem: does there exist a topological space $X$ with a continuous surjection $X \to [0, 1]^X$? Scott Garrabrant~\cite{Garrabrant2017a} elevated this question to the \emph{Converse Lawvere Problem} as a foundation for topological naturalized agents---viewing $X$ as a space of randomized agents observing one another, $f(x, y) \in [0, 1]$ as agent $x$'s cooperation probability against agent $y$, continuity of $f$ as stability of policies under small perturbations, and surjectivity as universal expressiveness of continuous policies---and introduced a stronger \emph{ubiquitous} variant motivated by open-source cooperation~\cite{Garrabrant2017b}. Because $\Top$ is not cartesian closed, Garrabrant~\cite{Garrabrant2017a} noted the equivalent topology-free product formulation: find a topological space $X$ and a jointly continuous map $f : X \times X \to I$ (where $I = [0, 1]$) such that every continuous function $h : X \to I$ equals $f(x, \cdot)$ for some $x \in X$.
+
+Naive diagonalization fails because $I$ satisfies the one-dimensional Brouwer fixed-point property. Indeed, if joint continuity is weakened to continuity of the diagonal $x \mapsto f(x, x)$ alone, a witness \emph{does} exist on $X = C(I, I)$~\cite{Harfe2025}. Nevertheless, increasingly strong topological obstructions have narrowed where a jointly continuous witness could live:
+\begin{itemize}
+  \item \textbf{Homeomorphisms and function-space retracts.} Sam Eisenstat~\cite{Eisenstat2017a} ruled out any homeomorphism $X \cong I^X$ by observing that Lawvere's construction would produce a continuous fixed-point selector $I^I \to I$, which cannot exist; Todd Trimble~\cite{Trimble2017} noted that the same obstruction rules out $I^X$ being a retract of $X$. (Trimble's subsequent Choquet-space attempt at a full refutation~\cite{Trimble2017} was retracted after Will Sawin~\cite{Sawin2017a} noted non-closedness of continuous functions in the pointwise topology.)
+  \item \textbf{Sup-dense images and compact Hausdorff spaces.} Eisenstat~\cite{Eisenstat2017b} noted that no continuous $e : X \to (I^X, d_\infty)$ has sup-dense image (passing to $\beta X$) and no compact Hausdorff $X$ admits a continuous surjection onto $D^X$ (since $D^X$ carries the sup-norm Banach-ball topology).
+  \item \textbf{$\sigma$-compact spaces.} Stuart Armstrong~\cite{Armstrong2019} gave an informal proof excluding Fr\'echet--Urysohn $\sigma$-compact spaces under the compact-open topology via Ascoli's theorem and Baire category. The upstream Lean~4 formalization \texttt{harfe/ai-safety-math-lean4}~\cite{Harfe2025} strengthened this to \texttt{not\_sigmaCompact}: no $\sigma$-compact space whatsoever (with zero separation axioms) admits a jointly continuous surjection onto $C(X, I)$.
+  \item \textbf{Open status in ZFC.} An unrefereed preprint by Rupert McCallum~\cite{McCallum2020} claimed a ZFC refutation of continuous surjections $A \to [0,1]^A$ when $[0,1]^A$ carries the exponential topology, via an $\omega$-model $\mathcal{S} \models \mathsf{RCA}_0 + \neg \mathsf{WKL}_0$ and Simpson's equivalence between Brouwer's fixed-point theorem and $\mathsf{WKL}_0$~\cite[Theorem~IV.7.7]{Simpson1999}. As documented in our companion literature analysis, that argument has a gap for $I = [0,1]$: Simpson's Theorem~II.6.6 proves the intermediate value theorem---and hence the fixed-point property for every continuous endomorphism of $[0,1]$---inside $\mathsf{RCA}_0$ alone, while Theorem~IV.7.7 applies to $[0,1]^n$ for $n \ge 2$. Thus the Converse Lawvere Problem remains open in ZFC.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{4.6cm} @{}}
+\toprule
+Result & Continuity assumed & Topological hypothesis & Lean~4 declaration(s) \\
+\midrule
+Theorem~\ref{thm:model} (Equivalence) & Jointly continuous & Arbitrary $X \in \Top$ & \texttt{hasLawvereDomain\_iff\_nonempty\_model}, \texttt{Model.realize} \\
+Theorem~\ref{thm:clopen} (Clopen sep.) & None (given $C$) & Clopen separator $C$ & \texttt{not\_clopenSep\_diag} \\
+Cor.~\ref{cor:clopen-classes} (Zero-dim./ED/$P$) & \texttt{ContinuousDiag} & Extr.\ disc., $P$-space, strongly 0-dim., Lindel\"of clopen basis, $\N^\N$, $\{0,1\}^\iota$ & \texttt{not\_extremallyDisconnected}, \texttt{not\_pSpace}, \texttt{not\_stronglyZeroDimensional}, \texttt{not\_lindelof\_clopenBasis}, \texttt{not\_baireSpace}, \texttt{not\_cantorCube} \\
+Theorem~\ref{thm:countably-compact} (Count.\ comp.) & Separate continuity & Countably compact (no $T_i$) & \texttt{not\_countablyCompact} \\
+Theorem~\ref{thm:paracompact} \& Cor.~\ref{cor:metric-lindelof} & \texttt{JointlyContinuousDiag} & Paracompact $T_2$, any metric space, Lindel\"of regular $T_2$ & \texttt{not\_paracompact\_t2}, \texttt{not\_metricSpace}, \texttt{not\_lindelof\_regular\_t2} \\
+Theorem~\ref{thm:retract} \& Cor.~\ref{cor:retract} & \texttt{JointlyContinuous} & $C^*$-embed.\ or retract $X \times I \triangleleft X$ & \texttt{not\_cStar\_embed\_unitInterval}, \texttt{not\_retract\_prod\_unitInterval} \\
+Theorem~\ref{thm:sharp} (Sharpness) & \texttt{JointlyContinuousDiag} + right continuous & Non-$T_1$ topology on $C(I,I)$ (witness exists) & \texttt{exists\_jointlyContinuousDiag} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of the six machine-checked result groups established in \texttt{ConverseLawvere/NewObstructions.lean}. Every result is verified in Lean~4.33.0 under \texttt{--trust=0} with standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} only.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Contributions and organization.}
+Table~\ref{tab:summary} summarizes our six main result groups. Section~\ref{sec:prelim} states the formal definitions and continuity hierarchy. Section~\ref{sec:models} proves the exact equivalence between $\Top$ witnesses and centered filter-probe models (Theorem~\ref{thm:model}) and analyzes the resulting $T_0$, non-$T_1$ topology. Section~\ref{sec:clopen} establishes the clopen-separation obstruction (Theorem~\ref{thm:clopen}) and its six space-class corollaries under diagonal continuity. Section~\ref{sec:cc} proves the separation-free countably compact obstruction under separate continuity (Theorem~\ref{thm:countably-compact}) via a Grothendieck double-limit construction. Section~\ref{sec:paracompact} proves a point-finite combinatorial SDR lemma (Lemma~\ref{lem:sdr}), the paracompact Hausdorff obstruction under diagonal joint continuity (Theorem~\ref{thm:paracompact}), and its metric and Lindel\"of regular $T_2$ corollaries (including a self-contained Lean proof of Morita's theorem). Section~\ref{sec:retract} constructs an elementary fixed-point-free self-map of $C(I, I)$ (Lemma~\ref{lem:shiftnofix}) to rule out $C^*$-embeddings and retracts $X \times I \triangleleft X$ (Theorem~\ref{thm:retract}). Section~\ref{sec:sharpness} proves sharpness of Theorem~\ref{thm:paracompact} by constructing a non-$T_1$ space satisfying diagonal joint continuity, right-factor continuity, and surjectivity (Theorem~\ref{thm:sharp}). Section~\ref{sec:frontier} synthesizes the remaining open frontier and records limitations.
+
+All 24 public theorems and lemmas (70 Lean theorems across 3 modules, 119 declarations total) are formalized in Lean~4.33.0 under \texttt{--trust=0} with zero \texttt{sorry}, zero warnings, zero custom axioms, and standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} only.
+
+\section{Formal Problem Statement and Continuity Hierarchy}\label{sec:prelim}
+
+Throughout, $I = [0, 1] \subset \R$ denotes the closed unit interval with its Euclidean subspace topology (Mathlib's \texttt{unitInterval}), and $C(X, D)$ denotes the set of continuous maps $X \to D$ (equipped with the compact-open topology whenever viewed as a topological space, as in Section~\ref{sec:retract}).
+
+\begin{definition}[Lawvere domains and continuity predicates]\label{def:core}
+Let $X$ and $D$ be topological spaces and $f : X \to X \to D$ a function, with uncurried form $\tilde{f} : X \times X \to D$, $\tilde{f}(x, y) = f(x, y)$.
+\begin{enumerate}
+  \item $f$ satisfies \emph{diagonal continuity} (\texttt{ContinuousDiag f}) if $x \mapsto f(x, x)$ is continuous on $X$.
+  \item $f$ satisfies \emph{separate continuity} if $x \mapsto f(x, y)$ is continuous for every $y \in X$ and $y \mapsto f(x, y)$ is continuous for every $x \in X$.
+  \item $f$ satisfies \emph{diagonal joint continuity} (\texttt{JointlyContinuousDiag f}) if $\tilde{f} : X \times X \to D$ is continuous at every diagonal point $(x, x) \in X \times X$.
+  \item $f$ satisfies \emph{joint continuity} (\texttt{JointlyContinuous f}) if $\tilde{f} : X \times X \to D$ is continuous on all of $X \times X$.
+  \item $f$ satisfies the \emph{surjectivity condition} (\texttt{SurjectivityCondition f}) if for every $h \in C(X, D)$ there exists $x \in X$ such that $f(x, y) = h(y)$ for all $y \in X$.
+\end{enumerate}
+A space $D$ \emph{has a Lawvere domain} (\texttt{HasLawvereDomain D}) if there exist a topological space $X$ and $f : X \to X \to D$ satisfying \texttt{JointlyContinuous f} and \texttt{SurjectivityCondition f}. The \emph{Converse Lawvere Problem} (\texttt{MainConjecture}) is the proposition \texttt{HasLawvereDomain I}.
+\end{definition}
+
+When the exponential object $I^X$ exists in $\Top$ (for instance when $X$ is core-compact, or inside a cartesian closed extension of $\Top$), a jointly continuous $f : X \times X \to I$ corresponds bijectively to a continuous map $X \to I^X$; Definition~\ref{def:core} avoids restricting to exponentiable spaces and matches both Garrabrant's product formulation~\cite{Garrabrant2017a} and the Lean target predicates of~\cite{Harfe2025}.
+
+The continuity hypotheses form a strict hierarchy:
+\[
+  \texttt{JointlyContinuous} \implies \begin{cases} \text{separate continuity} \\ \texttt{JointlyContinuousDiag} \implies \texttt{ContinuousDiag}. \end{cases}
+\]
+Every obstruction proved under a weaker hypothesis automatically implies the corresponding obstruction for \texttt{MainConjecture}. Note also that any witness to Garrabrant's ubiquitous variant~\cite{Garrabrant2017b} is in particular a witness to \texttt{MainConjecture}, so every obstruction below rules out ubiquitous solutions as well.
+
+Finally, our sharpness construction in Section~\ref{sec:sharpness} invokes the one-dimensional fixed-point property \texttt{hasFixedPoints\_unitInterval}: every $h \in C(I, I)$ has a fixed point $t \in I$ with $h(t) = t$, proved directly in \texttt{ConverseLawvere/Defs.lean} by applying the intermediate value theorem to $\varphi(t) = h(\operatorname{proj}_{[0,1]}(t)) - t$ on $[0, 1]$ ($\varphi(0) \ge 0$, $\varphi(1) \le 0$).
+
+\section{Centered Filter-Probe Models and Equivalence with \texorpdfstring{$\Top$}{Top}}\label{sec:models}
+
+A recurring heuristic in attempts to build a Converse Lawvere space is to relax from topological spaces to convergence spaces ($\Conv$) or Choquet/pseudotopological spaces ($\PsTop$), which are cartesian closed~\cite{BeattieButzmann2002}. We show that, once convergence filters are centered at their limit points, the existence of a witness in this filter-probe sense is \emph{logically equivalent} to \texttt{MainConjecture} in $\Top$.
+
+\begin{definition}[Centered filter-probe model]\label{def:model}
+Let $A$ be a type. A \emph{centered probe} on $A$ (\texttt{Probe A}) is a pair $p = (\mathrm{pt}, \mathrm{lim})$ consisting of a point $p.\mathrm{pt} \in A$ and a filter $p.\mathrm{lim}$ on $A$ satisfying $\mathrm{pure}(p.\mathrm{pt}) \le p.\mathrm{lim}$ (equivalently, every set $S \in p.\mathrm{lim}$ contains $p.\mathrm{pt}$). The \emph{principal probe} at $a \in A$ is $\mathrm{principalProbe}(a) = (a, \mathrm{pure}(a))$.
+
+A \emph{filter-probe model} on $A$ (\texttt{Model A}) consists of:
+\begin{enumerate}
+  \item a set $\mathrm{test}$ of centered probes on $A$ containing $\mathrm{principalProbe}(a)$ for all $a \in A$;
+  \item an evaluator $\mathrm{eval} : A \to A \to I$ satisfying \emph{pairwise joint convergence}: for all $p, q \in \mathrm{test}$,
+  \[
+    \mathrm{eval.uncurry}_*(p.\mathrm{lim} \times^{\mathrm{s}} q.\mathrm{lim}) \le \cN(\mathrm{eval}(p.\mathrm{pt}, q.\mathrm{pt}));
+  \]
+  \item \emph{scalar coverage}: for every $h : A \to I$ such that $h_*(p.\mathrm{lim}) \le \cN(h(p.\mathrm{pt}))$ for all $p \in \mathrm{test}$, there exists $a \in A$ with $\mathrm{eval}(a, \cdot) = h$.
+\end{enumerate}
+\end{definition}
+
+\begin{theorem}[Filter-probe equivalence]\label{thm:model}
+The proposition \texttt{MainConjecture} holds in $\Top$ if and only if there exists a type $A$ carrying a nonempty \texttt{Model A} (\texttt{hasLawvereDomain\_iff\_nonempty\_model}, \texttt{Model.realize}).
+\end{theorem}
+
+\begin{proof}
+$(\Rightarrow)$ Given a topological space $X$ and a jointly continuous surjection $f : X \times X \to I$ onto $C(X, I)$, take $A = X$, $\mathrm{eval} = f$, and let $\mathrm{test}$ consist of all principal probes $(x, \mathrm{pure}(x))$ together with all neighborhood probes $(x, \cN(x))$ (centered since $\mathrm{pure}(x) \le \cN(x)$). Because every $p \in \mathrm{test}$ satisfies $p.\mathrm{lim} \le \cN(p.\mathrm{pt})$, product monotonicity and continuity of $f$ at $(p.\mathrm{pt}, q.\mathrm{pt})$ yield pairwise joint convergence. If $h : X \to I$ respects every probe in $\mathrm{test}$, then respecting the neighborhood probes implies $h$ is continuous at every $x \in X$, so $h \in C(X, I)$ and surjectivity supplies $a \in X$ with $f(a, \cdot) = h$.
+
+$(\Leftarrow)$ Given $m : \texttt{Model A}$, equip the subtype $X = m.\mathrm{test}$ with the topology \texttt{m.top} defined by declaring $U \subseteq m.\mathrm{test}$ open if and only if
+\[
+  \forall p \in U,\quad m.\mathrm{embed}^{-1}(U) \in p.\mathrm{val}.\mathrm{lim},
+\]
+where $m.\mathrm{embed}(a) = \mathrm{principalProbe}(a) \in m.\mathrm{test}$. Closure under $\mathrm{univ}$, finite intersections, and arbitrary unions follows directly from the filter axioms. Put $m.\mathrm{forget}(p) = p.\mathrm{val}.\mathrm{pt}$ and define
+\[
+  f(p, q) = m.\mathrm{eval}\bigl(m.\mathrm{forget}(p),\, m.\mathrm{forget}(q)\bigr).
+\]
+
+We verify two filter-transfer lemmas for every $p \in m.\mathrm{test}$:
+\begin{itemize}
+  \item \texttt{embed\_lim}: $m.\mathrm{embed}_*(p.\mathrm{val}.\mathrm{lim}) \le \cN(p)$. For any $S \in \cN(p)$, choose open $T \subseteq S$ with $p \in T$; then $m.\mathrm{embed}^{-1}(T) \in p.\mathrm{val}.\mathrm{lim}$ by definition of \texttt{m.top}, so $m.\mathrm{embed}^{-1}(S) \in p.\mathrm{val}.\mathrm{lim}$.
+  \item \texttt{forget\_lim}: $m.\mathrm{forget}_*(\cN(p)) \le p.\mathrm{val}.\mathrm{lim}$. Given $S \in p.\mathrm{val}.\mathrm{lim}$, let $T = \{p\} \cup m.\mathrm{embed}(S)$. Since $p$ is centered, $p.\mathrm{val}.\mathrm{pt} \in S$, so $m.\mathrm{forget}(T) \subseteq S$. Moreover $T$ is open in \texttt{m.top}: for $q = p$, $m.\mathrm{embed}^{-1}(T) \supseteq S \in p.\mathrm{val}.\mathrm{lim}$; for $q = m.\mathrm{embed}(a)$ with $a \in S$, $a \in m.\mathrm{embed}^{-1}(T)$ so $m.\mathrm{embed}^{-1}(T) \in \mathrm{pure}(a)$. Hence $T \in \cN(p)$ and $S \in m.\mathrm{forget}_*(\cN(p))$.
+\end{itemize}
+Joint continuity of $f$ at $(p, q)$ now follows immediately by composing \texttt{m.joint} with \texttt{forget\_lim} on each factor. For surjectivity, let $h \in C(m.\mathrm{test}, I)$. By \texttt{embed\_lim}, $(h \circ m.\mathrm{embed})_*(p.\mathrm{val}.\mathrm{lim}) \le \cN(h(p))$ for every $p \in m.\mathrm{test}$. Since $\mathrm{pure}(p.\mathrm{val}.\mathrm{pt}) \le p.\mathrm{val}.\mathrm{lim}$ and $I$ is Hausdorff, uniqueness of limits forces
+\[
+  h(m.\mathrm{embed}(m.\mathrm{forget}(p))) = h(p) \quad \text{for all } p \in m.\mathrm{test}.
+\]
+Thus $h \circ m.\mathrm{embed}$ respects every probe in $m.\mathrm{test}$, so scalar coverage supplies $a \in A$ with $m.\mathrm{eval}(a, \cdot) = h \circ m.\mathrm{embed}$. Then for every $q \in m.\mathrm{test}$,
+\[
+  f(m.\mathrm{embed}(a), q) = m.\mathrm{eval}(a, m.\mathrm{forget}(q)) = h(m.\mathrm{embed}(m.\mathrm{forget}(q))) = h(q). \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Relation to $\Conv$/$\PsTop$ and failure of $T_1$]
+The categories $\Conv$ and $\PsTop$ are not formalized in Lean, but mathematically any convergence relation $\cF \to a$ in $\Conv$ or $\PsTop$ yields a centered probe via $\cF \mapsto \cF \sqcup \mathrm{pure}(a)$ in Mathlib's filter order (intersecting $\cF$ with the principal ultrafilter at $a$), preserving convergence of every map $h : A \to I$ to $h(a)$. Crucially, the realized topology \texttt{m.top} on $m.\mathrm{test}$ is always $T_0$ (every principal point $m.\mathrm{embed}(a)$ is open, and every non-principal probe $p$ is closed), yet it is \emph{never $T_1$} whenever any non-principal probe $p$ exists: every open neighborhood $U$ of $p$ satisfies $m.\mathrm{embed}^{-1}(U) \in p.\mathrm{val}.\mathrm{lim}$, and centering forces $p.\mathrm{val}.\mathrm{pt} \in m.\mathrm{embed}^{-1}(U)$, i.e., $m.\mathrm{embed}(p.\mathrm{val}.\mathrm{pt}) \in U$. Thus passing from filter convergence to $\Top$ naturally produces non-$T_1$ spaces---a structural feature echoed by our sharpness witness in Section~\ref{sec:sharpness}.
+\end{remark}
+
+\section{Clopen-Separation Obstructions under Diagonal Continuity}\label{sec:clopen}
+
+Our first family of obstructions uses only clopen separation of two level sets of the diagonal $x \mapsto f(x, x)$.
+
+\begin{theorem}[Clopen-separation obstruction; \texttt{not\_clopenSep\_diag}]\label{thm:clopen}
+Let $X$ be a topological space and $f : X \to X \to I$ any function (with no continuity assumption). If there exists a clopen subset $C \subseteq X$ such that
+\[
+  \{x \in X : f(x, x) \le 1/3\} \subseteq C \quad\text{and}\quad C \cap \{x \in X : f(x, x) \ge 2/3\} = \varnothing,
+\]
+then $f$ cannot satisfy \texttt{SurjectivityCondition f}.
+\end{theorem}
+
+\begin{proof}
+Define $h : X \to I$ by $h(x) = 1$ if $x \in C$ and $h(x) = 0$ if $x \notin C$. Because $C$ is both open and closed, the preimage $h^{-1}(U)$ of any $U \subseteq I$ is one of $\varnothing, C, C^c, X$, all of which are open; hence $h \in C(X, I)$. If $f(x, \cdot) = h$ for some $x \in X$, then $x \in C$ implies $f(x, x) = 1 \ge 2/3$, contradicting $x \notin C$, whereas $x \notin C$ implies $f(x, x) = 0 \le 1/3$, contradicting $x \in C$.
+\end{proof}
+
+Assuming only diagonal continuity (\texttt{ContinuousDiag f}), six classical topological classes automatically supply such a clopen separator $C$:
+
+\begin{corollary}[Six space-class obstructions under \texttt{ContinuousDiag}]\label{cor:clopen-classes}
+No function $f : X \to X \to I$ satisfying \texttt{ContinuousDiag f} and \texttt{SurjectivityCondition f} can exist on any topological space $X$ in the following classes:
+\begin{enumerate}
+  \item \emph{Extremally disconnected spaces} (\texttt{not\_extremallyDisconnected}, zero separation axioms): the closure of every open set is open.
+  \item \emph{$P$-spaces} (\texttt{not\_pSpace}, zero separation axioms): every countable intersection of open sets is open~\cite{GillmanJerison1960}.
+  \item \emph{Strongly zero-dimensional spaces} (\texttt{not\_stronglyZeroDimensional}): for every $g \in C(X, I)$, the zero-sets $g^{-1}(0)$ and $g^{-1}(1)$ are separated by a clopen set~\cite{Engelking1989}.
+  \item \emph{Lindel\"of spaces possessing a basis of clopen sets} (\texttt{not\_lindelof\_clopenBasis}).
+  \item \emph{Baire space $\N^\N$} (\texttt{not\_baireSpace}).
+  \item \emph{Every Cantor cube $\{0, 1\}^\iota$} for any index type $\iota$ (\texttt{not\_cantorCube}).
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Write $d(x) = f(x, x)$, which is continuous by \texttt{ContinuousDiag f}.
+\begin{enumerate}
+  \item Set $U = \{x : d(x) < 1/2\}$ and $C = \overline{U}$. Then $U$ is open, so $C$ is clopen by extremal disconnectedness. Clearly $\{d \le 1/3\} \subseteq U \subseteq C$, while every $x$ with $d(x) \ge 2/3$ lies in the open set $\{d > 1/2\}$ disjoint from $U$, hence $x \notin C$.
+  \item Set $C = \{x : d(x) \le 1/3\}$. Then $C$ is closed, and $C = \bigcap_{n \in \N} \{x : d(x) < 1/3 + 1/(n+1)\}$ is open by the $P$-space hypothesis, while $C \cap \{d \ge 2/3\} = \varnothing$.
+  \item Apply strong zero-dimensionality to $g(x) = \max(0, \min(1, 3 d(x) - 1)) \in C(X, I)$, which satisfies $g(x) = 0$ whenever $d(x) \le 1/3$ and $g(x) = 1$ whenever $d(x) \ge 2/3$.
+  \item Let $\mathcal{B}$ be a clopen basis of $X$, and let $F_0 = \{d \le 1/3\}$ and $F_1 = \{d \ge 2/3\}$. These disjoint closed sets ensure every $x \in X$ has a basis neighborhood $U_x \in \mathcal{B}$ disjoint from either $F_0$ or $F_1$. By Lindel\"ofness (nonemptiness of $X$ follows from \texttt{SurjectivityCondition f} applied to $\const(0)$), extract a countable subcover $\{W_n\}_{n \in \N}$ of clopen sets, each disjoint from $F_0$ or $F_1$. Disjointify by setting $W'_n = W_n \setminus \bigcup_{k < n} W_k$; each $W'_n$ is clopen, and $\{W'_n\}$ partitions $X$. Letting
+  \[
+    C = \bigcup \{W'_n : W'_n \cap F_1 = \varnothing\}, \qquad D = \bigcup \{W'_n : W'_n \cap F_1 \neq \varnothing\},
+  \]
+  both $C$ and $D$ are open and satisfy $C^c = D$, so $C$ is clopen. Every $x \in F_0$ lies in some $W'_n$, which cannot be disjoint from $F_0$ and hence must be disjoint from $F_1$, giving $x \in C$; conversely, $C \cap F_1 = \varnothing$.
+  \item Both $\N^\N$ (second-countable, hence Lindel\"of) and $\{0, 1\}^\iota$ (compact by Tychonoff's theorem, hence Lindel\"of) carry the standard cylinder basis of finite intersections of preimages of discrete opens, which are clopen. Thus (5) and (6) follow immediately from (4). \qedhere
+\end{enumerate}
+\end{proof}
+
+\section{Countably Compact Obstruction under Separate Continuity}\label{sec:cc}
+
+We next rule out all countably compact spaces using only \emph{separate continuity} and \emph{zero separation axioms}, via an iterated-cluster-point contradiction inspired by Grothendieck's double-limit criterion~\cite{Grothendieck1952}.
+
+\begin{theorem}[Countably compact obstruction; \texttt{not\_countablyCompact}]\label{thm:countably-compact}
+Let $X$ be a countably compact topological space (no separation axiom assumed), and let $f : X \to X \to I$ be separately continuous ($x \mapsto f(x, y)$ continuous for every $y \in X$, and $y \mapsto f(x, y)$ continuous for every $x \in X$). Then $f$ cannot satisfy \texttt{SurjectivityCondition f}.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $f$ satisfies \texttt{SurjectivityCondition f}. Pick $y_0 \in X$ realizing the constant function $0$, and define $g \in C(X, I)$ by $g(x) = f(x, y_0)$ (continuous by first-factor continuity). For every $c \in I$, choosing $x \in X$ with $f(x, \cdot) = \const(c)$ gives $g(x) = c$; hence $g : X \to I$ is surjective.
+
+Choose a sequence $(y_n)_{n \in \N}$ in $X$ with $g(y_n) = \frac{1}{n+2}$ for all $n \in \N$. For each $m \in \N$, define the continuous piecewise-linear ramp $\psi_m : I \to I$ by
+\[
+  \psi_m(t) = \max\!\left(0,\, \min\!\left(1,\, (m+1)(m+2)\left(t - \frac{1}{m+2}\right)\right)\right).
+\]
+Direct calculation gives $\psi_m(0) = 0$ for every $m \in \N$, and whenever $m \ge n + 1$,
+\[
+  (m+1)(m+2)\left(\frac{1}{n+2} - \frac{1}{m+2}\right) = \frac{(m+1)(m - n)}{n+2} \ge 1,
+\]
+so $\psi_m\!\left(\frac{1}{n+2}\right) = 1$. Since $\psi_m \circ g \in C(X, I)$, surjectivity yields a sequence $(x_m)_{m \in \N}$ in $X$ such that $f(x_m, z) = \psi_m(g(z))$ for all $m \in \N$ and $z \in X$.
+
+Because $X$ is countably compact, the sequences $(x_m)$ and $(y_n)$ admit cluster points $x^* \in X$ and $y^* \in X$ along the cofinite filter $\mathrm{atTop}$ on $\N$. Observe that in the Hausdorff space $\R$, any cluster point $a$ of a sequence $(u_k)$ converging to $b$ must equal $b$ (if $a \neq b$, disjoint open neighborhoods $U \ni a$ and $V \ni b$ satisfy $U \cap V = \varnothing$, contradicting $U \cap V \in \cN(a) \sqcap u_*(\mathrm{atTop})$). Applying this principle four times via continuous image of cluster points:
+\begin{enumerate}
+  \item $g(y^*)$ is a cluster point of $(g(y_n)) = (1/(n+2)) \to 0$, so $g(y^*) = 0$.
+  \item By continuity of $x \mapsto f(x, y^*)$, $f(x^*, y^*)$ is a cluster point of $f(x_m, y^*) = \psi_m(g(y^*)) = \psi_m(0) = 0$, so $f(x^*, y^*) = 0$.
+  \item For each fixed $n \in \N$, continuity of $x \mapsto f(x, y_n)$ makes $f(x^*, y_n)$ a cluster point of $f(x_m, y_n) = \psi_m(1/(n+2))$, which equals $1$ for all $m \ge n + 1$; hence $f(x^*, y_n) = 1$ for every $n \in \N$.
+  \item By continuity of $y \mapsto f(x^*, y)$, $f(x^*, y^*)$ is a cluster point of the constant sequence $f(x^*, y_n) = 1$, forcing $f(x^*, y^*) = 1$.
+\end{enumerate}
+Thus $0 = f(x^*, y^*) = 1$, a contradiction.
+\end{proof}
+
+\begin{remark}[Consequences and incomparability with $\sigma$-compactness]
+Theorem~\ref{thm:countably-compact} rules out all compact spaces (with no Hausdorff assumption, generalizing Eisenstat's compact Hausdorff remark~\cite{Eisenstat2017b}), all $\Sigma$-products of compact or countably compact spaces~\cite{Engelking1989}, the first uncountable ordinal $\omega_1$, and the long line. (Unqualified $\Sigma$-products of non-countably-compact spaces such as $\N$ or $\R$ are not countably compact and are not covered by Theorem~\ref{thm:countably-compact}.) The result is strictly incomparable with the upstream $\sigma$-compact obstruction \texttt{not\_sigmaCompact}~\cite{Harfe2025}: $\omega_1$ and the long line are countably compact but not $\sigma$-compact, whereas $\R$ is $\sigma$-compact but not countably compact.
+\end{remark}
+
+\section{Paracompact Hausdorff, Metric, and Lindel\"of Regular Obstructions}\label{sec:paracompact}
+
+We now prove our strongest separation-based obstruction: no paracompact Hausdorff space admits even a \emph{diagonally jointly continuous} surjection onto $C(X, I)$. The proof combines paracompact locally finite refinement, a standalone combinatorial selection lemma for point-finite families of infinite sets, and Urysohn's lemma.
+
+\begin{lemma}[Point-finite SDR for infinite sets]\label{lem:sdr}
+(\texttt{exists\_injective\_mem\_of\_pointFinite\_infinite}.) Let $\{V_i\}_{i \in \iota}$ be a family of infinite subsets of a set $X$ that is point-finite ($\{i \in \iota : x \in V_i\}$ is finite for every $x \in X$). Then there exists an injective map $p : \iota \to X$ with $p(i) \in V_i$ for all $i \in \iota$.
+\end{lemma}
+
+\begin{proof}
+For each $i \in \iota$, choose a countably infinite subset $C_i = \mathrm{range}(e_i) \subseteq V_i$ via an embedding $e_i : \N \hookrightarrow V_i$. Define the overlap relation $\mathrm{adj}(i, j) \iff C_i \cap C_j \neq \varnothing$ on $\iota$. For any $i \in \iota$,
+\[
+  \{j \in \iota : \mathrm{adj}(i, j)\} \subseteq \bigcup_{n \in \N} \{j \in \iota : e_i(n) \in V_j\},
+\]
+a countable union of finite sets (by point-finiteness of $V$), hence countable. Let $r$ be the equivalence relation generated by $\mathrm{adj}$. Because $\mathrm{adj}$ is closed under swapping its arguments, each equivalence class $[i_0]_r$ is contained in the union $\bigcup_{k \in \N} L_k$ of breadth-first layers $L_0 = \{i_0\}$, $L_{k+1} = L_k \cup \bigcup_{i \in L_k} \{j : \mathrm{adj}(i, j)\}$; induction shows every $L_k$ is countable, so every connected component $c$ of the overlap graph is countable.
+
+For each component $c$, pick an injection $\mathrm{enc} : c \hookrightarrow \N$ and define a partial sequence $\mathrm{seq} : \N \to \mathrm{Option}\,X$ by strong recursion: if $\mathrm{enc}(i) = n$, let $\mathrm{used}_n \subseteq X$ be the finite set of points already selected at stages $k < n$, and choose $\mathrm{seq}(n) = \mathrm{some}(x)$ with $x \in C_i \setminus \mathrm{used}_n$ (nonempty because $C_i$ is infinite). This produces an injective map $f_c : c \to X$ with $f_c(i) \in C_i$ on each component $c$. Assembling $p(i) = f_{[i]_r}(i)$ gives $p(i) \in C_i \subseteq V_i$. If $p(i) = p(j)$, then $C_i \cap C_j$ contains $p(i)$, so $\mathrm{adj}(i, j)$ holds, hence $[i]_r = [j]_r$, and injectivity of $f_{[i]_r}$ yields $i = j$.
+\end{proof}
+
+\begin{theorem}[Paracompact Hausdorff obstruction; \texttt{not\_paracompact\_t2}]\label{thm:paracompact}
+Let $X$ be a paracompact Hausdorff space and $f : X \to X \to I$ a function satisfying \texttt{JointlyContinuousDiag f}. Then $f$ cannot satisfy \texttt{SurjectivityCondition f}.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $f$ satisfies \texttt{SurjectivityCondition f}.
+
+\emph{Step 1 (Diagonal oscillation cover).} For each $x \in X$, continuity of $(u, v) \mapsto f(u, v)$ at $(x, x)$ yields an open neighborhood $U_x \ni x$ such that either $f(u, v) < 3/4$ for all $u, v \in U_x$ (when $f(x, x) \le 1/2$) or $f(u, v) > 1/4$ for all $u, v \in U_x$ (when $f(x, x) > 1/2$).
+
+\emph{Step 2 (Precise locally finite refinement).} By paracompactness (\texttt{precise\_refinement} in Mathlib), the open cover $\{U_x\}_{x \in X}$ admits a locally finite open refinement $\{V_x\}_{x \in X}$ with $V_x \subseteq U_x$ and $\bigcup_{x \in X} V_x = X$. Write $\mathrm{isZero}(x)$ for the property $\forall u, v \in V_x,\, f(u, v) < 3/4$; whenever $\neg\,\mathrm{isZero}(x)$, we have $\forall u, v \in V_x,\, f(u, v) > 1/4$.
+
+\emph{Step 3 (Closed-hereditary finite-set region).} Let $S = \bigcup \{V_x : V_x \text{ is finite}\}$. Every subset $T \subseteq S$ is closed in $X$: indeed,
+\[
+  T = \bigcup_{x \in X} \begin{cases} T \cap V_x & \text{if } V_x \text{ is finite}, \\ \varnothing & \text{otherwise}, \end{cases}
+\]
+which is a locally finite union of finite (hence closed, since $X$ is $T_2$) sets. Partition $S$ into three pairwise disjoint closed subsets:
+\[
+  S_0 = \{y \in S : f(y, y) \le 1/4\},\quad S_1 = \{y \in S : f(y, y) \ge 3/4\},\quad S_{\mathrm{mid}} = \{y \in S : 1/4 < f(y, y) < 3/4\}.
+\]
+
+\emph{Step 4 (Injective representatives for uncovered infinite members).} Let
+\[
+  \iota' = \{x \in X : V_x \text{ is infinite},\; (\mathrm{isZero}(x) \Rightarrow V_x \cap S_0 = \varnothing),\; (\neg\,\mathrm{isZero}(x) \Rightarrow V_x \cap S_1 = \varnothing)\},
+\]
+and set $W_i = V_i \setminus (S_0 \cup S_1)$ for $i \in \iota'$. For every $i \in \iota'$, $V_i$ is in fact already disjoint from both $S_0$ and $S_1$: if $\mathrm{isZero}(i)$ then $f(y, y) < 3/4$ on $V_i$ prevents $V_i \cap S_1 \neq \varnothing$, while if $\neg\,\mathrm{isZero}(i)$ then $f(y, y) > 1/4$ on $V_i$ prevents $V_i \cap S_0 \neq \varnothing$. Thus $W_i = V_i$ is infinite, and $\{W_i\}_{i \in \iota'}$ is point-finite because $\{V_x\}$ is locally finite. By Lemma~\ref{lem:sdr}, there is an injective map $p : \iota' \to X$ with $p(i) \in W_i$ for all $i \in \iota'$.
+
+\emph{Step 5 (Disjoint closed sets $A$ and $B$).} Put $P_0 = \{p(i) : i \in \iota',\, \mathrm{isZero}(i)\}$ and $P_1 = \{p(i) : i \in \iota',\, \neg\,\mathrm{isZero}(i)\}$. For any $Q \subseteq \iota'$, $p(Q)$ is closed because $p(Q) = \bigcup_{x \in X} \{p(i) : i \in Q,\, i = x\}$ is a locally finite union of singletons (each contained in $V_x$) and $X$ is $T_2$. Define
+\[
+  A = S_0 \cup P_0 \cup (S_{\mathrm{mid}} \setminus P_1), \qquad B = S_1 \cup P_1.
+\]
+Both $A$ and $B$ are closed (since $S_0$, $S_1$, $S_{\mathrm{mid}} \setminus P_1 \subseteq S$ are closed by Step~3, and $P_0, P_1$ are closed). They are disjoint: $S_0 \cap S_1 = \varnothing$ and $S_{\mathrm{mid}} \cap S_1 = \varnothing$ by value inequalities; $P_0, P_1$ are disjoint from $S_0 \cup S_1$ by definition of $W_i$; $P_0 \cap P_1 = \varnothing$ by injectivity of $p$; and $(S_{\mathrm{mid}} \setminus P_1) \cap P_1 = \varnothing$ trivially.
+
+\emph{Step 6 (Urysohn's lemma and contradiction).} Every paracompact Hausdorff space is normal~\cite{Dieudonne1944}, so Urysohn's lemma (\texttt{exists\_continuous\_zero\_one\_of\_isClosed} in Mathlib) supplies $h \in C(X, I)$ with $h|_B = 0$ and $h|_A = 1$. By \texttt{SurjectivityCondition f}, pick $x \in X$ with $f(x, \cdot) = h$.
+\begin{itemize}
+  \item \emph{Case $x \in S$.} If $f(x, x) \le 1/4$, then $x \in S_0 \subseteq A$, giving $f(x, x) = h(x) = 1$, impossible. If $f(x, x) \ge 3/4$, then $x \in S_1 \subseteq B$, giving $f(x, x) = h(x) = 0$, impossible. Otherwise $x \in S_{\mathrm{mid}}$: if $x \in P_1$ then $x \in B$ forces $f(x, x) = 0 \le 1/4$, while if $x \notin P_1$ then $x \in A$ forces $f(x, x) = 1 \ge 3/4$; both contradict $x \in S_{\mathrm{mid}}$.
+  \item \emph{Case $x \notin S$.} Pick $k \in X$ with $x \in V_k$; since $x \notin S$, $V_k$ must be infinite. If $\mathrm{isZero}(k)$, then either $V_k$ meets $S_0$ at some $y \in V_k \cap S_0 \subseteq A$, or $k \in \iota'$ and $y = p(k) \in V_k \cap P_0 \subseteq A$; in either case $1 = h(y) = f(x, y) < 3/4$, a contradiction. If $\neg\,\mathrm{isZero}(k)$, then either $V_k$ meets $S_1$ at some $y \in V_k \cap S_1 \subseteq B$, or $k \in \iota'$ and $y = p(k) \in V_k \cap P_1 \subseteq B$; in either case $0 = h(y) = f(x, y) > 1/4$, a contradiction. \qedhere
+\end{itemize}
+\end{proof}
+
+To apply Theorem~\ref{thm:paracompact} to all Lindel\"of regular Hausdorff spaces, we formalize Morita's theorem~\cite{Morita1948} directly in Lean:
+
+\begin{lemma}[Morita's theorem; \texttt{paracompactSpace\_of\_lindelof\_regular}]\label{lem:morita}
+Every Lindel\"of regular topological space is paracompact.
+\end{lemma}
+
+\begin{proof}
+Given an open cover $\{s_a\}_{a \in \alpha}$ of a nonempty Lindel\"of regular space $X$, regularity yields for each $x \in X$ an index $a_x$ and open $W_x \ni x$ with $\overline{W_x} \subseteq s_{a_x}$. Lindel\"ofness extracts a countable subcover $\{W_{x_n}\}_{n \in \N}$. Define $t_n = s_{a_{x_n}} \setminus \bigcup_{k < n} \overline{W_{x_k}}$. Each $t_n$ is open and satisfies $t_n \subseteq s_{a_{x_n}}$. Every $x \in X$ lies in $t_n$ for the least $n$ with $x \in \overline{W_{x_n}}$. Finally, if $x \in W_{x_m}$, then the neighborhood $W_{x_m}$ is disjoint from $t_n$ for all $n > m$, so $\{t_n\}$ is locally finite. (When $X$ is empty, the empty cover suffices.)
+\end{proof}
+
+\begin{corollary}[Metric and Lindel\"of regular Hausdorff obstructions]\label{cor:metric-lindelof}
+Neither any metric space of arbitrary cardinality (\texttt{not\_metricSpace}, via Stone's theorem~\cite{Stone1948}) nor any Lindel\"of regular Hausdorff ($T_3$) space (\texttt{not\_lindelof\_regular\_t2}, via Lemma~\ref{lem:morita}) admits a map $f : X \to X \to I$ satisfying \texttt{JointlyContinuousDiag} and \texttt{SurjectivityCondition}.
+\end{corollary}
+
+\begin{remark}[Manifolds and CW complexes]
+By Corollary~\ref{cor:metric-lindelof} and Theorem~\ref{thm:paracompact}, no paracompact (in particular, no second-countable) Hausdorff manifold and no CW complex (paracompact Hausdorff by Miyazaki's theorem~\cite{Miyazaki1952}) admits a diagonally jointly continuous surjection onto $C(X, I)$. Non-paracompact, non-countably-compact Hausdorff manifolds such as the Pr\"ufer surface fall outside both Theorem~\ref{thm:countably-compact} and Theorem~\ref{thm:paracompact}.
+\end{remark}
+
+\section{Product-Retract and \texorpdfstring{$C^*$}{C*}-Embedding Obstructions}\label{sec:retract}
+
+Eisenstat~\cite{Eisenstat2017a} and Trimble~\cite{Trimble2017} showed that no Lawvere domain $X$ for $I$ can have the full function space $I^X$ as a retract, by exhibiting the impossibility of a continuous fixed-point selector $C(I, I) \to I$. Here we rule out a much smaller structural closure property: $X$ cannot even contain $X \times I$ as a retract (or, more generally, as a $C^*$-embedded image). Our proof uses the failure of the fixed-point property on the noncompact closed convex set $C(I, I)$~\cite{Klee1955}, realized completely elementarily without Banach-space machinery.
+
+\begin{lemma}[Explicit fixed-point-free self-map of $C(I, I)$]\label{lem:shiftnofix}
+(\texttt{continuous\_shiftNoFix}, \texttt{shiftNoFix\_ne}.) Equip $C(I, I)$ with the compact-open (equivalently, uniform) topology, and define $\Phi : C(I, I) \to C(I, I)$ by
+\[
+  (\Phi h)(t) = \max\!\left(0,\, \min\!\left(1,\, h(t^2) - (1 - t^2)\,h(0) + t^2\,(1 - h(1))\right)\right) \qquad (t \in I).
+\]
+Then $\Phi$ is continuous and has no fixed point: $\Phi(h) \neq h$ for every $h \in C(I, I)$.
+\end{lemma}
+
+\begin{proof}
+Because $I$ is locally compact Hausdorff, continuity of $\Phi$ reduces via \texttt{ContinuousMap.continuous\_of\_continuous\_uncurry} to continuity of $(h, t) \mapsto (\Phi h)(t)$ on $C(I, I) \times I$, which follows directly from joint continuity of evaluation $(h, s) \mapsto h(s)$ and continuity of $t \mapsto t^2$, $\min$, and $\max$.
+
+Suppose for contradiction that $\Phi(h) = h$. Evaluating at $t = 0$ gives
+\[
+  h(0) = \max(0, \min(1, h(0) - h(0) + 0)) = 0,
+\]
+and evaluating at $t = 1$ gives
+\[
+  h(1) = \max(0, \min(1, h(1) - 0 + (1 - h(1)))) = 1.
+\]
+Substituting $h(0) = 0$ and $h(1) = 1$ back into $\Phi(h) = h$ yields $h(t^2) = h(t)$ for all $t \in I$ (since $h(t^2) \in [0, 1]$). By induction on $n \in \N$, $h(t^{2^n}) = h(t)$ for every $t \in I$ and $n \in \N$. For any $t \in [0, 1)$, we have $t^{2^n} \to 0$ as $n \to \infty$, so continuity of $h$ gives $h(t) = \lim_{n \to \infty} h(t^{2^n}) = h(0) = 0$. Finally, taking $t_n = 1 - \frac{1}{n+2} \in [0, 1)$ gives $t_n \to 1$ while $h(t_n) = 0$ for all $n$, forcing $1 = h(1) = \lim_{n \to \infty} h(t_n) = 0$, a contradiction.
+\end{proof}
+
+\begin{theorem}[$C^*$-embedding obstruction]\label{thm:retract}
+(\texttt{not\_cStar\_embed\_unitInterval}.) Let $(X, f)$ satisfy both \texttt{JointlyContinuous f} and \texttt{SurjectivityCondition f} for $I = [0, 1]$. Then no continuous map $s : X \times I \to X$ has surjective pullback $s^* : C(X, I) \to C(X \times I, I)$, $k' \mapsto k' \circ s$.
+\end{theorem}
+
+\begin{proof}
+Suppose such a continuous $s : X \times I \to X$ exists. Define $F : X \to X \to C(I, I)$ by $F(x, y)(t) = f(x, s(y, t))$. Since $(x, y, t) \mapsto f(x, s(y, t))$ is jointly continuous on $(X \times X) \times I$ and $I$ is locally compact Hausdorff, the uncurried map $\tilde{F} : X \times X \to C(I, I)$ is continuous. Composing the diagonal $x \mapsto F(x, x)$ with $\Phi$ from Lemma~\ref{lem:shiftnofix} gives a continuous map $x \mapsto \Phi(F(x, x))$ from $X$ to $C(I, I)$, whose uncurrying
+\[
+  k(x, t) = \Phi(F(x, x))(t)
+\]
+belongs to $C(X \times I, I)$ by joint continuity of evaluation $C(I, I) \times I \to I$. By surjectivity of $s^*$, choose $k' \in C(X, I)$ with $k'(s(x, t)) = k(x, t)$ for all $(x, t) \in X \times I$; by \texttt{SurjectivityCondition f}, choose $x_0 \in X$ with $f(x_0, \cdot) = k'$. Then for every $t \in I$,
+\[
+  \Phi(F(x_0, x_0))(t) = k(x_0, t) = k'(s(x_0, t)) = f(x_0, s(x_0, t)) = F(x_0, x_0)(t),
+\]
+so $\Phi(F(x_0, x_0)) = F(x_0, x_0)$, contradicting Lemma~\ref{lem:shiftnofix}.
+\end{proof}
+
+\begin{corollary}[No product retract $X \times I \triangleleft X$; \texttt{not\_retract\_prod\_unitInterval}]\label{cor:retract}
+No Lawvere domain $X$ for $I$ admits continuous maps $s : X \times I \to X$ and $r : X \to X \times I$ with $r \circ s = \id_{X \times I}$.
+\end{corollary}
+
+\begin{proof}
+Given such a retraction $r$, every $k \in C(X \times I, I)$ lifts to $k' = k \circ r \in C(X, I)$ satisfying $k' \circ s = k$, contradicting Theorem~\ref{thm:retract}.
+\end{proof}
+
+\section{Sharpness of Diagonal Joint Continuity on Non-Hausdorff Spaces}\label{sec:sharpness}
+
+Theorem~\ref{thm:paracompact} ruled out all paracompact Hausdorff spaces under only \texttt{JointlyContinuousDiag f}. One might ask whether \texttt{JointlyContinuousDiag f} already leads to an unconditional contradiction across all topological spaces. We show that it does \emph{not}: once the paracompact Hausdorff hypothesis is dropped, diagonal joint continuity, right-factor continuity, diagonal continuity, and surjectivity onto $C(X, I)$ are simultaneously realizable on a non-$T_1$ topology on $C(I, I)$.
+
+\begin{theorem}[Sharpness witness; \texttt{exists\_jointlyContinuousDiag}]\label{thm:sharp}
+There exist a topological space $X$ and a function $f : X \to X \to I$ satisfying simultaneously:
+\begin{enumerate}
+  \item \texttt{JointlyContinuousDiag f} (joint continuity at every diagonal point $(x, x)$);
+  \item $\forall x \in X,\, \mathrm{Continuous}(f(x, \cdot))$ (right-factor continuity);
+  \item \texttt{ContinuousDiag f} (continuity of $x \mapsto f(x, x)$);
+  \item \texttt{SurjectivityCondition f}; and
+  \item $\neg\,\texttt{T1Space X}$ ($X$ is not $T_1$, hence non-Hausdorff).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Take the carrier set $X = C(I, I)$. By \texttt{hasFixedPoints\_unitInterval} and the axiom of choice, choose a fixed-point selector $\fp : C(I, I) \to I$ satisfying $h(\fp(h)) = \fp(h)$ for all $h \in C(I, I)$. Define $f(h, k) = h(\fp(k))$ and the constant-function embedding $c : I \to C(I, I)$, $c(t) = \const_I(t)$, noting that $\fp(c(t)) = c(t)(\fp(c(t))) = t$.
+
+For $h_0 \in C(I, I)$ and $\delta, \varepsilon > 0$, define the subbasic set
+\[
+  U(h_0; \delta, \varepsilon) = \bigl\{k \in C(I, I) : |\fp(k) - \fp(h_0)| < \delta \;\land\; \forall t \in I,\; |t - \fp(h_0)| < \delta \Rightarrow |k(t) - \fp(h_0)| < \varepsilon\bigr\},
+\]
+and equip $X = C(I, I)$ with the topology $\tau = \mathrm{generateFrom}\{U(h_0; \delta, \varepsilon) : h_0 \in C(I, I),\, \delta > 0,\, \varepsilon > 0\}$.
+
+\emph{1. Continuity of $\fp$, right-factor continuity, and \texttt{ContinuousDiag f}.} For any $k \in X$ and $\delta > 0$, we have $k \in U(k; \delta, 2)$ since $|k(t) - \fp(k)| \le 1 < 2$ for all $t \in I$; every $k' \in U(k; \delta, 2)$ satisfies $|\fp(k') - \fp(k)| < \delta$. Hence $\fp : X \to I$ is continuous. Consequently, $k \mapsto f(h, k) = h(\fp(k))$ is continuous for every fixed $h \in X$, and the diagonal $h \mapsto f(h, h) = h(\fp(h)) = \fp(h)$ is continuous.
+
+\emph{2. Diagonal joint continuity (\texttt{JointlyContinuousDiag f}).} Fix $h \in X$ and $\varepsilon > 0$. By continuity of $h : I \to I$ at $\fp(h)$ and $h(\fp(h)) = \fp(h)$, choose $\delta > 0$ such that $|t - \fp(h)| < \delta \Rightarrow |h(t) - \fp(h)| < \varepsilon$. Then $h \in U(h; \delta, \varepsilon)$, so $U(h; \delta, \varepsilon) \times U(h; \delta, \varepsilon)$ is a neighborhood of $(h, h)$ in $X \times X$. For any $(h', k') \in U(h; \delta, \varepsilon) \times U(h; \delta, \varepsilon)$, membership $k' \in U(h; \delta, \varepsilon)$ gives $|\fp(k') - \fp(h)| < \delta$, and membership $h' \in U(h; \delta, \varepsilon)$ then gives
+\[
+  |f(h', k') - f(h, h)| = |h'(\fp(k')) - \fp(h)| < \varepsilon.
+\]
+
+\emph{3. Continuity of $c : I \to X$ and specialization collapse.} For any subbasic set $U(h_0; \delta, \varepsilon)$,
+\[
+  c^{-1}(U(h_0; \delta, \varepsilon)) = \{t \in I : |t - \fp(h_0)| < \delta \land |t - \fp(h_0)| < \varepsilon\} = B(\fp(h_0), \min(\delta, \varepsilon)),
+\]
+which is open in $I$; hence $c$ is continuous. Next, we prove by structural induction on open sets $A \in \tau$ that
+\[
+  \forall h \in A,\quad c(\fp(h)) \in A.
+\]
+For a subbasic set $U(h_0; \delta, \varepsilon)$, if $h \in U(h_0; \delta, \varepsilon)$ then $|\fp(h) - \fp(h_0)| < \delta$, so applying the second clause to $t = \fp(h)$ yields $|\fp(h) - \fp(h_0)| = |h(\fp(h)) - \fp(h_0)| < \varepsilon$; since $\fp(c(\fp(h))) = \fp(h)$ and $c(\fp(h))(t) = \fp(h)$ identically, $c(\fp(h)) \in U(h_0; \delta, \varepsilon)$. The cases $A = X$, finite intersections, and arbitrary unions are immediate.
+
+\emph{4. Surjectivity (\texttt{SurjectivityCondition f}).} Let $g \in C(X, I)$ and set $k' = g \circ c \in C(I, I)$. For every $h \in X$, we claim $g(c(\fp(h))) = g(h)$. If $g(h) \neq g(c(\fp(h)))$, Hausdorffness of $I$ provides disjoint open neighborhoods $V_1 \ni g(h)$ and $V_2 \ni g(c(\fp(h)))$; then $g^{-1}(V_1)$ is open in $X$ and contains $h$, so Step~3 forces $c(\fp(h)) \in g^{-1}(V_1)$, contradicting $V_1 \cap V_2 = \varnothing$. Therefore $f(k', h) = k'(\fp(h)) = g(c(\fp(h))) = g(h)$ for all $h \in X$.
+
+\emph{5. Failure of $T_1$.} Consider $\id_I \in C(I, I)$. Because $\id_I(0) = 0 \neq 1 = \id_I(1)$, $\id_I$ is non-constant, so $c(\fp(\id_I)) \neq \id_I$. If $X$ were $T_1$, then $\{c(\fp(\id_I))\}^c$ would be an open neighborhood of $\id_I$ omitting $c(\fp(\id_I))$, contradicting Step~3.
+\end{proof}
+
+\begin{remark}[Boundary with \texttt{MainConjecture}]
+Theorem~\ref{thm:sharp} does \emph{not} resolve \texttt{MainConjecture}: the witness $(X, f)$ achieves diagonal joint continuity and right-factor continuity, but not full off-diagonal joint continuity (nor left-factor continuity at arbitrary pairs $(h, k)$ with $\fp(k) \neq \fp(h)$). Its role is to prove that any refutation of \texttt{MainConjecture} on non-Hausdorff spaces---including the canonical $T_0$, non-$T_1$ realizations produced by Theorem~\ref{thm:model}---must genuinely exploit \emph{off-diagonal} joint continuity.
+\end{remark}
+
+\section{Remaining Open Frontier, Proof Map, and Limitations}\label{sec:frontier}
+
+Combining the upstream $\sigma$-compact obstruction \texttt{not\_sigmaCompact}~\cite{Harfe2025} with Theorems~\ref{thm:model}--\ref{thm:sharp}, any witness $(X, f)$ to \texttt{MainConjecture} must simultaneously satisfy:
+\begin{enumerate}
+  \item $X$ is not $\sigma$-compact and not countably compact (ruling out all compact spaces, $\Sigma$-products of compact/countably compact spaces, $\omega_1$, and the long line);
+  \item $X$ is not paracompact Hausdorff (ruling out every metric space of any cardinality, every Lindel\"of regular Hausdorff space, every paracompact Hausdorff manifold, and every CW complex);
+  \item $X$ is not extremally disconnected, not a $P$-space, not strongly zero-dimensional, and not a Lindel\"of space with a clopen basis (ruling out $\N^\N$ and every Cantor cube $\{0, 1\}^\iota$);
+  \item $X$ admits no continuous $s : X \times I \to X$ with surjective pullback $s^* : C(X, I) \to C(X \times I, I)$ (in particular, $X \times I$ is not a retract of $X$, and by Eisenstat--Trimble~\cite{Eisenstat2017a,Trimble2017} $I^X$ is not a retract of $X$);
+  \item $(X, f)$ is equivalent to a centered filter-probe \texttt{Model A}, whose canonical realization in $\Top$ is $T_0$ and non-$T_1$ whenever any non-principal probe is present.
+\end{enumerate}
+
+Two natural regions of the open frontier remain:
+\begin{itemize}
+  \item \textbf{Non-paracompact, non-countably-compact Hausdorff spaces,} such as the Pr\"ufer surface (a non-paracompact, non-countably-compact Hausdorff $2$-manifold), Dowker-type or non-normal Tychonoff spaces, and non-Lindel\"of zero-dimensional spaces lacking clopen separation of arbitrary zero-sets.
+  \item \textbf{Non-$T_1$ / non-Hausdorff spaces,} where both Theorem~\ref{thm:model} (filter-probe realization) and Theorem~\ref{thm:sharp} (sharpness of diagonal joint continuity) point naturally, and where any further obstruction must use off-diagonal joint continuity in an essential way.
+\end{itemize}
+
+\paragraph{Limitations.}
+First, \texttt{MainConjecture} remains open in ZFC: we neither construct a jointly continuous witness nor prove impossibility across all of $\Top$. Second, while our obstructions automatically rule out Garrabrant's ubiquitous variant~\cite{Garrabrant2017b} on all excluded classes, we do not study additional obstructions specific to ubiquity or to higher-dimensional cubes $I^n$ beyond what follows from $I$ being a retract of $I^n$. Third, the comparison between centered filter-probe models and the categories $\Conv$ and $\PsTop$ in Section~\ref{sec:models} is mathematical exposition; those categories are not formalized in Lean.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{6.7cm} @{}}
+\toprule
+Paper statement & Lean file & Verified Lean~4 declaration(s) \\
+\midrule
+1D Brouwer on $I = [0,1]$ & \texttt{Defs.lean} & \texttt{hasFixedPoints\_unitInterval} \\
+Theorem~\ref{thm:model} (Filter-probe equiv.) & \texttt{NewObstructions.lean} & \texttt{Model.embed\_lim}, \texttt{Model.forget\_lim}, \texttt{Model.realize}, \texttt{hasLawvereDomain\_iff\_nonempty\_model} \\
+Theorem~\ref{thm:clopen} (Clopen separator) & \texttt{NewObstructions.lean} & \texttt{not\_clopenSep\_diag} \\
+Corollary~\ref{cor:clopen-classes} (6 classes) & \texttt{NewObstructions.lean} & \texttt{not\_extremallyDisconnected}, \texttt{not\_pSpace}, \texttt{not\_stronglyZeroDimensional}, \texttt{not\_lindelof\_clopenBasis}, \texttt{not\_baireSpace}, \texttt{not\_cantorCube} \\
+Theorem~\ref{thm:countably-compact} (Count.\ compact) & \texttt{NewObstructions.lean} & \texttt{not\_countablyCompact} \\
+Lemma~\ref{lem:sdr} (Point-finite SDR) & \texttt{NewObstructions.lean} & \texttt{exists\_injective\_mem\_of\_pointFinite\_infinite} \\
+Theorem~\ref{thm:paracompact} (Paracompact $T_2$) & \texttt{NewObstructions.lean} & \texttt{jointlyContinuousDiag\_of\_jointlyContinuous}, \texttt{not\_paracompact\_t2} \\
+Lemma~\ref{lem:morita} \& Cor.~\ref{cor:metric-lindelof} & \texttt{NewObstructions.lean} & \texttt{not\_metricSpace}, \texttt{paracompactSpace\_of\_lindelof\_regular}, \texttt{not\_lindelof\_regular\_t2} \\
+Lemma~\ref{lem:shiftnofix} (No-fix map on $C(I,I)$) & \texttt{NewObstructions.lean} & \texttt{continuous\_shiftNoFix}, \texttt{shiftNoFix\_ne} \\
+Theorem~\ref{thm:retract} \& Cor.~\ref{cor:retract} & \texttt{NewObstructions.lean} & \texttt{not\_cStar\_embed\_unitInterval}, \texttt{not\_retract\_prod\_unitInterval} \\
+Theorem~\ref{thm:sharp} (Sharpness witness) & \texttt{NewObstructions.lean} & \texttt{exists\_jointlyContinuousDiag} \\
+Project-wide axiom audit & \texttt{Audit.lean} & \texttt{Seinari.auditProject} (3 modules, 119 decls, 70 thms) \\
+\bottomrule
+\end{tabular}
+\caption{Exact correspondence between statements in this manuscript and Lean~4.33.0 (\texttt{--trust=0}) declarations in \texttt{ConverseLawvere/}. All declarations depend solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.}
+\label{tab:proofmap}
+\end{table}
+
+\paragraph{Verification and reproducibility.}
+Table~\ref{tab:proofmap} maps every theorem and lemma to its Lean~4.33.0 declaration. Running \texttt{./run.sh} builds all libraries with \texttt{moreLeanArgs = ["--trust=0"]} against pinned public Mathlib \texttt{v4.33.0} (\texttt{db584cd6d46c92f209a44c0f1c829460d327499d}) and executes \texttt{Audit.lean}, confirming 3 modules, 119 declarations, 70 theorems, zero \texttt{sorry}, zero custom axioms, and transitive axiom set \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\FloatBarrier
+\begingroup
+\raggedright
+\begin{thebibliography}{99}
+
+\bibitem{Armstrong2019}
+S.~Armstrong.
+\newblock No surjection onto function space for manifold $X$.
+\newblock AI Alignment Forum, January 9, 2019.
+\newblock \url{https://www.alignmentforum.org/posts/eqi83c2nNSX7TFSfW/no-surjection-onto-function-space-for-manifold-x}.
+
+\bibitem{BeattieButzmann2002}
+R.~Beattie and H.-P.~Butzmann.
+\newblock \emph{Convergence Structures and Applications to Functional Analysis}.
+\newblock Kluwer Academic Publishers, Dordrecht, 2002.
+
+\bibitem{Dieudonne1944}
+J.~Dieudonn\'e.
+\newblock Une g\'en\'eralisation des espaces compacts.
+\newblock \emph{Journal de Math\'ematiques Pures et Appliqu\'ees} (9), 23:65--76, 1944.
+\newblock \url{https://www.numdam.org/item/JMPA_1944_9_23__65_0.pdf}.
+
+\bibitem{Eisenstat2017a}
+S.~Eisenstat.
+\newblock Answer to ``Is there a topological space $X$ homeomorphic to the space of continuous functions from $X$ to $[0,1]$?''
+\newblock MathOverflow 265247, March 22, 2017.
+\newblock \url{https://mathoverflow.net/a/265247}.
+
+\bibitem{Eisenstat2017b}
+S.~Eisenstat.
+\newblock Comment on MathOverflow 136582 (``Can the Lawvere fixed point theorem be used to prove the Brouwer fixed point theorem?'').
+\newblock MathOverflow, April 22, 2017.
+\newblock \url{https://mathoverflow.net/questions/136478/}.
+
+\bibitem{Eisenstat2017c}
+S.~Eisenstat.
+\newblock Reflective oracles as a solution to the converse Lawvere problem.
+\newblock Originally published November 30, 2017; reposted AI Alignment Forum, November 28, 2018.
+\newblock \url{https://www.alignmentforum.org/posts/5bd75cc58225bf067037550d/reflective-oracles-as-a-solution-to-the-converse-lawvere}.
+
+\bibitem{Engelking1989}
+R.~Engelking.
+\newblock \emph{General Topology}.
+\newblock Revised and completed edition, Sigma Series in Pure Mathematics, Vol.~6. Heldermann Verlag, Berlin, 1989.
+
+\bibitem{Garrabrant2017a}
+S.~Garrabrant.
+\newblock Formal open problem in decision theory.
+\newblock Originally published March 31, 2017; reposted AI Alignment Forum, November 28, 2018.
+\newblock \url{https://www.alignmentforum.org/posts/5bd75cc58225bf06703753a9/formal-open-problem-in-decision-theory}.
+
+\bibitem{Garrabrant2017b}
+S.~Garrabrant.
+\newblock The ubiquitous converse Lawvere problem.
+\newblock Originally published October 20, 2017; reposted AI Alignment Forum, November 28, 2018.
+\newblock \url{https://www.alignmentforum.org/posts/5bd75cc58225bf06703753b9/the-ubiquitous-converse-lawvere-problem}.
+
+\bibitem{GillmanJerison1960}
+L.~Gillman and M.~Jerison.
+\newblock \emph{Rings of Continuous Functions}.
+\newblock University Series in Higher Mathematics, Van Nostrand, Princeton, NJ, 1960.
+
+\bibitem{Grothendieck1952}
+A.~Grothendieck.
+\newblock Crit\`eres de compacit\'e dans les espaces fonctionnels g\'en\'eraux.
+\newblock \emph{American Journal of Mathematics}, 74(1):168--186, 1952.
+
+\bibitem{Harfe2025}
+harfe.
+\newblock \texttt{ai-safety-math-lean4}: Formalized AI safety math collection (commit \texttt{ceb3d544122acca3ccf027df9d3f35303b482901}).
+\newblock GitHub repository, \url{https://github.com/harfe/ai-safety-math-lean4}.
+
+\bibitem{Klee1955}
+V.~L.~Klee.
+\newblock Some topological properties of convex sets.
+\newblock \emph{Transactions of the American Mathematical Society}, 78(1):30--45, 1955.
+\newblock \url{https://www.ams.org/journals/tran/1955-078-01/S0002-9947-1955-0069388-5/S0002-9947-1955-0069388-5.pdf}.
+
+\bibitem{Lawvere1969}
+F.~W.~Lawvere.
+\newblock Diagonal arguments and cartesian closed categories.
+\newblock In \emph{Category Theory, Homology Theory and their Applications II}, Lecture Notes in Mathematics 92, pages 134--145, Springer, 1969. Reprinted in \emph{Reprints in Theory and Applications of Categories}, No.~15, pages 1--13, 2006.
+\newblock \url{http://www.tac.mta.ca/tac/reprints/articles/15/tr15.pdf}.
+
+\bibitem{McCallum2020}
+R.~McCallum.
+\newblock Brouwer fixed point theorem as a corollary of Lawvere.
+\newblock arXiv:2005.01563v2 [math.LO], May 20, 2020.
+\newblock \url{https://arxiv.org/abs/2005.01563}.
+
+\bibitem{Miyazaki1952}
+H.~Miyazaki.
+\newblock The paracompactness of CW-complexes.
+\newblock \emph{Tohoku Mathematical Journal} (2), 4(3):309--313, 1952.
+
+\bibitem{Morita1948}
+K.~Morita.
+\newblock Star-finite coverings and the star-finite property.
+\newblock \emph{Mathematica Japonicae}, 1(2):60--68, 1948.
+
+\bibitem{Sawin2017a}
+W.~Sawin.
+\newblock Answer 267164 and comments on Answer 267603 (MathOverflow 136478).
+\newblock MathOverflow, April 14 and April 19, 2017.
+\newblock \url{https://mathoverflow.net/a/267164}.
+
+\bibitem{Simpson1999}
+S.~G.~Simpson.
+\newblock \emph{Subsystems of Second Order Arithmetic}.
+\newblock Perspectives in Mathematical Logic, Springer, Berlin, 1999.
+
+\bibitem{Stone1948}
+A.~H.~Stone.
+\newblock Paracompactness and product spaces.
+\newblock \emph{Bulletin of the American Mathematical Society}, 54(10):977--982, 1948.
+
+\bibitem{Trimble2017}
+T.~Trimble.
+\newblock Comment on MathOverflow 264850 and Answer 267603 (retracted April 23, 2017).
+\newblock MathOverflow, April 19--23, 2017.
+\newblock \url{https://mathoverflow.net/a/267603}.
+
+\bibitem{Yanofsky2003}
+N.~S.~Yanofsky.
+\newblock A universal approach to self-referential paradoxes, incompleteness and fixed points.
+\newblock \emph{Bulletin of Symbolic Logic}, 9(3):362--386, 2003.
+\newblock \url{https://arxiv.org/abs/math/0305282}.
+
+\bibitem{Yuan2013}
+Q.~Yuan.
+\newblock Can the Lawvere fixed point theorem be used to prove the Brouwer fixed point theorem?
+\newblock MathOverflow 136478, July 12, 2013.
+\newblock \url{https://mathoverflow.net/questions/136478/can-the-lawvere-fixed-point-theorem-be-used-to-prove-the-brouwer-fixed-point-the}.
+
+\bibitem{Yuan2017}
+Q.~Yuan.
+\newblock Is there a topological space $X$ homeomorphic to the space of continuous functions from $X$ to $[0,1]$?
+\newblock MathOverflow 264850, March 17, 2017.
+\newblock \url{https://mathoverflow.net/questions/264850/is-there-a-topological-space-x-homeomorphic-to-the-space-of-continuous-functions}.
+
+\end{thebibliography}
+\endgroup
+
+\end{document}
+

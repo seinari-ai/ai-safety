@@ -1,0 +1,344 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=3em
+\hypersetup{
+  pdftitle={Refuting Common Goals Under Correlated Uncertainty: Exact Panel-Size Exponents},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\DeltaS}{\Delta}
+
+\title{Refuting Common Goals Under Correlated Uncertainty:\\Exact Panel-Size Exponents}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An evaluator compares an agent's observed binary choice probabilities $y_x \in [0,1]$ across a finite panel of conditions $x \in X$ against the predictions of $K$ candidate objectives, asking whether a single fixed convex blend $p \in \DeltaS_{K-1}$ explains every row within its uncertainty set. We prove a sharp phase transition between independent and correlated prediction uncertainty. Under independent per-objective interval uncertainty, every row constrains the weight simplex to a convex intersection of two half-spaces; by linear-programming duality (a Helly-type theorem on $\DeltaS_{K-1}$), whenever a panel refutes all blends of $K$ objectives, a subpanel of at most $K$ rows already refutes every blend. When the $K$ predicted probabilities on each row move together along a known line segment $[a_x, b_x] \subset [0,1]^K$---modelling shared calibration uncertainty---feasible weight sets become non-convex complements of open bands or wedges, and even $K = 2$ objectives can require arbitrarily many rows. Let $W_K(\varepsilon)$ be the worst-case minimum subpanel size needed to refute exact agreement over all finite panels where every blend misses at least one row by at least $\varepsilon > 0$. We determine the exact asymptotic law for $K \in \{2, 3, 4\}$:
+\[
+\lim_{\varepsilon \to 0^+} \varepsilon\, W_2(\varepsilon) = \frac{1}{4} + \frac{3}{4}\ln\!\left(\frac{4}{3}\right) \approx 0.46576,
+\qquad
+\lim_{\varepsilon \to 0^+} \frac{\ln W_3(\varepsilon)}{\ln(1/\varepsilon)} = \frac{3}{2},
+\qquad
+\lim_{\varepsilon \to 0^+} \frac{\ln W_4(\varepsilon)}{\ln(1/\varepsilon)} = 2,
+\]
+and prove $\liminf_{\varepsilon \to 0^+} \ln W_K(\varepsilon)/\ln(1/\varepsilon) \ge K/2$ for every $K \ge 3$. For $K = 3$ and $K = 4$, the upper bounds rest on a self-contained real-variable high-low incidence proof (without Fourier analysis) establishing the minimum-distance exponent in every ambient dimension $\ge 2$---recovering the planar Cohen--Pohoata--Zakharov theorem unconditionally---together with a 3D affine-wedge slice projection. Every theorem is machine-checked in Lean~4.33.0 under \texttt{--trust=0} across 93 modules (1,473 declarations, 1,060 theorems) using only standard axioms.
+\end{abstract}
+
+\section{Introduction}
+
+Suppose an evaluator asks whether an agent's behavior across a panel of test conditions $x \in X$ can be explained as a single fixed convex blend of $K$ candidate objectives. Each condition $x$ yields an observed probability $y_x \in [0,1]$ that the agent chooses a target binary action (say ``yes''). In an idealized world where each candidate objective $g \in \{1,\dots,K\}$ predicts an exact probability $K_g(x) \in [0,1]$, each condition enforces one linear equality $\sum_{g=1}^K p_g K_g(x) = y_x$ on the shared mixture vector $p \in \DeltaS_{K-1}$. By Helly's theorem~\cite{helly1923} (or linear-programming duality), if no single blend fits the entire panel, then at most $K$ rows already suffice to refute every blend.
+
+In realistic evaluations, however, the predicted probabilities of candidate objectives are known only up to calibration or modeling uncertainty. How does the minimum refutation panel size change when exact predictions are replaced by uncertainty sets? We prove that the answer depends decisively on whether the uncertainties across the $K$ objectives are \emph{independent} or \emph{correlated}:
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+  \item \textbf{Independent interval uncertainty preserves Helly bound $K$.} If each objective $g$'s predicted probability on row $x$ may vary independently inside $[a_x(g), b_x(g)]$ (and $y_x$ may vary inside $[l_x, u_x]$), then a blend $p \in \DeltaS_{K-1}$ fits row $x$ if and only if $\sum_g p_g a_x(g) \le u_x$ and $l_x \le \sum_g p_g b_x(g)$. Each row's feasible set remains a convex polytope, so at most $K$ rows still suffice to refute any infeasible panel, with an explicit Farkas-type dual certificate of at most $K$ signed inequalities (Theorem~\ref{thm:intervals}).
+  \item \textbf{Correlated segment uncertainty destroys finite Helly numbers.} Suppose instead that on row $x$, the $K$ predicted probabilities share a single uncertain scalar calibration parameter $\lambda \in [0,1]$, so the prediction vector moves along a known affine line segment $[a_x, b_x] \subset [0,1]^K$. Then a blend $p$ is \emph{excluded} by row $x$ precisely when $y_x$ lies strictly outside the closed interval spanned by $\langle a_x, p\rangle$ and $\langle b_x, p\rangle$---which carves out an open band in $[0,1]$ ($K=2$) or an open affine double-wedge in $\DeltaS_{K-1}$ ($K \ge 3$). Because the feasible set is the \emph{complement} of an open band or wedge, it is non-convex, and arbitrarily many rows can be required even for $K = 2$ objectives.
+  \item \textbf{Exact asymptotics for $K = 2, 3, 4$ and general-$K$ lower bound.} Measuring panel separation by a uniform margin $\varepsilon > 0$ (every blend $p \in \DeltaS_{K-1}$ misses at least one row by at least $\varepsilon$ across its entire segment) and defining $W_K(\varepsilon)$ as the worst-case minimum number of rows needed to refute \emph{exact} agreement, we determine:
+  \begin{itemize}[leftmargin=*,itemsep=2pt]
+    \item For $K = 2$, the exact leading constant $\lim_{\varepsilon \to 0^+} \varepsilon W_2(\varepsilon) = \frac{1}{4} + \frac{3}{4}\ln(4/3)$ together with explicit non-asymptotic bounds for all $\varepsilon \in (0, 1/32]$ (Theorem~\ref{thm:two});
+    \item For $K = 3$, the exact log-exponent $\lim_{\varepsilon \to 0^+} \ln W_3(\varepsilon)/\ln(1/\varepsilon) = 3/2$, via a complete real-variable Lean proof of the Cohen--Pohoata--Zakharov point-line incidence bound~\cite{cpz2025} and a matching probability-panel realization inspired by Pohoata~\cite{pohoata2026} (Theorem~\ref{thm:three});
+    \item For $K = 4$, the exact log-exponent $\lim_{\varepsilon \to 0^+} \ln W_4(\varepsilon)/\ln(1/\varepsilon) = 2$, via a 3D affine-wedge slice projection and strip-masked incidence telescope, together with the general lower bound $\liminf_{\varepsilon \to 0^+} \ln W_K(\varepsilon)/\ln(1/\varepsilon) \ge K/2$ for every $K \ge 3$ (Theorem~\ref{thm:four}).
+  \end{itemize}
+\end{enumerate}
+
+All proofs are formalized and machine-checked in Lean~4.33.0 under \texttt{--trust=0} across 93 modules (1,473 declarations, 1,060 theorems) using only standard axioms.
+
+\section{Formal Models}
+
+\subsection{Independent Rectangular Uncertainty}
+
+Let $G$ be a finite set of $K = |G|$ candidate objectives and $X$ a finite index set of panel rows. Write $\DeltaS(G) = \{p : G \to \R \mid \forall g,\, p(g) \ge 0,\; \sum_{g \in G} p(g) = 1\}$ and $\mathrm{mix}(k, p) = \sum_{g \in G} p(g)\, k(g)$.
+
+\begin{definition}[Rectangular interval fit; \texttt{ObjectiveTransport.Intervals.fits}]
+Given coordinate bounds $a, b : G \to \R$ with $a \le b$ and a target interval $[l, u]$ with $l \le u$, a blend $p \in \DeltaS(G)$ \emph{fits} $(a, b, l, u)$ if there exists $k : G \to \R$ such that $k(g) \in [a(g), b(g)]$ for all $g \in G$ and $\mathrm{mix}(k, p) \in [l, u]$.
+\end{definition}
+
+\subsection{Correlated Segment Uncertainty on the \texorpdfstring{$n$}{n}-Simplex}
+
+To study $K = n + 1$ objectives ($n \ge 1$) in affine coordinates, identify the probability simplex $\DeltaS_n$ with
+\[
+\mathrm{simplex}(n) \coloneqq \left\{p \in \R^n \;\middle|\; \forall i \in \{1,\dots,n\},\; p_i \ge 0 \;\text{ and }\; \sum_{i=1}^n p_i \le 1\right\},
+\]
+where the $(n+1)$-st objective receives weight $1 - \sum_{i=1}^n p_i$. A prediction vector $z = (z_1, \dots, z_n; z_0) \in [0,1]^n \times [0,1] = \mathrm{cube}(n)$ assigns binary probability
+\[
+\mathrm{pred}(z, p) \coloneqq z_0 + \sum_{i=1}^n (z_i - z_0)\, p_i = \sum_{i=1}^n p_i z_i + \left(1 - \sum_{i=1}^n p_i\right) z_0 \in [0,1].
+\]
+
+\begin{definition}[Correlated segment rows and worst-case refutation size; \texttt{Pure.ObjectiveSimplex}]
+A \emph{segment row} $r \in \mathrm{Row}(n)$ consists of endpoints $a, b \in \mathrm{cube}(n)$ and an observed probability $y \in [0,1]$. Its correlated law set is the closed affine segment $r.\mathrm{laws} = \{(1-\lambda)a + \lambda b : \lambda \in [0,1]\}$. For a blend $p \in \mathrm{simplex}(n)$ and margin $\varepsilon > 0$:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item $r.\mathrm{fits}(p)$ holds if there exists $z \in r.\mathrm{laws}$ with $\mathrm{pred}(z, p) = y$;
+  \item $r.\mathrm{away}(\varepsilon, p)$ holds if $|\mathrm{pred}(z, p) - y| \ge \varepsilon$ for every $z \in r.\mathrm{laws}$.
+\end{itemize}
+For a finite panel $f : X \to \mathrm{Row}(n)$:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item $\mathrm{MarginAt}(f, \varepsilon)$ holds if for every $p \in \mathrm{simplex}(n)$ there exists $i \in X$ with $(f\,i).\mathrm{away}(\varepsilon, p)$;
+  \item $\mathrm{FitsPanel}(f, I)$ holds for a subpanel $I \subseteq X$ if there exists $p \in \mathrm{simplex}(n)$ with $(f\,i).\mathrm{fits}(p)$ for all $i \in I$.
+\end{itemize}
+Define $\mathrm{needs}(n, \varepsilon) \coloneqq \{k \in \N \mid \exists\text{ finite } X,\, f : X \to \mathrm{Row}(n),\; \mathrm{MarginAt}(f, \varepsilon) \land \forall I \subseteq X,\; |I| < k \Rightarrow \mathrm{FitsPanel}(f, I)\}$, and let the worst-case minimum refutation size for $K = n + 1$ objectives be
+\[
+W_{n+1}(\varepsilon) \coloneqq \mathrm{worst}(n, \varepsilon) \coloneqq \sup\, \mathrm{needs}(n, \varepsilon).
+\]
+\end{definition}
+
+For $n = 1$ ($K = 2$) and $n = 2$ ($K = 3$), the specialized modules \texttt{ObjectiveTransport.Envelope} and \texttt{ObjectiveTransport.Triple} define the identical quantities $W_2(\varepsilon)$ and $W_3(\varepsilon)$ on $[0,1]$ and $\DeltaS_2$, respectively.
+
+\section{Main Results}
+
+\subsection{Independent Intervals: Exact Helly Bound \texorpdfstring{$K$}{K}}
+
+\begin{maintheorem}[Rectangular uncertainty Helly bound; \texttt{ObjectiveTransport.Intervals.rejection}]
+\label{thm:intervals}
+Let $G$ and $X$ be finite types with $K = |G|$. For any coordinate bounds $a, b : X \to G \to \R$ with $a_x \le b_x$ and live bounds $l, u : X \to \R$ with $l_x \le u_x$:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{(Half-space characterization; \texttt{overlap}.)} For every $p \in \DeltaS(G)$ and $x \in X$, $\mathrm{fits}(a_x, b_x, l_x, u_x, p)$ holds if and only if $\mathrm{mix}(a_x, p) \le u_x$ and $l_x \le \mathrm{mix}(b_x, p)$.
+  \item \emph{(Helly refutation bound; \texttt{rejection}.)} No blend $p \in \DeltaS(G)$ fits all $x \in X$ if and only if there exists a subpanel $I \subseteq X$ with $|I| \le K$ such that no blend $p \in \DeltaS(G)$ fits all $x \in I$.
+  \item \emph{(Dual certificate; \texttt{signed\_dual}.)} Infeasibility is equivalently witnessed by a nonnegative linear combination of at most $K$ signed row constraints $(x, \sigma) \in X \times \{\mathrm{true}, \mathrm{false}\}$ giving $K$ strict scalar inequalities.
+\end{enumerate}
+\end{maintheorem}
+
+Setting $a_x = b_x$ and $l_x = u_x$ recovers the exact-prediction specialization \texttt{exact\_rejection}.
+
+\subsection{Two Objectives Under Correlated Segments: Exact Leading Constant}
+
+\begin{maintheorem}[Two objectives; \texttt{ObjectiveTransport.Envelope.leading\_constant}, \texttt{additive}]
+\label{thm:two}
+Define the density $\rho(x) \coloneqq \frac{3/8}{\max(3/4,\, x,\, 1-x)}$ on $[0,1]$ and its integral
+\[
+c_2 \coloneqq \int_0^1 \rho(x)\,dx = \frac{1}{4} + \frac{3}{4}\ln\!\left(\frac{4}{3}\right) \approx 0.4657615543.
+\]
+For every $\varepsilon \in (0, 1/32]$, the worst-case minimum refutation size $W_2(\varepsilon)$ for $K = 2$ objectives satisfies the explicit non-asymptotic bounds
+\[
+c_2 - 10\varepsilon \le \varepsilon\, W_2(\varepsilon) \le c_2 + 35\varepsilon.
+\]
+In particular,
+\[
+\lim_{\varepsilon \to 0^+} \varepsilon\, W_2(\varepsilon) = \frac{1}{4} + \frac{3}{4}\ln\!\left(\frac{4}{3}\right),
+\qquad\text{and hence}\qquad
+\lim_{\varepsilon \to 0^+} \frac{\ln W_2(\varepsilon)}{\ln(1/\varepsilon)} = 1.
+\]
+\end{maintheorem}
+
+\subsection{Three Objectives: Unconditional CPZ Proof and Sharp Exponent \texorpdfstring{$3/2$}{3/2}}
+
+\begin{maintheorem}[Three objectives and general-dimension minimum distance; \texttt{Pure.ObjectiveCPZ}]
+\label{thm:three}
+\leavevmode
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{(General ambient-dimension minimum distance; \texttt{Triple.hyperplane}, \texttt{no\_sparse}.)} For every integer $m \ge 1$ (ambient dimension $m + 1 \ge 2$), the hyperplane minimum-distance exponent in $\R^{m+1}$ satisfies \texttt{Simplex.HyperplaneExponent (m+1)}: no wide sparse family of point-hyperplane pairs in the unit cube can achieve packing exponent strictly exceeding $(m + 2)/2$.
+  \item \emph{(Planar Cohen--Pohoata--Zakharov bound; \texttt{Triple.cpz}.)} Specializing to $m = 1$ ($\R^2$) unconditionally recovers Corollary~1.2 of Cohen, Pohoata, and Zakharov~\cite{cpz2025}: any $N$ point-line pairs $(p_i, \ell_i)$ in $[0,1]^2$ with $p_i \in \ell_i$ satisfy $\min_{i \ne j} \mathrm{dist}(p_i, \ell_j) \le N^{-2/3 + o(1)}$.
+  \item \emph{(Sharp three-objective exponent; \texttt{Triple.sharp\_exponent}.)} For $K = 3$ objectives under correlated segment uncertainty,
+  \[
+  \lim_{\varepsilon \to 0^+} \frac{\ln W_3(\varepsilon)}{\ln(1/\varepsilon)} = \frac{3}{2}.
+  \]
+\end{enumerate}
+\end{maintheorem}
+
+\subsection{Four Objectives: Sharp Exponent \texorpdfstring{$2$}{2} and General-\texorpdfstring{$K$}{K} Lower Bound}
+
+\begin{maintheorem}[Four objectives and general-$K$ lower bound; \texttt{ObjectiveFour}, \texttt{ObjectiveSimplexLimit}]
+\label{thm:four}
+\leavevmode
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{(3D affine-wedge exponent; \texttt{Simplex.four\_wedges}.)} In $\R^3$, affine wedges arising from four-objective segment rows obey \texttt{WedgeExponent 3} (exponent at most $2$).
+  \item \emph{(Sharp four-objective exponent; \texttt{Simplex.four\_objectives}.)} For $K = 4$ objectives under correlated segment uncertainty,
+  \[
+  \lim_{\varepsilon \to 0^+} \frac{\ln W_4(\varepsilon)}{\ln(1/\varepsilon)} = 2.
+  \]
+  \item \emph{(General-$K$ lower exponent; \texttt{Simplex.lower\_exponent}.)} For every $k \in \N$ ($K = k + 2 \ge 2$ objectives) and every $b < K/2$, eventually as $\varepsilon \to 0^+$ we have $W_K(\varepsilon) > 0$ and $\ln W_K(\varepsilon) \ge b \ln(1/\varepsilon)$; that is,
+  \[
+  \liminf_{\varepsilon \to 0^+} \frac{\ln W_K(\varepsilon)}{\ln(1/\varepsilon)} \ge \frac{K}{2}.
+  \]
+\end{enumerate}
+\end{maintheorem}
+
+Table~\ref{tab:summary} summarizes the regime transition across uncertainty models and objective counts.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Uncertainty model & Objectives $K$ & Worst-case minimum panel size & Lean theorem \\
+\midrule
+Independent intervals & Any $K \ge 1$ & $\le K$ (finite Helly bound) & \texttt{Intervals.rejection} \\
+Correlated segments & $K = 2$ & $\varepsilon W_2(\varepsilon) \to \frac{1}{4}+\frac{3}{4}\ln\frac{4}{3} \approx 0.466$ & \texttt{Envelope.leading\_constant} \\
+Correlated segments & $K = 3$ & $\ln W_3(\varepsilon)/\ln(1/\varepsilon) \to 3/2$ & \texttt{Triple.sharp\_exponent} \\
+Correlated segments & $K = 4$ & $\ln W_4(\varepsilon)/\ln(1/\varepsilon) \to 2$ & \texttt{Simplex.four\_objectives} \\
+Correlated segments & General $K \ge 3$ & $\liminf \ln W_K(\varepsilon)/\ln(1/\varepsilon) \ge K/2$ & \texttt{Simplex.lower\_exponent} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of refutation panel sizes across uncertainty structures and objective counts.}
+\label{tab:summary}
+\end{table}
+
+\section{Proof Architecture}
+
+\subsection{Independent Intervals: Half-Space Collapse and Dual Certificates}
+
+In \texttt{Pure.ObjectiveIntervals}, for fixed $p \in \DeltaS(G)$, the image of the coordinate box $\prod_{g \in G} [a(g), b(g)]$ under the nonnegative linear functional $k \mapsto \mathrm{mix}(k, p)$ is the closed interval $[\mathrm{mix}(a, p), \mathrm{mix}(b, p)]$ (by intermediate value / convex interpolation of the endpoints $a$ and $b$). Hence $[\mathrm{mix}(a, p), \mathrm{mix}(b, p)]$ intersects $[l, u]$ if and only if $\mathrm{mix}(a, p) \le u$ and $l \le \mathrm{mix}(b, p)$ (\texttt{overlap}). Each row therefore contributes two linear inequalities on $\DeltaS(G)$. Applying LP duality / Carath\'eodory's theorem on the $K$-coordinate simplex (\texttt{ObjectiveDual.dual\_rejection}) extracts at most $K$ signed row constraints whose nonnegative combination yields a strict contradiction across every coordinate $g \in G$, establishing \texttt{signed\_rejection}, \texttt{rejection}, and \texttt{signed\_dual}.
+
+\subsection{Two Objectives: Optimal Density and Exact Leading Constant}
+
+For $K = 2$, a blend is a single scalar $t \in [0,1]$, and a segment row $r$ specifies two affine functions $L_1(t), L_2(t)$ mapping $[0,1] \to [0,1]$ (the endpoint predictions) and a target $y \in [0,1]$. The blend $t$ is excluded if and only if $y$ lies strictly above $\max(L_1(t), L_2(t))$ or strictly below $\min(L_1(t), L_2(t))$. Because $L_1, L_2$ are affine with values in $[0,1]$, their slopes lie in $[-1, 1]$, which constrains how sharply a single row can carve out an $\varepsilon$-separated exclusion band around a witness point $t_i \in [0,1]$ while still fitting all other witness points $t_j$ ($j \ne i$).
+
+In \texttt{Objective\allowbreak{}Envelope}, \texttt{Objective\allowbreak{}Density}, \texttt{Objective\allowbreak{}Spacing}, \texttt{Objective\allowbreak{}Packing}, and \texttt{Objective\allowbreak{}Gap}:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Local exclusion width.} At position $t \in [0,1]$, the maximum slope available from a valid $[0,1]$-valued affine function passing at distance $\varepsilon$ from $y$ is governed by $K(t) = \max(3/4, t, 1-t)$. Specifically, near the center $t \in [1/4, 3/4]$ the optimal band attains constant width $\frac{8}{3}\varepsilon + O(\varepsilon^2)$ (using the $3/4$ envelope ceiling), while near the boundary $t < 1/4$ or $t > 3/4$ the probability constraints $[0,1]$ widen the forced exclusion interval proportionally to $K(t) = \max(t, 1-t)$.
+  \item \textbf{Upper bound (\texttt{segment\_upper}).} Given any panel with margin $\varepsilon$, splitting each row into its upper and lower signed peaks and greedily selecting a minimal covering of $[0,1]$ (\texttt{ObjectiveGap.upper}) yields a refuting subpanel of size at most $\lfloor (c_2 + 32\varepsilon)/\varepsilon \rfloor + 3$.
+  \item \textbf{Lower bound (\texttt{segment\_lower}).} Inverting the cumulative distribution function $F(t) = \int_0^t \rho(x)\,dx$ places $\lfloor c_2 / \delta(\varepsilon + \varepsilon^2) \rfloor + 1$ witness nodes in $[0,1]$ (\texttt{ObjectiveSpacing.nodes}), each guarded by an explicit valid segment row whose exclusion band isolates that single node at margin $\varepsilon$ while fitting every other node. Integrating $\rho(x) = \frac{3/8}{\max(3/4, x, 1-x)}$ over $[0,1]$ gives:
+  \[
+  \int_0^{1/4} \frac{3/8}{1-x}\,dx + \int_{1/4}^{3/4} \frac{3/8}{3/4}\,dx + \int_{3/4}^1 \frac{3/8}{x}\,dx
+  = \frac{3}{8}\ln\!\left(\frac{4}{3}\right) + \frac{1}{4} + \frac{3}{8}\ln\!\left(\frac{4}{3}\right) = \frac{1}{4} + \frac{3}{4}\ln\!\left(\frac{4}{3}\right).
+  \]
+\end{itemize}
+Combining both bounds yields \texttt{counts}, \texttt{additive}, and \texttt{leading\_constant}.
+
+\subsection{From Indispensable Panels to Point--Hyperplane and Wedge Geometry}
+
+Suppose a finite panel $f : X \to \mathrm{Row}(n)$ satisfies $\mathrm{MarginAt}(f, \varepsilon)$ and every proper subpanel of size $< N$ fits. Choosing a minimal refuting subpanel $I \subseteq X$ of size $N$: for every $i \in I$, removing row $i$ leaves a witness blend $p_i \in \mathrm{simplex}(n)$ that fits every row $j \in I \setminus \{i\}$ and misses row $i$. Conversely, by $\mathrm{MarginAt}(f, \varepsilon)$ (after passing to an $\varepsilon$-separated witness family via \texttt{ObjectiveTripleUpper} / \texttt{ObjectiveSimplexUpper}), each row $i$ must separate $p_i$ from its entire segment $[a_i, b_i]$ by margin $\varepsilon$ while admitting every other $p_j$ ($j \ne i$).
+
+Geometrically, for $K = 3$ ($n = 2$), the linear equations $\mathrm{pred}(a_i, p) = y_i$ and $\mathrm{pred}(b_i, p) = y_i$ define two lines in $\DeltaS_2$ whose narrow separating strip isolates $p_i$; after dyadic scale decomposition and normal regularization (\texttt{ObjectiveTripleUpper}, \texttt{ObjectiveTripleLimit}), a large panel produces a large family of point-line pairs $(p_i, \ell_i)$ in $[0,1]^2$ with $p_i \in \ell_i$ and $\mathrm{dist}(p_j, \ell_i) \ge \Omega(\varepsilon)$ for $j \ne i$. For $K = 4$ ($n = 3$), each row produces a pair of hyperplanes in $\DeltaS_3$ forming a 3D \emph{affine wedge} (\texttt{ObjectiveSimplexUpper.wedge}) whose excluded slab isolates $p_i$ from all $p_j$ ($j \ne i$).
+
+\subsection{Fourier-Free Real-Variable High--Low Method and General-Dimension CPZ}
+
+A major technical component of the Lean formalization (\texttt{Pure.\allowbreak{}ObjectiveSampling} through \texttt{Pure.\allowbreak{}ObjectiveCPZ}) is a completely self-contained real-variable proof of the Cohen--Pohoata--Zakharov high-low incidence theorem~\cite{cpz2025}, avoiding Fourier transforms entirely:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{1D Sobolev sampling and smooth bump primitives} (\texttt{ObjectiveSampling}, \texttt{ObjectiveWave}, \texttt{ObjectiveDecay}, \texttt{ObjectiveHighLow}). Using a compactly supported bump difference with two explicit primitives (\texttt{HL.profile\_primitive}, \texttt{HL.profile\_pair}) and two applications of 1D Sobolev sampling with linear endpoint-killing weights (\texttt{anisotropic}, \texttt{sampling}), the theorem \texttt{energy} in \texttt{ObjectiveHighLow} establishes the real-variable high-low bilinear energy bound in $m$ tangential dimensions directly in physical space (covering $m \le 4$ via two primitives, hence ambient dimensions up to $5$, and generalized via \texttt{highLow} for all needed scales).
+  \item \textbf{Multiscale regularization and cascade drop} (\texttt{ObjectiveRegularize}, \texttt{ObjectiveBranch*}, \texttt{ObjectiveCascade}, \texttt{ObjectiveCascadeDrop}, \texttt{ObjectiveTelescope}). Given a putative sparse configuration of point-hyperplane pairs beating exponent $(m+2)/2$, regularizing onto dyadic slope trees (\texttt{ObjectiveSlopes.slopeTree}, \texttt{ObjectiveBranchChain.chain}) and running a multiscale energy cascade (\texttt{weighted\_drop}, \texttt{cascade\_drop}) forces either excessive point-tube incidences or an impossible drop in terminal energy (\texttt{ObjectiveObstruction.hyperplane\_all}).
+  \item \textbf{Unconditional CPZ and general ambient dimension} (\texttt{Pure.ObjectiveCPZ}). This yields \texttt{Triple.no\_sparse} and \texttt{Triple.hyperplane m} in every ambient dimension $m + 1 \ge 2$, specializing immediately to planar CPZ (\texttt{Triple.cpz}, exponent $3/2$) and four-objective hyperplane incidence (\texttt{four\_objective\_incidence}, exponent $2$).
+\end{enumerate}
+
+\subsection{3D Affine Wedges for Four Objectives}
+
+For $K = 4$, a correlated segment row does not restrict points to a single hyperplane; its excluded set is an affine \emph{wedge} between two tilted hyperplanes in $\DeltaS_3$. An exceptional contact with another witness point could slip inside a thin tilted strip. The modules \texttt{ObjectiveProjection}, \texttt{ObjectiveWedgeOrient}, \texttt{ObjectiveSlice*}, \texttt{ObjectiveStripBound}, \texttt{ObjectiveWedgeTransfer}, and \texttt{ObjectiveWedgeUpper} resolve this obstruction:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \texttt{ObjectiveProjection.projection} projects the three dual coordinates via a discrete two-parameter family of 2D slices so that non-degenerate contacts remain separated on good slices (\texttt{ObjectiveGoodSlice}, \texttt{ObjectiveSliceBound}).
+  \item \texttt{ObjectiveWedgeOrient.wedge\_orient} handles the degenerate case where the through-plane normal vanishes and orients the wedge into a normalized configuration.
+  \item \texttt{ObjectiveStripBound.terminal\_bound} fixes a single incidence mask across the entire multiscale telescope even as the optimal slice angle varies, proving that a subcritical tilted strip has subcritical total terminal incidence strictly below the terminal lower bound forced by exponent $d > 2$. \texttt{ObjectiveWedgeUpper.no\_wedge} then closes \texttt{Simplex.four\_wedges} and \texttt{Simplex.four\_objectives} (exponent $2$).
+\end{itemize}
+
+\subsection{Matching Lower Bounds: Trace Grids and Cartesian Trace Shells}
+
+To prove matching lower bounds inside valid $[0,1]$-valued probability panels:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \raggedright \textbf{Three objectives ($K = 3$)} (\texttt{Objective\allowbreak{}TraceGrid}, \texttt{Objective\allowbreak{}TraceFamily}, \texttt{Objective\allowbreak{}TraceAsymptotic}). Inspired by Pohoata's minimal-distance construction~\cite{pohoata2026}, \texttt{TraceGrid.family} constructs explicit well-spaced algebraic grids of witness points and separating lines embedded strictly inside the interior of $\DeltaS_2$, then adds coordinate boundary guards to realize every line as a valid $[0,1]^3$ segment row with margin $\varepsilon$, achieving $\ln W_3(\varepsilon)/\ln(1/\varepsilon) \ge 3/2 - o(1)$ (\texttt{Triple.lower\_exponent}).
+  \item \textbf{Four and general $K$ objectives.} In \texttt{ObjectiveSimplexFamily}, \texttt{ObjectiveSimplexGrid}, and \texttt{ObjectiveSimplexLimit}, taking a long trace slice times $k$ independent copies of a square-trace shell (\texttt{family}) and completing the Cartesian product with coordinate guards into a valid finite panel (\texttt{grid\_lower}) yields $\liminf_{\varepsilon \to 0^+} \ln W_{k+2}(\varepsilon)/\ln(1/\varepsilon) \ge (k+2)/2$ for every $k \in \N$ (\texttt{Simplex.lower\_exponent}), matching the upper exponent $2$ at $k = 2$ ($K = 4$).
+\end{itemize}
+
+\section{Relation to Prior Work}
+
+\begin{itemize}[leftmargin=*,itemsep=3pt]
+  \item \textbf{Helly's theorem and convex duality.} Helly~\cite{helly1923} established the finite intersection property for convex sets in $\R^d$; Danzer, Gr\"unbaum, and Klee~\cite{dgk1963} detail how non-convexity (disconnected unions of convex pieces) breaks finite Helly numbers. Our Theorem~\ref{thm:intervals} versus Theorems~\ref{thm:two}--\ref{thm:four} exhibits this exact transition inside a concrete AI-evaluation problem: independent per-objective intervals preserve Helly number $K$, while correlated segments create non-convex band/wedge complements whose worst-case refutation size diverges as $\Theta(\varepsilon^{-1})$, $\varepsilon^{-3/2+o(1)}$, and $\varepsilon^{-2+o(1)}$ for $K = 2, 3, 4$.
+  \item \textbf{High-low incidence geometry and the minimal distance problem.} Guth, Solomon, and Wang~\cite{gsw2019} introduced the high-low method for tube incidences. Cohen, Pohoata, and Zakharov~\cite{cpz2023,cpz2025} proved $\Delta_{\mathrm{PL}}(n) \le n^{-2/3+o(1)}$ (Invent.\ Math.\ 2025, Corollary~1.2) and applied it to Heilbronn's triangle problem. Pohoata~\cite{pohoata2026} matched the exponent $2/3$ with an explicit point-line construction. Our Lean formalization provides a Fourier-free real-variable proof of the general ambient-dimension minimum-distance exponent (\texttt{Triple.hyperplane}), recovers planar CPZ unconditionally (\texttt{Triple.cpz}), proves the 3D affine-wedge extension needed for $K=4$ (\texttt{four\_wedges}), and constructs bidirectional conversions between geometry and valid probability panels.
+  \item \textbf{Reward identifiability in AI safety.} Skalse et al.~\cite{skalse2023} analyze partial identifiability of reward functions from behavioral policies. Our results complement identifiability theory by quantifying the deterministic \emph{refutation complexity} of ruling out a fixed blend of candidate objectives when predictions carry correlated uncertainty.
+\end{itemize}
+
+\section{Formal Verification in Lean 4}
+
+The complete formalization is verified in Lean~4.33.0 against pinned public Mathlib (\texttt{v4.33.0}) with \texttt{moreLeanArgs = ["--trust=0"]} on all local libraries. Executing \texttt{./run.sh} compiles all 93 \texttt{Pure.*} modules and runs \texttt{Audit.lean} (\texttt{Seinari.auditProject}), reporting:
+\begin{center}
+\small\texttt{Pure: 93 modules, 1473 declarations, 1060 theorems; axioms [Quot.sound, Classical.choice, propext]}.
+\end{center}
+No \texttt{sorry}, \texttt{admit}, custom axiom, \texttt{native\_decide}, or unsafe extension appears anywhere in the dependency closure. Table~\ref{tab:leanmap} lists the primary verified theorems.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean theorem & Module & Result \\
+\midrule
+\texttt{Intervals.rejection} & \texttt{Pure.ObjectiveIntervals} & Theorem~\ref{thm:intervals} (Helly bound $K$ for intervals) \\
+\texttt{Intervals.signed\_dual} & \texttt{Pure.ObjectiveIntervals} & Dual certificate of $\le K$ signed inequalities \\
+\texttt{Envelope.leading\_constant} & \texttt{Pure.ObjectiveSegmentLimit} & Theorem~\ref{thm:two} ($\varepsilon W_2(\varepsilon) \to \frac{1}{4}+\frac{3}{4}\ln(4/3)$) \\
+\texttt{Envelope.additive} & \texttt{Pure.ObjectiveSegmentLimit} & Explicit $c_2 - 10\varepsilon \le \varepsilon W_2(\varepsilon) \le c_2 + 35\varepsilon$ \\
+\texttt{Triple.hyperplane} & \texttt{Pure.ObjectiveCPZ} & Theorem~\ref{thm:three}(1) (general-dim minimum distance) \\
+\texttt{Triple.cpz} & \texttt{Pure.ObjectiveCPZ} & Theorem~\ref{thm:three}(2) (planar CPZ bound, unconditional) \\
+\texttt{Triple.sharp\_exponent} & \texttt{Pure.ObjectiveCPZ} & Theorem~\ref{thm:three}(3) ($\ln W_3(\varepsilon)/\ln(1/\varepsilon) \to 3/2$) \\
+\texttt{Simplex.four\_objectives} & \texttt{Pure.ObjectiveFour} & Theorem~\ref{thm:four}(2) ($\ln W_4(\varepsilon)/\ln(1/\varepsilon) \to 2$) \\
+\texttt{Simplex.lower\_exponent} & \texttt{Pure.ObjectiveSimplexLimit} & Theorem~\ref{thm:four}(3) ($\liminf \ln W_K/\ln(1/\varepsilon) \ge K/2$) \\
+\bottomrule
+\end{tabular}
+\caption{Primary machine-checked theorems in the standalone Lean~4.33.0 package (all under namespace \texttt{ObjectiveTransport}).}
+\label{tab:leanmap}
+\end{table}
+
+\section{Limitations and Open Questions}
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+  \item \textbf{Upper bound for $K \ge 5$ objectives.} Although our hyperplane minimum-distance theorem (\texttt{Triple.\allowbreak{}hyperplane}) holds in every ambient dimension $\ge 2$ and our lower bound $\liminf \ln W_K(\varepsilon)/\ln(1/\varepsilon) \ge K/2$ (\texttt{Simplex.\allowbreak{}lower\_exponent}) holds for every $K \ge 3$, the affine-wedge upper bound matching $K/2$ is proved here for $K \in \{2, 3, 4\}$. Extending the wedge-projection upper bound to $K \ge 5$ remains open.
+  \item \textbf{Exact population probabilities.} The panel model assumes each row's observed probability $y_x$ and segment endpoints $[a_x, b_x]$ are known exactly. Estimating probabilities from finite behavioral samples introduces additional statistical sample complexity beyond the deterministic row count $W_K(\varepsilon)$.
+  \item \textbf{Exact agreement versus approximate refutation.} The panel satisfies margin $\varepsilon$ globally (\texttt{MarginAt}), while the refuting subpanel rules out \emph{exact} agreement (\texttt{$\neg$ FitsPanel}). Requiring the subpanel itself to maintain a uniform margin $\varepsilon' > 0$ is a stronger requirement.
+  \item \textbf{Refutation does not identify the true goal.} Rejecting every fixed blend of $K$ specified candidate objectives establishes incompatibility with that candidate class; it does not identify the agent's actual objective or rule out state-dependent blends.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{cpz2023}
+A.~Cohen, C.~Pohoata, and D.~Zakharov.
+A new upper bound for the Heilbronn triangle problem.
+arXiv:2305.18253, 2023.
+\url{https://arxiv.org/abs/2305.18253}
+
+\bibitem{cpz2025}
+A.~Cohen, C.~Pohoata, and D.~Zakharov.
+Lower bounds for incidences.
+\emph{Inventiones mathematicae}, 240:1045--1118, 2025.
+\url{https://link.springer.com/article/10.1007/s00222-025-01331-2}
+
+\bibitem{dgk1963}
+L.~Danzer, B.~Gr\"unbaum, and V.~Klee.
+Helly's theorem and its relatives.
+In \emph{Convexity}, Proceedings of Symposia in Pure Mathematics, Vol.~7, pp.~101--180, American Mathematical Society, 1963.
+
+\bibitem{gsw2019}
+L.~Guth, N.~Solomon, and H.~Wang.
+Incidence estimates for well spaced tubes.
+\emph{Geometric and Functional Analysis}, 29:1844--1863, 2019.
+\url{https://arxiv.org/abs/1904.05468}
+
+\bibitem{helly1923}
+E.~Helly.
+\"Uber Mengen konvexer K\"orper mit gemeinschaftlichen Punkten.
+\emph{Jahresbericht der Deutschen Mathematiker-Vereinigung}, 32:175--176, 1923.
+\url{https://eudml.org/doc/145659}
+
+\bibitem{pohoata2026}
+C.~Pohoata.
+The sharp exponent for the minimal distance problem.
+arXiv:2607.20422, 2026.
+\url{https://arxiv.org/abs/2607.20422}
+
+\bibitem{skalse2023}
+J.~M.~V.~Skalse, M.~Farrugia-Roberts, S.~Russell, A.~Abate, and A.~Gleave.
+Invariance in policy optimisation and partial identifiability in reward learning.
+In \emph{Proceedings of the 40th International Conference on Machine Learning (ICML)}, PMLR 202:32033--32058, 2023.
+\url{https://proceedings.mlr.press/v202/skalse23a.html}
+
+\end{thebibliography}
+
+\end{document}

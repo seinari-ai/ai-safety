@@ -1,0 +1,17 @@
+import ScalarDesign.Segment
+import ScalarDesign.Faces
+import ScalarDesign.Order
+import ScalarDesign.Detour
+import ScalarDesign.Dimension
+import ScalarDesign.Breaks
+import ScalarDesign.Cuts
+import ScalarDesign.Peak
+import ScalarDesign.Precision
+import ScalarDesign.Simplex
+import ScalarDesign.Full
+import ScalarDesign.Center
+import ScalarDesign.Sign
+import ScalarDesign.Trim
+import ScalarDesign.Pieces
+import ScalarDesign.Hinge
+import ScalarDesign.Transfer

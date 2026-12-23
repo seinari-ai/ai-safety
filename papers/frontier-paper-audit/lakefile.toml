@@ -1,0 +1,17 @@
+name = "frontier_paper_audit"
+version = "0.1.0"
+defaultTargets = ["Seinari", "Frontier"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "Frontier"
+moreLeanArgs = ["--trust=0"]

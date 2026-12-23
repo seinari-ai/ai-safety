@@ -1,0 +1,4181 @@
+group	index	prompt	answer	token_id
+fit_add	0	42 + 16 = 5	8	23
+fit_add	1	40 + 17 = 5	7	22
+fit_add	2	42 + 12 = 5	4	19
+fit_add	3	76 + 21 = 9	7	22
+fit_add	4	66 + 16 = 8	2	17
+fit_add	5	64 + 25 = 8	9	24
+fit_add	6	49 + 46 = 9	5	20
+fit_add	7	54 + 38 = 9	2	17
+fit_add	8	61 + 17 = 7	8	23
+fit_add	9	82 + 11 = 9	3	18
+fit_add	10	29 + 21 = 5	0	15
+fit_add	11	41 + 30 = 7	1	16
+fit_add	12	67 + 26 = 9	3	18
+fit_add	13	64 + 24 = 8	8	23
+fit_add	14	77 + 19 = 9	6	21
+fit_add	15	59 + 23 = 8	2	17
+fit_add	16	64 + 30 = 9	4	19
+fit_add	17	73 + 14 = 8	7	22
+fit_add	18	73 + 25 = 9	8	23
+fit_add	19	45 + 45 = 9	0	15
+fit_add	20	39 + 16 = 5	5	20
+fit_add	21	76 + 19 = 9	5	20
+fit_add	22	50 + 29 = 7	9	24
+fit_add	23	72 + 11 = 8	3	18
+fit_add	24	50 + 16 = 6	6	21
+fit_add	25	53 + 39 = 9	2	17
+fit_add	26	61 + 21 = 8	2	17
+fit_add	27	27 + 16 = 4	3	18
+fit_add	28	25 + 13 = 3	8	23
+fit_add	29	74 + 14 = 8	8	23
+fit_add	30	51 + 22 = 7	3	18
+fit_add	31	41 + 20 = 6	1	16
+fit_add	32	87 + 11 = 9	8	23
+fit_add	33	67 + 15 = 8	2	17
+fit_add	34	71 + 23 = 9	4	19
+fit_add	35	46 + 21 = 6	7	22
+fit_add	36	74 + 19 = 9	3	18
+fit_add	37	57 + 33 = 9	0	15
+fit_add	38	48 + 44 = 9	2	17
+fit_add	39	40 + 25 = 6	5	20
+fit_add	40	53 + 42 = 9	5	20
+fit_add	41	46 + 36 = 8	2	17
+fit_add	42	50 + 31 = 8	1	16
+fit_add	43	32 + 14 = 4	6	21
+fit_add	44	43 + 28 = 7	1	16
+fit_add	45	47 + 36 = 8	3	18
+fit_add	46	63 + 25 = 8	8	23
+fit_add	47	35 + 34 = 6	9	24
+fit_add	48	66 + 15 = 8	1	16
+fit_add	49	36 + 25 = 6	1	16
+fit_add	50	55 + 39 = 9	4	19
+fit_add	51	46 + 24 = 7	0	15
+fit_add	52	34 + 22 = 5	6	21
+fit_add	53	70 + 24 = 9	4	19
+fit_add	54	46 + 12 = 5	8	23
+fit_add	55	46 + 25 = 7	1	16
+fit_add	56	39 + 35 = 7	4	19
+fit_add	57	65 + 14 = 7	9	24
+fit_add	58	16 + 10 = 2	6	21
+fit_add	59	59 + 39 = 9	8	23
+fit_add	60	85 + 10 = 9	5	20
+fit_add	61	54 + 22 = 7	6	21
+fit_add	62	54 + 18 = 7	2	17
+fit_add	63	81 + 12 = 9	3	18
+fit_add	64	59 + 13 = 7	2	17
+fit_add	65	64 + 22 = 8	6	21
+fit_add	66	80 + 15 = 9	5	20
+fit_add	67	75 + 17 = 9	2	17
+fit_add	68	58 + 35 = 9	3	18
+fit_add	69	26 + 21 = 4	7	22
+fit_add	70	46 + 18 = 6	4	19
+fit_add	71	56 + 31 = 8	7	22
+fit_add	72	69 + 20 = 8	9	24
+fit_add	73	32 + 28 = 6	0	15
+fit_add	74	30 + 15 = 4	5	20
+fit_add	75	32 + 26 = 5	8	23
+fit_add	76	22 + 21 = 4	3	18
+fit_add	77	35 + 35 = 7	0	15
+fit_add	78	39 + 13 = 5	2	17
+fit_add	79	74 + 10 = 8	4	19
+fit_add	80	62 + 33 = 9	5	20
+fit_add	81	68 + 15 = 8	3	18
+fit_add	82	50 + 44 = 9	4	19
+fit_add	83	39 + 33 = 7	2	17
+fit_add	84	55 + 38 = 9	3	18
+fit_add	85	53 + 14 = 6	7	22
+fit_add	86	63 + 31 = 9	4	19
+fit_add	87	64 + 12 = 7	6	21
+fit_add	88	54 + 19 = 7	3	18
+fit_add	89	62 + 23 = 8	5	20
+fit_add	90	55 + 36 = 9	1	16
+fit_add	91	49 + 49 = 9	8	23
+fit_add	92	15 + 15 = 3	0	15
+fit_add	93	68 + 16 = 8	4	19
+fit_add	94	54 + 43 = 9	7	22
+fit_add	95	50 + 26 = 7	6	21
+fit_add	96	48 + 48 = 9	6	21
+fit_add	97	59 + 30 = 8	9	24
+fit_add	98	79 + 20 = 9	9	24
+fit_add	99	63 + 28 = 9	1	16
+fit_add	100	38 + 35 = 7	3	18
+fit_add	101	35 + 25 = 6	0	15
+fit_add	102	44 + 33 = 7	7	22
+fit_add	103	13 + 11 = 2	4	19
+fit_add	104	37 + 33 = 7	0	15
+fit_add	105	56 + 34 = 9	0	15
+fit_add	106	31 + 20 = 5	1	16
+fit_add	107	77 + 17 = 9	4	19
+fit_add	108	52 + 24 = 7	6	21
+fit_add	109	48 + 25 = 7	3	18
+fit_add	110	37 + 30 = 6	7	22
+fit_add	111	56 + 27 = 8	3	18
+fit_add	112	67 + 23 = 9	0	15
+fit_add	113	37 + 31 = 6	8	23
+fit_add	114	66 + 10 = 7	6	21
+fit_add	115	60 + 30 = 9	0	15
+fit_add	116	57 + 24 = 8	1	16
+fit_add	117	26 + 14 = 4	0	15
+fit_add	118	34 + 33 = 6	7	22
+fit_add	119	37 + 22 = 5	9	24
+fit_add	120	40 + 13 = 5	3	18
+fit_add	121	49 + 33 = 8	2	17
+fit_add	122	29 + 22 = 5	1	16
+fit_add	123	45 + 23 = 6	8	23
+fit_add	124	21 + 19 = 4	0	15
+fit_add	125	47 + 47 = 9	4	19
+fit_add	126	42 + 20 = 6	2	17
+fit_add	127	75 + 14 = 8	9	24
+fit_add	128	65 + 23 = 8	8	23
+fit_add	129	41 + 29 = 7	0	15
+fit_add	130	22 + 11 = 3	3	18
+fit_add	131	65 + 22 = 8	7	22
+fit_add	132	55 + 42 = 9	7	22
+fit_add	133	41 + 22 = 6	3	18
+fit_add	134	48 + 43 = 9	1	16
+fit_add	135	44 + 44 = 8	8	23
+fit_add	136	56 + 42 = 9	8	23
+fit_add	137	47 + 24 = 7	1	16
+fit_add	138	48 + 33 = 8	1	16
+fit_add	139	45 + 41 = 8	6	21
+fit_add	140	51 + 39 = 9	0	15
+fit_add	141	13 + 13 = 2	6	21
+fit_add	142	58 + 33 = 9	1	16
+fit_add	143	20 + 11 = 3	1	16
+fit_add	144	51 + 41 = 9	2	17
+fit_add	145	64 + 35 = 9	9	24
+fit_add	146	44 + 18 = 6	2	17
+fit_add	147	45 + 17 = 6	2	17
+fit_add	148	68 + 29 = 9	7	22
+fit_add	149	28 + 24 = 5	2	17
+fit_add	150	47 + 45 = 9	2	17
+fit_add	151	49 + 37 = 8	6	21
+fit_add	152	56 + 18 = 7	4	19
+fit_add	153	31 + 22 = 5	3	18
+fit_add	154	49 + 24 = 7	3	18
+fit_add	155	48 + 30 = 7	8	23
+fit_add	156	37 + 17 = 5	4	19
+fit_add	157	67 + 11 = 7	8	23
+fit_add	158	80 + 13 = 9	3	18
+fit_add	159	75 + 19 = 9	4	19
+fit_add	160	36 + 18 = 5	4	19
+fit_add	161	40 + 22 = 6	2	17
+fit_add	162	49 + 18 = 6	7	22
+fit_add	163	76 + 11 = 8	7	22
+fit_add	164	42 + 34 = 7	6	21
+fit_add	165	32 + 32 = 6	4	19
+fit_add	166	41 + 27 = 6	8	23
+fit_add	167	15 + 11 = 2	6	21
+fit_add	168	61 + 23 = 8	4	19
+fit_add	169	45 + 36 = 8	1	16
+fit_add	170	63 + 32 = 9	5	20
+fit_add	171	69 + 16 = 8	5	20
+fit_add	172	16 + 13 = 2	9	24
+fit_add	173	44 + 42 = 8	6	21
+fit_add	174	60 + 26 = 8	6	21
+fit_add	175	58 + 27 = 8	5	20
+fit_add	176	42 + 18 = 6	0	15
+fit_add	177	55 + 19 = 7	4	19
+fit_add	178	85 + 14 = 9	9	24
+fit_add	179	44 + 28 = 7	2	17
+fit_add	180	33 + 24 = 5	7	22
+fit_add	181	35 + 11 = 4	6	21
+fit_add	182	57 + 22 = 7	9	24
+fit_add	183	40 + 15 = 5	5	20
+fit_add	184	61 + 30 = 9	1	16
+fit_add	185	71 + 27 = 9	8	23
+fit_add	186	77 + 20 = 9	7	22
+fit_add	187	51 + 28 = 7	9	24
+fit_add	188	72 + 17 = 8	9	24
+fit_add	189	68 + 25 = 9	3	18
+fit_add	190	74 + 22 = 9	6	21
+fit_add	191	53 + 45 = 9	8	23
+fit_add	192	20 + 10 = 3	0	15
+fit_add	193	75 + 10 = 8	5	20
+fit_add	194	62 + 30 = 9	2	17
+fit_add	195	52 + 21 = 7	3	18
+fit_add	196	71 + 22 = 9	3	18
+fit_add	197	28 + 27 = 5	5	20
+fit_add	198	89 + 10 = 9	9	24
+fit_add	199	24 + 19 = 4	3	18
+fit_add	200	82 + 13 = 9	5	20
+fit_add	201	40 + 10 = 5	0	15
+fit_add	202	61 + 11 = 7	2	17
+fit_add	203	66 + 21 = 8	7	22
+fit_add	204	57 + 40 = 9	7	22
+fit_add	205	59 + 24 = 8	3	18
+fit_add	206	53 + 11 = 6	4	19
+fit_add	207	79 + 10 = 8	9	24
+fit_add	208	48 + 19 = 6	7	22
+fit_add	209	60 + 24 = 8	4	19
+fit_add	210	54 + 10 = 6	4	19
+fit_add	211	24 + 15 = 3	9	24
+fit_add	212	35 + 12 = 4	7	22
+fit_add	213	51 + 45 = 9	6	21
+fit_add	214	37 + 11 = 4	8	23
+fit_add	215	48 + 11 = 5	9	24
+fit_add	216	60 + 27 = 8	7	22
+fit_add	217	44 + 11 = 5	5	20
+fit_add	218	19 + 14 = 3	3	18
+fit_add	219	27 + 11 = 3	8	23
+fit_add	220	79 + 17 = 9	6	21
+fit_add	221	56 + 17 = 7	3	18
+fit_add	222	46 + 28 = 7	4	19
+fit_add	223	43 + 15 = 5	8	23
+fit_add	224	39 + 30 = 6	9	24
+fit_add	225	55 + 44 = 9	9	24
+fit_add	226	48 + 10 = 5	8	23
+fit_add	227	70 + 10 = 8	0	15
+fit_add	228	31 + 30 = 6	1	16
+fit_add	229	71 + 25 = 9	6	21
+fit_add	230	23 + 19 = 4	2	17
+fit_add	231	22 + 22 = 4	4	19
+fit_add	232	45 + 34 = 7	9	24
+fit_add	233	68 + 10 = 7	8	23
+fit_add	234	63 + 26 = 8	9	24
+fit_add	235	87 + 12 = 9	9	24
+fit_add	236	37 + 34 = 7	1	16
+fit_add	237	22 + 13 = 3	5	20
+fit_add	238	50 + 38 = 8	8	23
+fit_add	239	19 + 19 = 3	8	23
+fit_add	240	79 + 19 = 9	8	23
+fit_add	241	48 + 35 = 8	3	18
+fit_add	242	38 + 34 = 7	2	17
+fit_add	243	42 + 38 = 8	0	15
+fit_add	244	24 + 18 = 4	2	17
+fit_add	245	49 + 47 = 9	6	21
+fit_add	246	60 + 20 = 8	0	15
+fit_add	247	74 + 11 = 8	5	20
+fit_add	248	52 + 16 = 6	8	23
+fit_add	249	31 + 31 = 6	2	17
+fit_add	250	56 + 39 = 9	5	20
+fit_add	251	76 + 17 = 9	3	18
+fit_add	252	58 + 37 = 9	5	20
+fit_add	253	22 + 19 = 4	1	16
+fit_add	254	56 + 33 = 8	9	24
+fit_add	255	57 + 27 = 8	4	19
+fit_add	256	48 + 27 = 7	5	20
+fit_add	257	67 + 17 = 8	4	19
+fit_add	258	47 + 14 = 6	1	16
+fit_add	259	48 + 26 = 7	4	19
+fit_add	260	40 + 21 = 6	1	16
+fit_add	261	45 + 43 = 8	8	23
+fit_add	262	51 + 24 = 7	5	20
+fit_add	263	13 + 12 = 2	5	20
+fit_add	264	56 + 14 = 7	0	15
+fit_add	265	67 + 10 = 7	7	22
+fit_add	266	56 + 13 = 6	9	24
+fit_add	267	22 + 20 = 4	2	17
+fit_add	268	43 + 20 = 6	3	18
+fit_add	269	60 + 36 = 9	6	21
+fit_add	270	67 + 20 = 8	7	22
+fit_add	271	51 + 21 = 7	2	17
+fit_add	272	32 + 15 = 4	7	22
+fit_add	273	29 + 26 = 5	5	20
+fit_add	274	69 + 23 = 9	2	17
+fit_add	275	46 + 10 = 5	6	21
+fit_add	276	57 + 32 = 8	9	24
+fit_add	277	59 + 19 = 7	8	23
+fit_add	278	52 + 30 = 8	2	17
+fit_add	279	55 + 27 = 8	2	17
+fit_add	280	80 + 17 = 9	7	22
+fit_add	281	19 + 18 = 3	7	22
+fit_add	282	44 + 25 = 6	9	24
+fit_add	283	42 + 31 = 7	3	18
+fit_add	284	55 + 40 = 9	5	20
+fit_add	285	23 + 17 = 4	0	15
+fit_add	286	55 + 30 = 8	5	20
+fit_add	287	73 + 17 = 9	0	15
+fit_add	288	49 + 25 = 7	4	19
+fit_add	289	52 + 19 = 7	1	16
+fit_add	290	68 + 30 = 9	8	23
+fit_add	291	61 + 18 = 7	9	24
+fit_add	292	47 + 10 = 5	7	22
+fit_add	293	15 + 14 = 2	9	24
+fit_add	294	51 + 26 = 7	7	22
+fit_add	295	64 + 11 = 7	5	20
+fit_add	296	71 + 11 = 8	2	17
+fit_add	297	78 + 11 = 8	9	24
+fit_add	298	67 + 32 = 9	9	24
+fit_add	299	23 + 22 = 4	5	20
+fit_add	300	54 + 31 = 8	5	20
+fit_add	301	48 + 20 = 6	8	23
+fit_add	302	19 + 15 = 3	4	19
+fit_add	303	66 + 30 = 9	6	21
+fit_add	304	50 + 40 = 9	0	15
+fit_add	305	46 + 23 = 6	9	24
+fit_add	306	59 + 38 = 9	7	22
+fit_add	307	40 + 26 = 6	6	21
+fit_add	308	38 + 20 = 5	8	23
+fit_add	309	52 + 40 = 9	2	17
+fit_add	310	52 + 42 = 9	4	19
+fit_add	311	48 + 12 = 6	0	15
+fit_add	312	73 + 13 = 8	6	21
+fit_add	313	61 + 24 = 8	5	20
+fit_add	314	66 + 31 = 9	7	22
+fit_add	315	53 + 16 = 6	9	24
+fit_add	316	25 + 21 = 4	6	21
+fit_add	317	49 + 20 = 6	9	24
+fit_add	318	52 + 23 = 7	5	20
+fit_add	319	54 + 27 = 8	1	16
+fit_add	320	57 + 41 = 9	8	23
+fit_add	321	72 + 20 = 9	2	17
+fit_add	322	80 + 14 = 9	4	19
+fit_add	323	60 + 34 = 9	4	19
+fit_add	324	38 + 30 = 6	8	23
+fit_add	325	45 + 38 = 8	3	18
+fit_add	326	47 + 28 = 7	5	20
+fit_add	327	17 + 14 = 3	1	16
+fit_add	328	62 + 21 = 8	3	18
+fit_add	329	37 + 36 = 7	3	18
+fit_add	330	83 + 13 = 9	6	21
+fit_add	331	60 + 13 = 7	3	18
+fit_add	332	58 + 10 = 6	8	23
+fit_add	333	31 + 21 = 5	2	17
+fit_add	334	28 + 25 = 5	3	18
+fit_add	335	15 + 13 = 2	8	23
+fit_add	336	69 + 11 = 8	0	15
+fit_add	337	63 + 17 = 8	0	15
+fit_add	338	54 + 26 = 8	0	15
+fit_add	339	51 + 11 = 6	2	17
+fit_add	340	74 + 16 = 9	0	15
+fit_add	341	52 + 46 = 9	8	23
+fit_add	342	57 + 38 = 9	5	20
+fit_add	343	63 + 15 = 7	8	23
+fit_add	344	56 + 20 = 7	6	21
+fit_add	345	41 + 19 = 6	0	15
+fit_add	346	33 + 27 = 6	0	15
+fit_add	347	59 + 18 = 7	7	22
+fit_add	348	57 + 21 = 7	8	23
+fit_add	349	20 + 14 = 3	4	19
+fit_add	350	57 + 35 = 9	2	17
+fit_add	351	43 + 12 = 5	5	20
+fit_add	352	49 + 40 = 8	9	24
+fit_add	353	27 + 27 = 5	4	19
+fit_add	354	49 + 15 = 6	4	19
+fit_add	355	56 + 35 = 9	1	16
+fit_add	356	54 + 28 = 8	2	17
+fit_add	357	34 + 17 = 5	1	16
+fit_add	358	48 + 40 = 8	8	23
+fit_add	359	53 + 46 = 9	9	24
+fit_add	360	32 + 18 = 5	0	15
+fit_add	361	43 + 17 = 6	0	15
+fit_add	362	34 + 19 = 5	3	18
+fit_add	363	43 + 10 = 5	3	18
+fit_add	364	71 + 24 = 9	5	20
+fit_add	365	60 + 39 = 9	9	24
+fit_add	366	73 + 23 = 9	6	21
+fit_add	367	31 + 24 = 5	5	20
+fit_add	368	26 + 23 = 4	9	24
+fit_add	369	46 + 34 = 8	0	15
+fit_add	370	51 + 35 = 8	6	21
+fit_add	371	70 + 28 = 9	8	23
+fit_add	372	38 + 23 = 6	1	16
+fit_add	373	43 + 29 = 7	2	17
+fit_add	374	24 + 20 = 4	4	19
+fit_add	375	52 + 28 = 8	0	15
+fit_add	376	29 + 14 = 4	3	18
+fit_add	377	62 + 37 = 9	9	24
+fit_add	378	64 + 15 = 7	9	24
+fit_add	379	75 + 22 = 9	7	22
+fit_add	380	34 + 12 = 4	6	21
+fit_add	381	75 + 24 = 9	9	24
+fit_add	382	24 + 21 = 4	5	20
+fit_add	383	51 + 16 = 6	7	22
+fit_add	384	62 + 16 = 7	8	23
+fit_add	385	35 + 13 = 4	8	23
+fit_add	386	24 + 12 = 3	6	21
+fit_add	387	61 + 22 = 8	3	18
+fit_add	388	30 + 21 = 5	1	16
+fit_add	389	50 + 13 = 6	3	18
+fit_add	390	41 + 33 = 7	4	19
+fit_add	391	59 + 12 = 7	1	16
+fit_add	392	71 + 28 = 9	9	24
+fit_add	393	45 + 13 = 5	8	23
+fit_add	394	56 + 25 = 8	1	16
+fit_add	395	41 + 36 = 7	7	22
+fit_add	396	45 + 19 = 6	4	19
+fit_add	397	45 + 37 = 8	2	17
+fit_add	398	47 + 27 = 7	4	19
+fit_add	399	56 + 41 = 9	7	22
+fit_add	400	29 + 12 = 4	1	16
+fit_add	401	59 + 32 = 9	1	16
+fit_add	402	58 + 26 = 8	4	19
+fit_add	403	56 + 11 = 6	7	22
+fit_add	404	72 + 16 = 8	8	23
+fit_add	405	23 + 23 = 4	6	21
+fit_add	406	19 + 10 = 2	9	24
+fit_add	407	41 + 26 = 6	7	22
+fit_add	408	41 + 10 = 5	1	16
+fit_add	409	53 + 22 = 7	5	20
+fit_add	410	53 + 27 = 8	0	15
+fit_add	411	52 + 13 = 6	5	20
+fit_add	412	63 + 19 = 8	2	17
+fit_add	413	71 + 18 = 8	9	24
+fit_add	414	69 + 30 = 9	9	24
+fit_add	415	49 + 26 = 7	5	20
+fit_add	416	19 + 12 = 3	1	16
+fit_add	417	38 + 13 = 5	1	16
+fit_add	418	67 + 29 = 9	6	21
+fit_add	419	43 + 27 = 7	0	15
+fit_add	420	62 + 17 = 7	9	24
+fit_add	421	53 + 13 = 6	6	21
+fit_add	422	61 + 20 = 8	1	16
+fit_add	423	74 + 23 = 9	7	22
+fit_add	424	52 + 14 = 6	6	21
+fit_add	425	49 + 42 = 9	1	16
+fit_add	426	32 + 12 = 4	4	19
+fit_add	427	40 + 31 = 7	1	16
+fit_add	428	66 + 18 = 8	4	19
+fit_add	429	57 + 19 = 7	6	21
+fit_add	430	15 + 10 = 2	5	20
+fit_add	431	47 + 13 = 6	0	15
+fit_add	432	56 + 24 = 8	0	15
+fit_add	433	75 + 23 = 9	8	23
+fit_add	434	22 + 16 = 3	8	23
+fit_add	435	80 + 10 = 9	0	15
+fit_add	436	25 + 10 = 3	5	20
+fit_add	437	43 + 21 = 6	4	19
+fit_add	438	32 + 16 = 4	8	23
+fit_add	439	60 + 12 = 7	2	17
+fit_add	440	68 + 20 = 8	8	23
+fit_add	441	64 + 17 = 8	1	16
+fit_add	442	37 + 35 = 7	2	17
+fit_add	443	41 + 39 = 8	0	15
+fit_add	444	50 + 19 = 6	9	24
+fit_add	445	60 + 11 = 7	1	16
+fit_add	446	53 + 44 = 9	7	22
+fit_add	447	44 + 15 = 5	9	24
+fit_add	448	54 + 20 = 7	4	19
+fit_add	449	48 + 32 = 8	0	15
+fit_add	450	36 + 11 = 4	7	22
+fit_add	451	59 + 34 = 9	3	18
+fit_add	452	44 + 32 = 7	6	21
+fit_add	453	50 + 34 = 8	4	19
+fit_add	454	67 + 22 = 8	9	24
+fit_add	455	84 + 12 = 9	6	21
+fit_add	456	44 + 27 = 7	1	16
+fit_add	457	33 + 19 = 5	2	17
+fit_add	458	44 + 22 = 6	6	21
+fit_add	459	71 + 16 = 8	7	22
+fit_add	460	47 + 26 = 7	3	18
+fit_add	461	75 + 13 = 8	8	23
+fit_add	462	43 + 32 = 7	5	20
+fit_add	463	79 + 13 = 9	2	17
+fit_add	464	57 + 34 = 9	1	16
+fit_add	465	38 + 33 = 7	1	16
+fit_add	466	30 + 22 = 5	2	17
+fit_add	467	57 + 37 = 9	4	19
+fit_add	468	54 + 40 = 9	4	19
+fit_add	469	46 + 27 = 7	3	18
+fit_add	470	37 + 10 = 4	7	22
+fit_add	471	44 + 29 = 7	3	18
+fit_add	472	69 + 25 = 9	4	19
+fit_add	473	50 + 49 = 9	9	24
+fit_add	474	31 + 14 = 4	5	20
+fit_add	475	65 + 32 = 9	7	22
+fit_add	476	46 + 45 = 9	1	16
+fit_add	477	49 + 41 = 9	0	15
+fit_add	478	45 + 24 = 6	9	24
+fit_add	479	76 + 23 = 9	9	24
+fit_add	480	86 + 11 = 9	7	22
+fit_add	481	36 + 22 = 5	8	23
+fit_add	482	43 + 34 = 7	7	22
+fit_add	483	56 + 12 = 6	8	23
+fit_add	484	17 + 10 = 2	7	22
+fit_add	485	49 + 16 = 6	5	20
+fit_add	486	37 + 37 = 7	4	19
+fit_add	487	65 + 27 = 9	2	17
+fit_add	488	52 + 10 = 6	2	17
+fit_add	489	68 + 22 = 9	0	15
+fit_add	490	18 + 13 = 3	1	16
+fit_add	491	53 + 38 = 9	1	16
+fit_add	492	48 + 22 = 7	0	15
+fit_add	493	29 + 13 = 4	2	17
+fit_add	494	22 + 10 = 3	2	17
+fit_add	495	58 + 29 = 8	7	22
+fit_add	496	71 + 12 = 8	3	18
+fit_add	497	45 + 27 = 7	2	17
+fit_add	498	88 + 10 = 9	8	23
+fit_add	499	36 + 24 = 6	0	15
+fit_add	500	42 + 32 = 7	4	19
+fit_add	501	27 + 15 = 4	2	17
+fit_add	502	33 + 29 = 6	2	17
+fit_add	503	41 + 11 = 5	2	17
+fit_add	504	27 + 17 = 4	4	19
+fit_add	505	43 + 30 = 7	3	18
+fit_add	506	53 + 30 = 8	3	18
+fit_add	507	78 + 14 = 9	2	17
+fit_add	508	63 + 22 = 8	5	20
+fit_add	509	34 + 32 = 6	6	21
+fit_add	510	23 + 16 = 3	9	24
+fit_add	511	76 + 22 = 9	8	23
+fit_add	512	28 + 22 = 5	0	15
+fit_add	513	46 + 11 = 5	7	22
+fit_add	514	46 + 39 = 8	5	20
+fit_add	515	55 + 13 = 6	8	23
+fit_add	516	76 + 18 = 9	4	19
+fit_add	517	48 + 29 = 7	7	22
+fit_add	518	73 + 11 = 8	4	19
+fit_add	519	19 + 13 = 3	2	17
+fit_add	520	43 + 16 = 5	9	24
+fit_add	521	19 + 11 = 3	0	15
+fit_add	522	50 + 21 = 7	1	16
+fit_add	523	68 + 12 = 8	0	15
+fit_add	524	38 + 16 = 5	4	19
+fit_add	525	28 + 17 = 4	5	20
+fit_add	526	30 + 14 = 4	4	19
+fit_add	527	68 + 28 = 9	6	21
+fit_add	528	56 + 26 = 8	2	17
+fit_add	529	38 + 18 = 5	6	21
+fit_add	530	55 + 11 = 6	6	21
+fit_add	531	57 + 16 = 7	3	18
+fit_add	532	45 + 40 = 8	5	20
+fit_add	533	39 + 36 = 7	5	20
+fit_add	534	54 + 42 = 9	6	21
+fit_add	535	26 + 25 = 5	1	16
+fit_add	536	41 + 24 = 6	5	20
+fit_add	537	78 + 21 = 9	9	24
+fit_add	538	38 + 37 = 7	5	20
+fit_add	539	57 + 11 = 6	8	23
+fit_add	540	79 + 15 = 9	4	19
+fit_add	541	36 + 26 = 6	2	17
+fit_add	542	52 + 18 = 7	0	15
+fit_add	543	55 + 10 = 6	5	20
+fit_add	544	65 + 18 = 8	3	18
+fit_add	545	34 + 20 = 5	4	19
+fit_add	546	44 + 39 = 8	3	18
+fit_add	547	46 + 29 = 7	5	20
+fit_add	548	20 + 19 = 3	9	24
+fit_add	549	70 + 16 = 8	6	21
+fit_add	550	61 + 25 = 8	6	21
+fit_add	551	56 + 15 = 7	1	16
+fit_add	552	49 + 44 = 9	3	18
+fit_add	553	42 + 11 = 5	3	18
+fit_add	554	62 + 22 = 8	4	19
+fit_add	555	58 + 17 = 7	5	20
+fit_add	556	65 + 15 = 8	0	15
+fit_add	557	80 + 19 = 9	9	24
+fit_add	558	43 + 40 = 8	3	18
+fit_add	559	32 + 11 = 4	3	18
+fit_add	560	65 + 25 = 9	0	15
+fit_add	561	27 + 10 = 3	7	22
+fit_add	562	39 + 27 = 6	6	21
+fit_add	563	30 + 23 = 5	3	18
+fit_add	564	53 + 28 = 8	1	16
+fit_add	565	61 + 32 = 9	3	18
+fit_add	566	60 + 28 = 8	8	23
+fit_add	567	56 + 36 = 9	2	17
+fit_add	568	62 + 35 = 9	7	22
+fit_add	569	30 + 27 = 5	7	22
+fit_add	570	61 + 27 = 8	8	23
+fit_add	571	27 + 21 = 4	8	23
+fit_add	572	14 + 10 = 2	4	19
+fit_add	573	45 + 30 = 7	5	20
+fit_add	574	33 + 32 = 6	5	20
+fit_add	575	35 + 17 = 5	2	17
+fit_add	576	37 + 20 = 5	7	22
+fit_add	577	30 + 12 = 4	2	17
+fit_add	578	22 + 12 = 3	4	19
+fit_add	579	54 + 23 = 7	7	22
+fit_add	580	53 + 18 = 7	1	16
+fit_add	581	39 + 34 = 7	3	18
+fit_add	582	35 + 24 = 5	9	24
+fit_add	583	45 + 26 = 7	1	16
+fit_add	584	48 + 37 = 8	5	20
+fit_add	585	72 + 26 = 9	8	23
+fit_add	586	81 + 14 = 9	5	20
+fit_add	587	62 + 28 = 9	0	15
+fit_add	588	32 + 21 = 5	3	18
+fit_add	589	38 + 26 = 6	4	19
+fit_add	590	39 + 18 = 5	7	22
+fit_add	591	25 + 25 = 5	0	15
+fit_add	592	43 + 26 = 6	9	24
+fit_add	593	71 + 10 = 8	1	16
+fit_add	594	38 + 15 = 5	3	18
+fit_add	595	39 + 21 = 6	0	15
+fit_add	596	63 + 11 = 7	4	19
+fit_add	597	56 + 37 = 9	3	18
+fit_add	598	26 + 11 = 3	7	22
+fit_add	599	39 + 28 = 6	7	22
+fit_add	600	61 + 19 = 8	0	15
+fit_add	601	77 + 21 = 9	8	23
+fit_add	602	33 + 23 = 5	6	21
+fit_add	603	54 + 37 = 9	1	16
+fit_add	604	49 + 21 = 7	0	15
+fit_add	605	53 + 26 = 7	9	24
+fit_add	606	83 + 14 = 9	7	22
+fit_add	607	45 + 31 = 7	6	21
+fit_add	608	73 + 12 = 8	5	20
+fit_add	609	73 + 24 = 9	7	22
+fit_add	610	68 + 13 = 8	1	16
+fit_add	611	26 + 26 = 5	2	17
+fit_add	612	81 + 10 = 9	1	16
+fit_add	613	36 + 35 = 7	1	16
+fit_add	614	49 + 48 = 9	7	22
+fit_add	615	69 + 24 = 9	3	18
+fit_add	616	49 + 35 = 8	4	19
+fit_add	617	73 + 26 = 9	9	24
+fit_add	618	33 + 28 = 6	1	16
+fit_add	619	51 + 48 = 9	9	24
+fit_add	620	38 + 36 = 7	4	19
+fit_add	621	70 + 25 = 9	5	20
+fit_add	622	42 + 17 = 5	9	24
+fit_add	623	52 + 25 = 7	7	22
+fit_add	624	46 + 16 = 6	2	17
+fit_add	625	78 + 12 = 9	0	15
+fit_add	626	30 + 26 = 5	6	21
+fit_add	627	47 + 18 = 6	5	20
+fit_add	628	57 + 12 = 6	9	24
+fit_add	629	35 + 28 = 6	3	18
+fit_add	630	54 + 14 = 6	8	23
+fit_add	631	59 + 17 = 7	6	21
+fit_add	632	75 + 15 = 9	0	15
+fit_add	633	52 + 36 = 8	8	23
+fit_add	634	17 + 15 = 3	2	17
+fit_add	635	22 + 14 = 3	6	21
+fit_add	636	38 + 29 = 6	7	22
+fit_add	637	14 + 12 = 2	6	21
+fit_add	638	43 + 42 = 8	5	20
+fit_add	639	74 + 12 = 8	6	21
+fit_add	640	65 + 17 = 8	2	17
+fit_add	641	34 + 21 = 5	5	20
+fit_add	642	74 + 21 = 9	5	20
+fit_add	643	30 + 10 = 4	0	15
+fit_add	644	55 + 35 = 9	0	15
+fit_add	645	70 + 14 = 8	4	19
+fit_add	646	24 + 17 = 4	1	16
+fit_add	647	59 + 11 = 7	0	15
+fit_add	648	59 + 16 = 7	5	20
+fit_add	649	39 + 32 = 7	1	16
+fit_add	650	42 + 27 = 6	9	24
+fit_add	651	33 + 25 = 5	8	23
+fit_add	652	73 + 15 = 8	8	23
+fit_add	653	79 + 14 = 9	3	18
+fit_add	654	53 + 35 = 8	8	23
+fit_add	655	86 + 10 = 9	6	21
+fit_add	656	29 + 23 = 5	2	17
+fit_add	657	46 + 40 = 8	6	21
+fit_add	658	71 + 26 = 9	7	22
+fit_add	659	70 + 20 = 9	0	15
+fit_add	660	70 + 19 = 8	9	24
+fit_add	661	62 + 26 = 8	8	23
+fit_add	662	66 + 13 = 7	9	24
+fit_add	663	47 + 37 = 8	4	19
+fit_add	664	66 + 12 = 7	8	23
+fit_add	665	45 + 39 = 8	4	19
+fit_add	666	31 + 10 = 4	1	16
+fit_add	667	72 + 18 = 9	0	15
+fit_add	668	36 + 27 = 6	3	18
+fit_add	669	61 + 34 = 9	5	20
+fit_add	670	78 + 19 = 9	7	22
+fit_add	671	55 + 22 = 7	7	22
+fit_add	672	48 + 16 = 6	4	19
+fit_add	673	56 + 23 = 7	9	24
+fit_add	674	22 + 17 = 3	9	24
+fit_add	675	42 + 28 = 7	0	15
+fit_add	676	57 + 20 = 7	7	22
+fit_add	677	36 + 28 = 6	4	19
+fit_add	678	48 + 13 = 6	1	16
+fit_add	679	46 + 41 = 8	7	22
+fit_add	680	55 + 26 = 8	1	16
+fit_add	681	47 + 44 = 9	1	16
+fit_add	682	41 + 14 = 5	5	20
+fit_add	683	64 + 18 = 8	2	17
+fit_add	684	64 + 27 = 9	1	16
+fit_add	685	68 + 18 = 8	6	21
+fit_add	686	53 + 34 = 8	7	22
+fit_add	687	20 + 16 = 3	6	21
+fit_add	688	53 + 29 = 8	2	17
+fit_add	689	65 + 21 = 8	6	21
+fit_add	690	45 + 11 = 5	6	21
+fit_add	691	32 + 20 = 5	2	17
+fit_add	692	63 + 29 = 9	2	17
+fit_add	693	53 + 41 = 9	4	19
+fit_add	694	21 + 10 = 3	1	16
+fit_add	695	84 + 14 = 9	8	23
+fit_add	696	35 + 16 = 5	1	16
+fit_add	697	73 + 19 = 9	2	17
+fit_add	698	70 + 12 = 8	2	17
+fit_add	699	49 + 23 = 7	2	17
+fit_add	700	30 + 16 = 4	6	21
+fit_add	701	41 + 17 = 5	8	23
+fit_add	702	69 + 22 = 9	1	16
+fit_add	703	63 + 18 = 8	1	16
+fit_add	704	64 + 21 = 8	5	20
+fit_add	705	45 + 28 = 7	3	18
+fit_add	706	27 + 13 = 4	0	15
+fit_add	707	72 + 24 = 9	6	21
+fit_add	708	64 + 16 = 8	0	15
+fit_add	709	47 + 16 = 6	3	18
+fit_add	710	34 + 30 = 6	4	19
+fit_add	711	60 + 35 = 9	5	20
+fit_add	712	79 + 16 = 9	5	20
+fit_add	713	57 + 28 = 8	5	20
+fit_add	714	17 + 13 = 3	0	15
+fit_add	715	63 + 14 = 7	7	22
+fit_add	716	31 + 16 = 4	7	22
+fit_add	717	34 + 16 = 5	0	15
+fit_add	718	69 + 14 = 8	3	18
+fit_add	719	87 + 10 = 9	7	22
+fit_add	720	70 + 26 = 9	6	21
+fit_add	721	50 + 41 = 9	1	16
+fit_add	722	43 + 23 = 6	6	21
+fit_add	723	46 + 14 = 6	0	15
+fit_add	724	24 + 23 = 4	7	22
+fit_add	725	44 + 40 = 8	4	19
+fit_add	726	40 + 39 = 7	9	24
+fit_add	727	55 + 25 = 8	0	15
+fit_add	728	42 + 33 = 7	5	20
+fit_add	729	48 + 36 = 8	4	19
+fit_add	730	53 + 36 = 8	9	24
+fit_add	731	52 + 12 = 6	4	19
+fit_add	732	81 + 15 = 9	6	21
+fit_add	733	55 + 23 = 7	8	23
+fit_add	734	58 + 36 = 9	4	19
+fit_add	735	41 + 35 = 7	6	21
+fit_add	736	58 + 15 = 7	3	18
+fit_add	737	25 + 16 = 4	1	16
+fit_add	738	63 + 24 = 8	7	22
+fit_add	739	30 + 20 = 5	0	15
+fit_add	740	55 + 37 = 9	2	17
+fit_add	741	47 + 19 = 6	6	21
+fit_add	742	40 + 27 = 6	7	22
+fit_add	743	64 + 13 = 7	7	22
+fit_add	744	41 + 18 = 5	9	24
+fit_add	745	54 + 35 = 8	9	24
+fit_add	746	44 + 23 = 6	7	22
+fit_add	747	25 + 15 = 4	0	15
+fit_add	748	80 + 12 = 9	2	17
+fit_add	749	50 + 42 = 9	2	17
+fit_add	750	40 + 34 = 7	4	19
+fit_add	751	32 + 27 = 5	9	24
+fit_add	752	58 + 30 = 8	8	23
+fit_add	753	67 + 25 = 9	2	17
+fit_add	754	48 + 47 = 9	5	20
+fit_add	755	49 + 14 = 6	3	18
+fit_add	756	27 + 23 = 5	0	15
+fit_add	757	41 + 40 = 8	1	16
+fit_add	758	26 + 12 = 3	8	23
+fit_add	759	17 + 16 = 3	3	18
+fit_add	760	60 + 31 = 9	1	16
+fit_add	761	62 + 29 = 9	1	16
+fit_add	762	51 + 15 = 6	6	21
+fit_add	763	80 + 16 = 9	6	21
+fit_add	764	53 + 37 = 9	0	15
+fit_add	765	21 + 12 = 3	3	18
+fit_add	766	49 + 32 = 8	1	16
+fit_add	767	63 + 27 = 9	0	15
+fit_add	768	18 + 14 = 3	2	17
+fit_add	769	58 + 25 = 8	3	18
+fit_add	770	29 + 20 = 4	9	24
+fit_add	771	35 + 23 = 5	8	23
+fit_add	772	63 + 21 = 8	4	19
+fit_add	773	43 + 33 = 7	6	21
+fit_add	774	31 + 26 = 5	7	22
+fit_add	775	58 + 32 = 9	0	15
+fit_add	776	55 + 28 = 8	3	18
+fit_add	777	38 + 31 = 6	9	24
+fit_add	778	66 + 25 = 9	1	16
+fit_add	779	62 + 25 = 8	7	22
+fit_add	780	51 + 42 = 9	3	18
+fit_add	781	53 + 32 = 8	5	20
+fit_add	782	59 + 10 = 6	9	24
+fit_add	783	50 + 10 = 6	0	15
+fit_add	784	41 + 28 = 6	9	24
+fit_add	785	34 + 11 = 4	5	20
+fit_add	786	48 + 31 = 7	9	24
+fit_add	787	75 + 18 = 9	3	18
+fit_add	788	57 + 26 = 8	3	18
+fit_add	789	26 + 20 = 4	6	21
+fit_add	790	54 + 21 = 7	5	20
+fit_add	791	58 + 38 = 9	6	21
+fit_add	792	45 + 29 = 7	4	19
+fit_add	793	51 + 30 = 8	1	16
+fit_add	794	82 + 16 = 9	8	23
+fit_add	795	55 + 31 = 8	6	21
+fit_add	796	53 + 15 = 6	8	23
+fit_add	797	42 + 23 = 6	5	20
+fit_add	798	57 + 36 = 9	3	18
+fit_add	799	59 + 37 = 9	6	21
+addition	0	35 + 18 = 5	3	18
+addition	1	50 + 24 = 7	4	19
+addition	2	54 + 36 = 9	0	15
+addition	3	73 + 10 = 8	3	18
+addition	4	30 + 30 = 6	0	15
+addition	5	33 + 22 = 5	5	20
+addition	6	14 + 11 = 2	5	20
+addition	7	39 + 37 = 7	6	21
+addition	8	77 + 18 = 9	5	20
+addition	9	47 + 43 = 9	0	15
+addition	10	59 + 35 = 9	4	19
+addition	11	44 + 34 = 7	8	23
+addition	12	31 + 23 = 5	4	19
+addition	13	34 + 25 = 5	9	24
+addition	14	48 + 15 = 6	3	18
+addition	15	34 + 18 = 5	2	17
+addition	16	58 + 31 = 8	9	24
+addition	17	43 + 38 = 8	1	16
+addition	18	17 + 11 = 2	8	23
+addition	19	47 + 46 = 9	3	18
+addition	20	47 + 11 = 5	8	23
+addition	21	21 + 20 = 4	1	16
+addition	22	43 + 19 = 6	2	17
+addition	23	69 + 26 = 9	5	20
+addition	24	39 + 20 = 5	9	24
+addition	25	54 + 16 = 7	0	15
+addition	26	50 + 36 = 8	6	21
+addition	27	37 + 27 = 6	4	19
+addition	28	77 + 16 = 9	3	18
+addition	29	51 + 27 = 7	8	23
+addition	30	44 + 10 = 5	4	19
+addition	31	26 + 15 = 4	1	16
+addition	32	81 + 17 = 9	8	23
+addition	33	62 + 15 = 7	7	22
+addition	34	59 + 22 = 8	1	16
+addition	35	34 + 14 = 4	8	23
+addition	36	37 + 12 = 4	9	24
+addition	37	65 + 16 = 8	1	16
+addition	38	29 + 28 = 5	7	22
+addition	39	66 + 14 = 8	0	15
+addition	40	35 + 27 = 6	2	17
+addition	41	82 + 10 = 9	2	17
+addition	42	52 + 35 = 8	7	22
+addition	43	50 + 15 = 6	5	20
+addition	44	58 + 34 = 9	2	17
+addition	45	11 + 10 = 2	1	16
+addition	46	28 + 21 = 4	9	24
+addition	47	62 + 18 = 8	0	15
+addition	48	53 + 10 = 6	3	18
+addition	49	39 + 11 = 5	0	15
+addition	50	36 + 34 = 7	0	15
+addition	51	74 + 17 = 9	1	16
+addition	52	72 + 27 = 9	9	24
+addition	53	52 + 26 = 7	8	23
+addition	54	71 + 20 = 9	1	16
+addition	55	84 + 11 = 9	5	20
+addition	56	25 + 20 = 4	5	20
+addition	57	47 + 39 = 8	6	21
+addition	58	51 + 40 = 9	1	16
+addition	59	34 + 24 = 5	8	23
+addition	60	49 + 19 = 6	8	23
+addition	61	45 + 33 = 7	8	23
+addition	62	38 + 25 = 6	3	18
+addition	63	30 + 24 = 5	4	19
+addition	64	48 + 42 = 9	0	15
+addition	65	80 + 18 = 9	8	23
+addition	66	24 + 16 = 4	0	15
+addition	67	39 + 22 = 6	1	16
+addition	68	63 + 30 = 9	3	18
+addition	69	28 + 18 = 4	6	21
+addition	70	39 + 25 = 6	4	19
+addition	71	46 + 20 = 6	6	21
+addition	72	67 + 28 = 9	5	20
+addition	73	64 + 33 = 9	7	22
+addition	74	36 + 16 = 5	2	17
+addition	75	76 + 16 = 9	2	17
+addition	76	72 + 13 = 8	5	20
+addition	77	57 + 23 = 8	0	15
+addition	78	68 + 24 = 9	2	17
+addition	79	72 + 10 = 8	2	17
+addition	80	31 + 17 = 4	8	23
+addition	81	75 + 16 = 9	1	16
+addition	82	60 + 15 = 7	5	20
+addition	83	14 + 14 = 2	8	23
+addition	84	40 + 40 = 8	0	15
+addition	85	28 + 11 = 3	9	24
+addition	86	54 + 12 = 6	6	21
+addition	87	26 + 24 = 5	0	15
+addition	88	57 + 42 = 9	9	24
+addition	89	60 + 19 = 7	9	24
+addition	90	74 + 15 = 8	9	24
+addition	91	41 + 37 = 7	8	23
+addition	92	47 + 31 = 7	8	23
+addition	93	66 + 17 = 8	3	18
+addition	94	46 + 44 = 9	0	15
+addition	95	31 + 18 = 4	9	24
+addition	96	61 + 29 = 9	0	15
+addition	97	11 + 11 = 2	2	17
+addition	98	32 + 25 = 5	7	22
+addition	99	23 + 20 = 4	3	18
+addition	100	44 + 16 = 6	0	15
+addition	101	85 + 13 = 9	8	23
+addition	102	51 + 43 = 9	4	19
+addition	103	55 + 15 = 7	0	15
+addition	104	20 + 20 = 4	0	15
+addition	105	52 + 38 = 9	0	15
+addition	106	49 + 43 = 9	2	17
+addition	107	66 + 32 = 9	8	23
+addition	108	54 + 30 = 8	4	19
+addition	109	47 + 21 = 6	8	23
+addition	110	35 + 33 = 6	8	23
+addition	111	33 + 16 = 4	9	24
+addition	112	21 + 15 = 3	6	21
+addition	113	69 + 13 = 8	2	17
+addition	114	72 + 19 = 9	1	16
+addition	115	43 + 37 = 8	0	15
+addition	116	45 + 22 = 6	7	22
+addition	117	61 + 12 = 7	3	18
+addition	118	81 + 13 = 9	4	19
+addition	119	38 + 22 = 6	0	15
+addition	120	45 + 12 = 5	7	22
+addition	121	41 + 25 = 6	6	21
+addition	122	68 + 23 = 9	1	16
+addition	123	45 + 25 = 7	0	15
+addition	124	60 + 21 = 8	1	16
+addition	125	55 + 43 = 9	8	23
+addition	126	23 + 12 = 3	5	20
+addition	127	22 + 18 = 4	0	15
+addition	128	33 + 13 = 4	6	21
+addition	129	65 + 10 = 7	5	20
+addition	130	54 + 34 = 8	8	23
+addition	131	66 + 24 = 9	0	15
+addition	132	20 + 18 = 3	8	23
+addition	133	25 + 11 = 3	6	21
+addition	134	84 + 13 = 9	7	22
+addition	135	68 + 14 = 8	2	17
+addition	136	76 + 12 = 8	8	23
+addition	137	41 + 41 = 8	2	17
+addition	138	20 + 17 = 3	7	22
+addition	139	36 + 15 = 5	1	16
+addition	140	49 + 22 = 7	1	16
+addition	141	46 + 26 = 7	2	17
+addition	142	78 + 18 = 9	6	21
+addition	143	51 + 38 = 8	9	24
+addition	144	21 + 14 = 3	5	20
+addition	145	46 + 19 = 6	5	20
+addition	146	30 + 29 = 5	9	24
+addition	147	66 + 28 = 9	4	19
+addition	148	23 + 18 = 4	1	16
+addition	149	62 + 31 = 9	3	18
+addition	150	49 + 12 = 6	1	16
+addition	151	54 + 44 = 9	8	23
+addition	152	42 + 26 = 6	8	23
+addition	153	36 + 33 = 6	9	24
+addition	154	67 + 12 = 7	9	24
+addition	155	14 + 13 = 2	7	22
+addition	156	52 + 47 = 9	9	24
+addition	157	24 + 13 = 3	7	22
+addition	158	52 + 29 = 8	1	16
+addition	159	63 + 23 = 8	6	21
+addition	160	55 + 33 = 8	8	23
+addition	161	76 + 10 = 8	6	21
+addition	162	36 + 30 = 6	6	21
+addition	163	69 + 19 = 8	8	23
+addition	164	36 + 31 = 6	7	22
+addition	165	31 + 29 = 6	0	15
+addition	166	63 + 34 = 9	7	22
+addition	167	51 + 47 = 9	8	23
+addition	168	75 + 20 = 9	5	20
+addition	169	58 + 24 = 8	2	17
+addition	170	31 + 15 = 4	6	21
+addition	171	56 + 21 = 7	7	22
+addition	172	77 + 15 = 9	2	17
+addition	173	62 + 10 = 7	2	17
+addition	174	35 + 21 = 5	6	21
+addition	175	47 + 40 = 8	7	22
+addition	176	27 + 12 = 3	9	24
+addition	177	59 + 26 = 8	5	20
+addition	178	29 + 16 = 4	5	20
+addition	179	41 + 23 = 6	4	19
+addition	180	50 + 48 = 9	8	23
+addition	181	17 + 17 = 3	4	19
+addition	182	40 + 14 = 5	4	19
+addition	183	36 + 32 = 6	8	23
+addition	184	72 + 22 = 9	4	19
+addition	185	52 + 33 = 8	5	20
+addition	186	13 + 10 = 2	3	18
+addition	187	58 + 21 = 7	9	24
+addition	188	43 + 36 = 7	9	24
+addition	189	25 + 14 = 3	9	24
+addition	190	51 + 29 = 8	0	15
+addition	191	48 + 46 = 9	4	19
+addition	192	65 + 24 = 8	9	24
+addition	193	38 + 32 = 7	0	15
+addition	194	31 + 25 = 5	6	21
+addition	195	52 + 32 = 8	4	19
+addition	196	32 + 30 = 6	2	17
+addition	197	60 + 23 = 8	3	18
+addition	198	56 + 38 = 9	4	19
+addition	199	49 + 34 = 8	3	18
+addition	200	81 + 11 = 9	2	17
+addition	201	30 + 17 = 4	7	22
+addition	202	62 + 19 = 8	1	16
+addition	203	44 + 19 = 6	3	18
+addition	204	46 + 17 = 6	3	18
+addition	205	43 + 14 = 5	7	22
+addition	206	70 + 13 = 8	3	18
+addition	207	54 + 17 = 7	1	16
+addition	208	37 + 14 = 5	1	16
+addition	209	83 + 16 = 9	9	24
+addition	210	58 + 40 = 9	8	23
+addition	211	46 + 43 = 8	9	24
+addition	212	77 + 14 = 9	1	16
+addition	213	42 + 15 = 5	7	22
+addition	214	66 + 20 = 8	6	21
+addition	215	59 + 20 = 7	9	24
+addition	216	66 + 23 = 8	9	24
+addition	217	70 + 21 = 9	1	16
+addition	218	57 + 18 = 7	5	20
+addition	219	38 + 27 = 6	5	20
+addition	220	37 + 18 = 5	5	20
+addition	221	28 + 14 = 4	2	17
+addition	222	47 + 17 = 6	4	19
+addition	223	76 + 14 = 9	0	15
+addition	224	47 + 34 = 8	1	16
+addition	225	49 + 11 = 6	0	15
+addition	226	60 + 14 = 7	4	19
+addition	227	75 + 21 = 9	6	21
+addition	228	48 + 14 = 6	2	17
+addition	229	65 + 28 = 9	3	18
+addition	230	65 + 20 = 8	5	20
+addition	231	49 + 30 = 7	9	24
+addition	232	27 + 22 = 4	9	24
+addition	233	74 + 20 = 9	4	19
+addition	234	31 + 11 = 4	2	17
+addition	235	58 + 39 = 9	7	22
+addition	236	52 + 45 = 9	7	22
+addition	237	59 + 28 = 8	7	22
+addition	238	58 + 14 = 7	2	17
+addition	239	53 + 17 = 7	0	15
+addition	240	38 + 12 = 5	0	15
+addition	241	59 + 29 = 8	8	23
+addition	242	56 + 10 = 6	6	21
+addition	243	67 + 27 = 9	4	19
+addition	244	29 + 10 = 3	9	24
+addition	245	64 + 28 = 9	2	17
+addition	246	36 + 10 = 4	6	21
+addition	247	70 + 23 = 9	3	18
+addition	248	42 + 10 = 5	2	17
+addition	249	43 + 22 = 6	5	20
+addition	250	30 + 11 = 4	1	16
+addition	251	18 + 15 = 3	3	18
+addition	252	82 + 14 = 9	6	21
+addition	253	61 + 14 = 7	5	20
+addition	254	83 + 10 = 9	3	18
+addition	255	63 + 10 = 7	3	18
+addition	256	37 + 21 = 5	8	23
+addition	257	38 + 28 = 6	6	21
+addition	258	62 + 14 = 7	6	21
+addition	259	49 + 36 = 8	5	20
+addition	260	40 + 18 = 5	8	23
+addition	261	34 + 27 = 6	1	16
+addition	262	28 + 13 = 4	1	16
+addition	263	15 + 12 = 2	7	22
+addition	264	45 + 21 = 6	6	21
+addition	265	34 + 29 = 6	3	18
+addition	266	51 + 23 = 7	4	19
+addition	267	26 + 17 = 4	3	18
+addition	268	72 + 12 = 8	4	19
+addition	269	48 + 34 = 8	2	17
+addition	270	46 + 37 = 8	3	18
+addition	271	54 + 29 = 8	3	18
+addition	272	64 + 20 = 8	4	19
+addition	273	45 + 20 = 6	5	20
+addition	274	59 + 15 = 7	4	19
+addition	275	40 + 16 = 5	6	21
+addition	276	51 + 37 = 8	8	23
+addition	277	35 + 26 = 6	1	16
+addition	278	44 + 17 = 6	1	16
+addition	279	66 + 27 = 9	3	18
+addition	280	55 + 20 = 7	5	20
+addition	281	50 + 28 = 7	8	23
+addition	282	25 + 22 = 4	7	22
+addition	283	55 + 29 = 8	4	19
+addition	284	55 + 21 = 7	6	21
+addition	285	42 + 40 = 8	2	17
+addition	286	26 + 13 = 3	9	24
+addition	287	44 + 38 = 8	2	17
+addition	288	34 + 26 = 6	0	15
+addition	289	32 + 17 = 4	9	24
+addition	290	69 + 27 = 9	6	21
+addition	291	42 + 35 = 7	7	22
+addition	292	58 + 13 = 7	1	16
+addition	293	46 + 38 = 8	4	19
+addition	294	12 + 11 = 2	3	18
+addition	295	74 + 18 = 9	2	17
+addition	296	64 + 29 = 9	3	18
+addition	297	88 + 11 = 9	9	24
+addition	298	61 + 26 = 8	7	22
+addition	299	59 + 21 = 8	0	15
+addition	300	65 + 30 = 9	5	20
+addition	301	16 + 15 = 3	1	16
+addition	302	72 + 15 = 8	7	22
+addition	303	67 + 18 = 8	5	20
+addition	304	50 + 32 = 8	2	17
+addition	305	62 + 20 = 8	2	17
+addition	306	61 + 15 = 7	6	21
+addition	307	25 + 18 = 4	3	18
+addition	308	64 + 10 = 7	4	19
+addition	309	50 + 43 = 9	3	18
+addition	310	29 + 25 = 5	4	19
+addition	311	41 + 34 = 7	5	20
+addition	312	49 + 27 = 7	6	21
+addition	313	33 + 12 = 4	5	20
+addition	314	50 + 14 = 6	4	19
+addition	315	51 + 32 = 8	3	18
+addition	316	42 + 30 = 7	2	17
+addition	317	47 + 22 = 6	9	24
+addition	318	40 + 19 = 5	9	24
+addition	319	58 + 28 = 8	6	21
+addition	320	35 + 14 = 4	9	24
+addition	321	36 + 17 = 5	3	18
+addition	322	50 + 37 = 8	7	22
+addition	323	77 + 13 = 9	0	15
+addition	324	47 + 35 = 8	2	17
+addition	325	44 + 41 = 8	5	20
+addition	326	37 + 15 = 5	2	17
+addition	327	48 + 28 = 7	6	21
+addition	328	61 + 13 = 7	4	19
+addition	329	79 + 18 = 9	7	22
+addition	330	50 + 18 = 6	8	23
+addition	331	47 + 33 = 8	0	15
+addition	332	50 + 25 = 7	5	20
+addition	333	50 + 22 = 7	2	17
+addition	334	45 + 18 = 6	3	18
+addition	335	49 + 38 = 8	7	22
+addition	336	29 + 27 = 5	6	21
+addition	337	48 + 24 = 7	2	17
+addition	338	32 + 31 = 6	3	18
+addition	339	26 + 16 = 4	2	17
+addition	340	17 + 12 = 2	9	24
+addition	341	56 + 29 = 8	5	20
+addition	342	37 + 29 = 6	6	21
+addition	343	66 + 11 = 7	7	22
+addition	344	35 + 20 = 5	5	20
+addition	345	58 + 12 = 7	0	15
+addition	346	49 + 13 = 6	2	17
+addition	347	33 + 31 = 6	4	19
+addition	348	52 + 11 = 6	3	18
+addition	349	36 + 12 = 4	8	23
+addition	350	67 + 30 = 9	7	22
+addition	351	64 + 34 = 9	8	23
+addition	352	35 + 31 = 6	6	21
+addition	353	37 + 28 = 6	5	20
+addition	354	70 + 27 = 9	7	22
+addition	355	26 + 10 = 3	6	21
+addition	356	50 + 17 = 6	7	22
+addition	357	62 + 13 = 7	5	20
+addition	358	27 + 20 = 4	7	22
+addition	359	58 + 23 = 8	1	16
+addition	360	32 + 19 = 5	1	16
+addition	361	56 + 32 = 8	8	23
+addition	362	34 + 13 = 4	7	22
+addition	363	35 + 22 = 5	7	22
+addition	364	39 + 15 = 5	4	19
+addition	365	52 + 20 = 7	2	17
+addition	366	68 + 27 = 9	5	20
+addition	367	80 + 11 = 9	1	16
+addition	368	62 + 36 = 9	8	23
+addition	369	57 + 25 = 8	2	17
+addition	370	43 + 13 = 5	6	21
+addition	371	43 + 43 = 8	6	21
+addition	372	73 + 20 = 9	3	18
+addition	373	64 + 31 = 9	5	20
+addition	374	34 + 15 = 4	9	24
+addition	375	50 + 20 = 7	0	15
+addition	376	71 + 21 = 9	2	17
+addition	377	40 + 23 = 6	3	18
+addition	378	36 + 21 = 5	7	22
+addition	379	26 + 22 = 4	8	23
+addition	380	54 + 25 = 7	9	24
+addition	381	27 + 25 = 5	2	17
+addition	382	51 + 19 = 7	0	15
+addition	383	35 + 19 = 5	4	19
+addition	384	29 + 29 = 5	8	23
+addition	385	38 + 11 = 4	9	24
+addition	386	60 + 22 = 8	2	17
+addition	387	16 + 14 = 3	0	15
+addition	388	69 + 15 = 8	4	19
+addition	389	39 + 14 = 5	3	18
+addition	390	61 + 31 = 9	2	17
+addition	391	46 + 15 = 6	1	16
+addition	392	43 + 31 = 7	4	19
+addition	393	48 + 45 = 9	3	18
+addition	394	70 + 17 = 8	7	22
+addition	395	51 + 13 = 6	4	19
+addition	396	54 + 13 = 6	7	22
+addition	397	50 + 46 = 9	6	21
+addition	398	63 + 33 = 9	6	21
+addition	399	34 + 23 = 5	7	22
+addition	400	56 + 16 = 7	2	17
+addition	401	41 + 16 = 5	7	22
+addition	402	81 + 16 = 9	7	22
+addition	403	38 + 24 = 6	2	17
+addition	404	69 + 18 = 8	7	22
+addition	405	85 + 12 = 9	7	22
+addition	406	82 + 17 = 9	9	24
+addition	407	21 + 13 = 3	4	19
+addition	408	71 + 19 = 9	0	15
+addition	409	67 + 24 = 9	1	16
+addition	410	74 + 24 = 9	8	23
+addition	411	28 + 28 = 5	6	21
+addition	412	47 + 20 = 6	7	22
+addition	413	71 + 15 = 8	6	21
+addition	414	67 + 13 = 8	0	15
+addition	415	24 + 11 = 3	5	20
+addition	416	29 + 18 = 4	7	22
+addition	417	86 + 13 = 9	9	24
+addition	418	33 + 14 = 4	7	22
+addition	419	53 + 31 = 8	4	19
+addition	420	31 + 19 = 5	0	15
+addition	421	43 + 11 = 5	4	19
+addition	422	42 + 14 = 5	6	21
+addition	423	69 + 12 = 8	1	16
+addition	424	39 + 12 = 5	1	16
+addition	425	39 + 31 = 7	0	15
+addition	426	45 + 35 = 8	0	15
+addition	427	71 + 14 = 8	5	20
+addition	428	48 + 23 = 7	1	16
+addition	429	30 + 28 = 5	8	23
+addition	430	33 + 21 = 5	4	19
+addition	431	42 + 29 = 7	1	16
+addition	432	36 + 14 = 5	0	15
+addition	433	38 + 38 = 7	6	21
+addition	434	59 + 14 = 7	3	18
+addition	435	25 + 17 = 4	2	17
+addition	436	56 + 30 = 8	6	21
+addition	437	54 + 11 = 6	5	20
+addition	438	73 + 21 = 9	4	19
+addition	439	40 + 38 = 7	8	23
+addition	440	33 + 30 = 6	3	18
+addition	441	33 + 18 = 5	1	16
+addition	442	37 + 24 = 6	1	16
+addition	443	40 + 11 = 5	1	16
+addition	444	39 + 24 = 6	3	18
+addition	445	53 + 20 = 7	3	18
+addition	446	50 + 47 = 9	7	22
+addition	447	67 + 16 = 8	3	18
+addition	448	38 + 21 = 5	9	24
+addition	449	39 + 10 = 4	9	24
+addition	450	55 + 32 = 8	7	22
+addition	451	62 + 34 = 9	6	21
+addition	452	23 + 11 = 3	4	19
+addition	453	79 + 11 = 9	0	15
+addition	454	40 + 33 = 7	3	18
+addition	455	65 + 33 = 9	8	23
+addition	456	60 + 18 = 7	8	23
+addition	457	67 + 14 = 8	1	16
+addition	458	28 + 23 = 5	1	16
+addition	459	32 + 23 = 5	5	20
+addition	460	33 + 26 = 5	9	24
+addition	461	76 + 15 = 9	1	16
+addition	462	12 + 12 = 2	4	19
+addition	463	73 + 22 = 9	5	20
+addition	464	33 + 15 = 4	8	23
+addition	465	55 + 16 = 7	1	16
+addition	466	61 + 38 = 9	9	24
+addition	467	32 + 22 = 5	4	19
+addition	468	63 + 16 = 7	9	24
+addition	469	43 + 18 = 6	1	16
+addition	470	37 + 13 = 5	0	15
+addition	471	59 + 31 = 9	0	15
+addition	472	52 + 17 = 6	9	24
+addition	473	83 + 11 = 9	4	19
+addition	474	49 + 45 = 9	4	19
+addition	475	75 + 11 = 8	6	21
+addition	476	45 + 44 = 8	9	24
+addition	477	59 + 36 = 9	5	20
+addition	478	20 + 13 = 3	3	18
+addition	479	47 + 38 = 8	5	20
+addition	480	42 + 39 = 8	1	16
+addition	481	59 + 33 = 9	2	17
+addition	482	50 + 33 = 8	3	18
+addition	483	53 + 21 = 7	4	19
+addition	484	49 + 17 = 6	6	21
+addition	485	38 + 17 = 5	5	20
+addition	486	60 + 10 = 7	0	15
+addition	487	35 + 15 = 5	0	15
+addition	488	32 + 13 = 4	5	20
+addition	489	44 + 31 = 7	5	20
+addition	490	21 + 18 = 3	9	24
+addition	491	31 + 27 = 5	8	23
+addition	492	25 + 12 = 3	7	22
+addition	493	70 + 29 = 9	9	24
+addition	494	53 + 23 = 7	6	21
+addition	495	47 + 29 = 7	6	21
+addition	496	64 + 19 = 8	3	18
+addition	497	66 + 26 = 9	2	17
+addition	498	36 + 29 = 6	5	20
+addition	499	31 + 13 = 4	4	19
+fit_sub	0	57 - 30 = 2	7	22
+fit_sub	1	99 - 73 = 2	6	21
+fit_sub	2	93 - 10 = 8	3	18
+fit_sub	3	46 - 23 = 2	3	18
+fit_sub	4	64 - 34 = 3	0	15
+fit_sub	5	54 - 39 = 1	5	20
+fit_sub	6	95 - 61 = 3	4	19
+fit_sub	7	77 - 63 = 1	4	19
+fit_sub	8	68 - 41 = 2	7	22
+fit_sub	9	94 - 14 = 8	0	15
+fit_sub	10	44 - 24 = 2	0	15
+fit_sub	11	90 - 52 = 3	8	23
+fit_sub	12	42 - 14 = 2	8	23
+fit_sub	13	90 - 44 = 4	6	21
+fit_sub	14	52 - 17 = 3	5	20
+fit_sub	15	70 - 31 = 3	9	24
+fit_sub	16	49 - 38 = 1	1	16
+fit_sub	17	95 - 31 = 6	4	19
+fit_sub	18	78 - 68 = 1	0	15
+fit_sub	19	62 - 52 = 1	0	15
+fit_sub	20	87 - 53 = 3	4	19
+fit_sub	21	46 - 22 = 2	4	19
+fit_sub	22	97 - 25 = 7	2	17
+fit_sub	23	56 - 12 = 4	4	19
+fit_sub	24	89 - 10 = 7	9	24
+fit_sub	25	38 - 26 = 1	2	17
+fit_sub	26	61 - 42 = 1	9	24
+fit_sub	27	49 - 13 = 3	6	21
+fit_sub	28	77 - 11 = 6	6	21
+fit_sub	29	71 - 55 = 1	6	21
+fit_sub	30	90 - 35 = 5	5	20
+fit_sub	31	47 - 26 = 2	1	16
+fit_sub	32	91 - 57 = 3	4	19
+fit_sub	33	80 - 14 = 6	6	21
+fit_sub	34	78 - 61 = 1	7	22
+fit_sub	35	78 - 57 = 2	1	16
+fit_sub	36	94 - 65 = 2	9	24
+fit_sub	37	48 - 31 = 1	7	22
+fit_sub	38	71 - 25 = 4	6	21
+fit_sub	39	96 - 40 = 5	6	21
+fit_sub	40	45 - 12 = 3	3	18
+fit_sub	41	72 - 21 = 5	1	16
+fit_sub	42	48 - 15 = 3	3	18
+fit_sub	43	71 - 43 = 2	8	23
+fit_sub	44	38 - 24 = 1	4	19
+fit_sub	45	93 - 33 = 6	0	15
+fit_sub	46	61 - 50 = 1	1	16
+fit_sub	47	29 - 12 = 1	7	22
+fit_sub	48	94 - 28 = 6	6	21
+fit_sub	49	53 - 10 = 4	3	18
+fit_sub	50	84 - 74 = 1	0	15
+fit_sub	51	83 - 64 = 1	9	24
+fit_sub	52	88 - 57 = 3	1	16
+fit_sub	53	61 - 14 = 4	7	22
+fit_sub	54	42 - 21 = 2	1	16
+fit_sub	55	47 - 32 = 1	5	20
+fit_sub	56	90 - 37 = 5	3	18
+fit_sub	57	61 - 28 = 3	3	18
+fit_sub	58	76 - 62 = 1	4	19
+fit_sub	59	54 - 22 = 3	2	17
+fit_sub	60	61 - 18 = 4	3	18
+fit_sub	61	22 - 11 = 1	1	16
+fit_sub	62	66 - 31 = 3	5	20
+fit_sub	63	58 - 39 = 1	9	24
+fit_sub	64	78 - 23 = 5	5	20
+fit_sub	65	99 - 55 = 4	4	19
+fit_sub	66	73 - 54 = 1	9	24
+fit_sub	67	58 - 43 = 1	5	20
+fit_sub	68	59 - 21 = 3	8	23
+fit_sub	69	32 - 19 = 1	3	18
+fit_sub	70	69 - 26 = 4	3	18
+fit_sub	71	50 - 19 = 3	1	16
+fit_sub	72	92 - 72 = 2	0	15
+fit_sub	73	68 - 10 = 5	8	23
+fit_sub	74	40 - 19 = 2	1	16
+fit_sub	75	73 - 42 = 3	1	16
+fit_sub	76	97 - 83 = 1	4	19
+fit_sub	77	57 - 27 = 3	0	15
+fit_sub	78	82 - 25 = 5	7	22
+fit_sub	79	80 - 44 = 3	6	21
+fit_sub	80	48 - 10 = 3	8	23
+fit_sub	81	70 - 41 = 2	9	24
+fit_sub	82	35 - 14 = 2	1	16
+fit_sub	83	25 - 11 = 1	4	19
+fit_sub	84	99 - 86 = 1	3	18
+fit_sub	85	62 - 14 = 4	8	23
+fit_sub	86	67 - 32 = 3	5	20
+fit_sub	87	94 - 77 = 1	7	22
+fit_sub	88	67 - 53 = 1	4	19
+fit_sub	89	83 - 44 = 3	9	24
+fit_sub	90	70 - 36 = 3	4	19
+fit_sub	91	92 - 31 = 6	1	16
+fit_sub	92	73 - 27 = 4	6	21
+fit_sub	93	66 - 29 = 3	7	22
+fit_sub	94	78 - 10 = 6	8	23
+fit_sub	95	35 - 21 = 1	4	19
+fit_sub	96	98 - 80 = 1	8	23
+fit_sub	97	58 - 30 = 2	8	23
+fit_sub	98	76 - 11 = 6	5	20
+fit_sub	99	66 - 18 = 4	8	23
+fit_sub	100	79 - 28 = 5	1	16
+fit_sub	101	52 - 10 = 4	2	17
+fit_sub	102	63 - 41 = 2	2	17
+fit_sub	103	81 - 59 = 2	2	17
+fit_sub	104	40 - 22 = 1	8	23
+fit_sub	105	82 - 36 = 4	6	21
+fit_sub	106	62 - 25 = 3	7	22
+fit_sub	107	51 - 15 = 3	6	21
+fit_sub	108	81 - 55 = 2	6	21
+fit_sub	109	40 - 26 = 1	4	19
+fit_sub	110	52 - 21 = 3	1	16
+fit_sub	111	34 - 13 = 2	1	16
+fit_sub	112	84 - 23 = 6	1	16
+fit_sub	113	68 - 40 = 2	8	23
+fit_sub	114	60 - 43 = 1	7	22
+fit_sub	115	97 - 53 = 4	4	19
+fit_sub	116	65 - 40 = 2	5	20
+fit_sub	117	59 - 16 = 4	3	18
+fit_sub	118	83 - 46 = 3	7	22
+fit_sub	119	90 - 48 = 4	2	17
+fit_sub	120	89 - 20 = 6	9	24
+fit_sub	121	51 - 33 = 1	8	23
+fit_sub	122	52 - 14 = 3	8	23
+fit_sub	123	84 - 71 = 1	3	18
+fit_sub	124	49 - 14 = 3	5	20
+fit_sub	125	70 - 37 = 3	3	18
+fit_sub	126	85 - 31 = 5	4	19
+fit_sub	127	92 - 22 = 7	0	15
+fit_sub	128	99 - 48 = 5	1	16
+fit_sub	129	69 - 58 = 1	1	16
+fit_sub	130	75 - 20 = 5	5	20
+fit_sub	131	74 - 33 = 4	1	16
+fit_sub	132	89 - 60 = 2	9	24
+fit_sub	133	52 - 30 = 2	2	17
+fit_sub	134	65 - 44 = 2	1	16
+fit_sub	135	80 - 61 = 1	9	24
+fit_sub	136	75 - 60 = 1	5	20
+fit_sub	137	53 - 33 = 2	0	15
+fit_sub	138	95 - 38 = 5	7	22
+fit_sub	139	75 - 45 = 3	0	15
+fit_sub	140	80 - 49 = 3	1	16
+fit_sub	141	34 - 20 = 1	4	19
+fit_sub	142	87 - 27 = 6	0	15
+fit_sub	143	50 - 32 = 1	8	23
+fit_sub	144	89 - 61 = 2	8	23
+fit_sub	145	65 - 17 = 4	8	23
+fit_sub	146	85 - 18 = 6	7	22
+fit_sub	147	52 - 13 = 3	9	24
+fit_sub	148	88 - 35 = 5	3	18
+fit_sub	149	85 - 23 = 6	2	17
+fit_sub	150	81 - 18 = 6	3	18
+fit_sub	151	77 - 18 = 5	9	24
+fit_sub	152	67 - 57 = 1	0	15
+fit_sub	153	65 - 10 = 5	5	20
+fit_sub	154	82 - 44 = 3	8	23
+fit_sub	155	90 - 50 = 4	0	15
+fit_sub	156	75 - 50 = 2	5	20
+fit_sub	157	95 - 52 = 4	3	18
+fit_sub	158	80 - 38 = 4	2	17
+fit_sub	159	74 - 49 = 2	5	20
+fit_sub	160	78 - 35 = 4	3	18
+fit_sub	161	58 - 23 = 3	5	20
+fit_sub	162	80 - 63 = 1	7	22
+fit_sub	163	83 - 31 = 5	2	17
+fit_sub	164	56 - 30 = 2	6	21
+fit_sub	165	24 - 14 = 1	0	15
+fit_sub	166	71 - 50 = 2	1	16
+fit_sub	167	96 - 61 = 3	5	20
+fit_sub	168	87 - 44 = 4	3	18
+fit_sub	169	75 - 32 = 4	3	18
+fit_sub	170	71 - 46 = 2	5	20
+fit_sub	171	80 - 68 = 1	2	17
+fit_sub	172	52 - 25 = 2	7	22
+fit_sub	173	99 - 27 = 7	2	17
+fit_sub	174	91 - 70 = 2	1	16
+fit_sub	175	38 - 12 = 2	6	21
+fit_sub	176	47 - 24 = 2	3	18
+fit_sub	177	55 - 35 = 2	0	15
+fit_sub	178	94 - 82 = 1	2	17
+fit_sub	179	86 - 23 = 6	3	18
+fit_sub	180	82 - 16 = 6	6	21
+fit_sub	181	82 - 15 = 6	7	22
+fit_sub	182	93 - 25 = 6	8	23
+fit_sub	183	79 - 11 = 6	8	23
+fit_sub	184	96 - 27 = 6	9	24
+fit_sub	185	43 - 23 = 2	0	15
+fit_sub	186	35 - 23 = 1	2	17
+fit_sub	187	45 - 20 = 2	5	20
+fit_sub	188	86 - 25 = 6	1	16
+fit_sub	189	79 - 24 = 5	5	20
+fit_sub	190	42 - 15 = 2	7	22
+fit_sub	191	75 - 15 = 6	0	15
+fit_sub	192	46 - 34 = 1	2	17
+fit_sub	193	89 - 58 = 3	1	16
+fit_sub	194	83 - 17 = 6	6	21
+fit_sub	195	61 - 36 = 2	5	20
+fit_sub	196	61 - 48 = 1	3	18
+fit_sub	197	96 - 58 = 3	8	23
+fit_sub	198	68 - 29 = 3	9	24
+fit_sub	199	44 - 25 = 1	9	24
+fit_sub	200	74 - 56 = 1	8	23
+fit_sub	201	68 - 30 = 3	8	23
+fit_sub	202	95 - 53 = 4	2	17
+fit_sub	203	98 - 46 = 5	2	17
+fit_sub	204	81 - 58 = 2	3	18
+fit_sub	205	71 - 52 = 1	9	24
+fit_sub	206	89 - 11 = 7	8	23
+fit_sub	207	74 - 35 = 3	9	24
+fit_sub	208	73 - 18 = 5	5	20
+fit_sub	209	48 - 25 = 2	3	18
+fit_sub	210	66 - 32 = 3	4	19
+fit_sub	211	62 - 29 = 3	3	18
+fit_sub	212	71 - 57 = 1	4	19
+fit_sub	213	64 - 20 = 4	4	19
+fit_sub	214	87 - 33 = 5	4	19
+fit_sub	215	50 - 28 = 2	2	17
+fit_sub	216	95 - 46 = 4	9	24
+fit_sub	217	84 - 72 = 1	2	17
+fit_sub	218	44 - 31 = 1	3	18
+fit_sub	219	33 - 13 = 2	0	15
+fit_sub	220	66 - 20 = 4	6	21
+fit_sub	221	95 - 37 = 5	8	23
+fit_sub	222	87 - 20 = 6	7	22
+fit_sub	223	94 - 66 = 2	8	23
+fit_sub	224	62 - 16 = 4	6	21
+fit_sub	225	78 - 55 = 2	3	18
+fit_sub	226	79 - 34 = 4	5	20
+fit_sub	227	90 - 53 = 3	7	22
+fit_sub	228	59 - 20 = 3	9	24
+fit_sub	229	52 - 27 = 2	5	20
+fit_sub	230	35 - 10 = 2	5	20
+fit_sub	231	46 - 18 = 2	8	23
+fit_sub	232	96 - 25 = 7	1	16
+fit_sub	233	71 - 32 = 3	9	24
+fit_sub	234	82 - 67 = 1	5	20
+fit_sub	235	93 - 79 = 1	4	19
+fit_sub	236	61 - 47 = 1	4	19
+fit_sub	237	71 - 38 = 3	3	18
+fit_sub	238	91 - 74 = 1	7	22
+fit_sub	239	88 - 63 = 2	5	20
+fit_sub	240	71 - 29 = 4	2	17
+fit_sub	241	40 - 11 = 2	9	24
+fit_sub	242	92 - 60 = 3	2	17
+fit_sub	243	69 - 19 = 5	0	15
+fit_sub	244	78 - 62 = 1	6	21
+fit_sub	245	62 - 21 = 4	1	16
+fit_sub	246	79 - 41 = 3	8	23
+fit_sub	247	98 - 68 = 3	0	15
+fit_sub	248	39 - 13 = 2	6	21
+fit_sub	249	91 - 29 = 6	2	17
+fit_sub	250	93 - 16 = 7	7	22
+fit_sub	251	89 - 17 = 7	2	17
+fit_sub	252	89 - 29 = 6	0	15
+fit_sub	253	69 - 32 = 3	7	22
+fit_sub	254	96 - 63 = 3	3	18
+fit_sub	255	96 - 43 = 5	3	18
+fit_sub	256	88 - 30 = 5	8	23
+fit_sub	257	30 - 10 = 2	0	15
+fit_sub	258	85 - 41 = 4	4	19
+fit_sub	259	84 - 36 = 4	8	23
+fit_sub	260	75 - 62 = 1	3	18
+fit_sub	261	61 - 10 = 5	1	16
+fit_sub	262	46 - 24 = 2	2	17
+fit_sub	263	54 - 35 = 1	9	24
+fit_sub	264	98 - 22 = 7	6	21
+fit_sub	265	61 - 43 = 1	8	23
+fit_sub	266	86 - 18 = 6	8	23
+fit_sub	267	55 - 40 = 1	5	20
+fit_sub	268	90 - 25 = 6	5	20
+fit_sub	269	72 - 47 = 2	5	20
+fit_sub	270	95 - 44 = 5	1	16
+fit_sub	271	92 - 71 = 2	1	16
+fit_sub	272	63 - 20 = 4	3	18
+fit_sub	273	94 - 42 = 5	2	17
+fit_sub	274	50 - 12 = 3	8	23
+fit_sub	275	60 - 26 = 3	4	19
+fit_sub	276	39 - 11 = 2	8	23
+fit_sub	277	92 - 75 = 1	7	22
+fit_sub	278	90 - 21 = 6	9	24
+fit_sub	279	98 - 73 = 2	5	20
+fit_sub	280	96 - 62 = 3	4	19
+fit_sub	281	50 - 11 = 3	9	24
+fit_sub	282	84 - 69 = 1	5	20
+fit_sub	283	81 - 12 = 6	9	24
+fit_sub	284	43 - 22 = 2	1	16
+fit_sub	285	99 - 51 = 4	8	23
+fit_sub	286	72 - 36 = 3	6	21
+fit_sub	287	93 - 17 = 7	6	21
+fit_sub	288	91 - 16 = 7	5	20
+fit_sub	289	85 - 65 = 2	0	15
+fit_sub	290	84 - 44 = 4	0	15
+fit_sub	291	95 - 39 = 5	6	21
+fit_sub	292	74 - 37 = 3	7	22
+fit_sub	293	65 - 12 = 5	3	18
+fit_sub	294	35 - 11 = 2	4	19
+fit_sub	295	60 - 14 = 4	6	21
+fit_sub	296	67 - 47 = 2	0	15
+fit_sub	297	94 - 13 = 8	1	16
+fit_sub	298	75 - 33 = 4	2	17
+fit_sub	299	99 - 65 = 3	4	19
+fit_sub	300	96 - 34 = 6	2	17
+fit_sub	301	94 - 21 = 7	3	18
+fit_sub	302	57 - 43 = 1	4	19
+fit_sub	303	73 - 60 = 1	3	18
+fit_sub	304	83 - 59 = 2	4	19
+fit_sub	305	80 - 35 = 4	5	20
+fit_sub	306	73 - 15 = 5	8	23
+fit_sub	307	64 - 51 = 1	3	18
+fit_sub	308	87 - 76 = 1	1	16
+fit_sub	309	57 - 41 = 1	6	21
+fit_sub	310	50 - 33 = 1	7	22
+fit_sub	311	86 - 15 = 7	1	16
+fit_sub	312	50 - 22 = 2	8	23
+fit_sub	313	84 - 30 = 5	4	19
+fit_sub	314	48 - 28 = 2	0	15
+fit_sub	315	62 - 24 = 3	8	23
+fit_sub	316	84 - 46 = 3	8	23
+fit_sub	317	57 - 29 = 2	8	23
+fit_sub	318	72 - 50 = 2	2	17
+fit_sub	319	98 - 72 = 2	6	21
+fit_sub	320	90 - 22 = 6	8	23
+fit_sub	321	36 - 26 = 1	0	15
+fit_sub	322	68 - 44 = 2	4	19
+fit_sub	323	76 - 41 = 3	5	20
+fit_sub	324	77 - 25 = 5	2	17
+fit_sub	325	81 - 44 = 3	7	22
+fit_sub	326	72 - 22 = 5	0	15
+fit_sub	327	37 - 10 = 2	7	22
+fit_sub	328	74 - 18 = 5	6	21
+fit_sub	329	37 - 17 = 2	0	15
+fit_sub	330	34 - 24 = 1	0	15
+fit_sub	331	68 - 26 = 4	2	17
+fit_sub	332	90 - 31 = 5	9	24
+fit_sub	333	61 - 40 = 2	1	16
+fit_sub	334	69 - 35 = 3	4	19
+fit_sub	335	72 - 15 = 5	7	22
+fit_sub	336	75 - 42 = 3	3	18
+fit_sub	337	87 - 67 = 2	0	15
+fit_sub	338	67 - 49 = 1	8	23
+fit_sub	339	36 - 13 = 2	3	18
+fit_sub	340	68 - 17 = 5	1	16
+fit_sub	341	76 - 29 = 4	7	22
+fit_sub	342	83 - 55 = 2	8	23
+fit_sub	343	85 - 37 = 4	8	23
+fit_sub	344	58 - 24 = 3	4	19
+fit_sub	345	56 - 40 = 1	6	21
+fit_sub	346	96 - 14 = 8	2	17
+fit_sub	347	65 - 11 = 5	4	19
+fit_sub	348	70 - 52 = 1	8	23
+fit_sub	349	53 - 39 = 1	4	19
+fit_sub	350	61 - 25 = 3	6	21
+fit_sub	351	98 - 56 = 4	2	17
+fit_sub	352	87 - 18 = 6	9	24
+fit_sub	353	98 - 55 = 4	3	18
+fit_sub	354	46 - 12 = 3	4	19
+fit_sub	355	91 - 32 = 5	9	24
+fit_sub	356	93 - 50 = 4	3	18
+fit_sub	357	91 - 75 = 1	6	21
+fit_sub	358	59 - 22 = 3	7	22
+fit_sub	359	90 - 70 = 2	0	15
+fit_sub	360	64 - 42 = 2	2	17
+fit_sub	361	59 - 32 = 2	7	22
+fit_sub	362	45 - 11 = 3	4	19
+fit_sub	363	88 - 25 = 6	3	18
+fit_sub	364	98 - 74 = 2	4	19
+fit_sub	365	89 - 30 = 5	9	24
+fit_sub	366	92 - 73 = 1	9	24
+fit_sub	367	66 - 37 = 2	9	24
+fit_sub	368	43 - 32 = 1	1	16
+fit_sub	369	76 - 27 = 4	9	24
+fit_sub	370	30 - 17 = 1	3	18
+fit_sub	371	67 - 48 = 1	9	24
+fit_sub	372	54 - 17 = 3	7	22
+fit_sub	373	36 - 10 = 2	6	21
+fit_sub	374	79 - 20 = 5	9	24
+fit_sub	375	69 - 52 = 1	7	22
+fit_sub	376	71 - 18 = 5	3	18
+fit_sub	377	84 - 52 = 3	2	17
+fit_sub	378	75 - 22 = 5	3	18
+fit_sub	379	38 - 22 = 1	6	21
+fit_sub	380	95 - 47 = 4	8	23
+fit_sub	381	85 - 38 = 4	7	22
+fit_sub	382	72 - 32 = 4	0	15
+fit_sub	383	88 - 51 = 3	7	22
+fit_sub	384	61 - 19 = 4	2	17
+fit_sub	385	87 - 55 = 3	2	17
+fit_sub	386	26 - 13 = 1	3	18
+fit_sub	387	73 - 22 = 5	1	16
+fit_sub	388	92 - 40 = 5	2	17
+fit_sub	389	56 - 38 = 1	8	23
+fit_sub	390	93 - 41 = 5	2	17
+fit_sub	391	70 - 19 = 5	1	16
+fit_sub	392	93 - 83 = 1	0	15
+fit_sub	393	97 - 61 = 3	6	21
+fit_sub	394	90 - 27 = 6	3	18
+fit_sub	395	85 - 24 = 6	1	16
+fit_sub	396	43 - 24 = 1	9	24
+fit_sub	397	70 - 20 = 5	0	15
+fit_sub	398	87 - 39 = 4	8	23
+fit_sub	399	63 - 27 = 3	6	21
+fit_sub	400	53 - 19 = 3	4	19
+fit_sub	401	87 - 23 = 6	4	19
+fit_sub	402	67 - 18 = 4	9	24
+fit_sub	403	55 - 27 = 2	8	23
+fit_sub	404	35 - 19 = 1	6	21
+fit_sub	405	68 - 36 = 3	2	17
+fit_sub	406	95 - 60 = 3	5	20
+fit_sub	407	86 - 48 = 3	8	23
+fit_sub	408	60 - 37 = 2	3	18
+fit_sub	409	50 - 18 = 3	2	17
+fit_sub	410	95 - 10 = 8	5	20
+fit_sub	411	97 - 14 = 8	3	18
+fit_sub	412	70 - 30 = 4	0	15
+fit_sub	413	35 - 24 = 1	1	16
+fit_sub	414	79 - 62 = 1	7	22
+fit_sub	415	83 - 54 = 2	9	24
+fit_sub	416	72 - 34 = 3	8	23
+fit_sub	417	69 - 45 = 2	4	19
+fit_sub	418	97 - 31 = 6	6	21
+fit_sub	419	72 - 40 = 3	2	17
+fit_sub	420	66 - 53 = 1	3	18
+fit_sub	421	91 - 65 = 2	6	21
+fit_sub	422	73 - 41 = 3	2	17
+fit_sub	423	67 - 45 = 2	2	17
+fit_sub	424	77 - 52 = 2	5	20
+fit_sub	425	80 - 42 = 3	8	23
+fit_sub	426	78 - 60 = 1	8	23
+fit_sub	427	66 - 54 = 1	2	17
+fit_sub	428	87 - 50 = 3	7	22
+fit_sub	429	79 - 52 = 2	7	22
+fit_sub	430	91 - 41 = 5	0	15
+fit_sub	431	79 - 61 = 1	8	23
+fit_sub	432	53 - 27 = 2	6	21
+fit_sub	433	49 - 22 = 2	7	22
+fit_sub	434	58 - 38 = 2	0	15
+fit_sub	435	94 - 60 = 3	4	19
+fit_sub	436	88 - 21 = 6	7	22
+fit_sub	437	29 - 19 = 1	0	15
+fit_sub	438	90 - 11 = 7	9	24
+fit_sub	439	69 - 40 = 2	9	24
+fit_sub	440	95 - 79 = 1	6	21
+fit_sub	441	63 - 19 = 4	4	19
+fit_sub	442	82 - 43 = 3	9	24
+fit_sub	443	88 - 52 = 3	6	21
+fit_sub	444	94 - 37 = 5	7	22
+fit_sub	445	60 - 12 = 4	8	23
+fit_sub	446	46 - 35 = 1	1	16
+fit_sub	447	72 - 52 = 2	0	15
+fit_sub	448	87 - 35 = 5	2	17
+fit_sub	449	98 - 78 = 2	0	15
+fit_sub	450	60 - 27 = 3	3	18
+fit_sub	451	83 - 23 = 6	0	15
+fit_sub	452	66 - 45 = 2	1	16
+fit_sub	453	98 - 84 = 1	4	19
+fit_sub	454	93 - 76 = 1	7	22
+fit_sub	455	39 - 19 = 2	0	15
+fit_sub	456	42 - 16 = 2	6	21
+fit_sub	457	56 - 16 = 4	0	15
+fit_sub	458	61 - 33 = 2	8	23
+fit_sub	459	36 - 17 = 1	9	24
+fit_sub	460	59 - 17 = 4	2	17
+fit_sub	461	86 - 72 = 1	4	19
+fit_sub	462	34 - 19 = 1	5	20
+fit_sub	463	98 - 28 = 7	0	15
+fit_sub	464	57 - 36 = 2	1	16
+fit_sub	465	62 - 51 = 1	1	16
+fit_sub	466	51 - 14 = 3	7	22
+fit_sub	467	58 - 46 = 1	2	17
+fit_sub	468	66 - 55 = 1	1	16
+fit_sub	469	44 - 22 = 2	2	17
+fit_sub	470	71 - 40 = 3	1	16
+fit_sub	471	96 - 20 = 7	6	21
+fit_sub	472	69 - 28 = 4	1	16
+fit_sub	473	81 - 52 = 2	9	24
+fit_sub	474	61 - 39 = 2	2	17
+fit_sub	475	97 - 80 = 1	7	22
+fit_sub	476	74 - 25 = 4	9	24
+fit_sub	477	85 - 13 = 7	2	17
+fit_sub	478	93 - 59 = 3	4	19
+fit_sub	479	95 - 36 = 5	9	24
+fit_sub	480	69 - 55 = 1	4	19
+fit_sub	481	74 - 61 = 1	3	18
+fit_sub	482	69 - 15 = 5	4	19
+fit_sub	483	95 - 19 = 7	6	21
+fit_sub	484	97 - 59 = 3	8	23
+fit_sub	485	82 - 17 = 6	5	20
+fit_sub	486	93 - 34 = 5	9	24
+fit_sub	487	92 - 11 = 8	1	16
+fit_sub	488	87 - 30 = 5	7	22
+fit_sub	489	60 - 11 = 4	9	24
+fit_sub	490	88 - 75 = 1	3	18
+fit_sub	491	88 - 33 = 5	5	20
+fit_sub	492	82 - 18 = 6	4	19
+fit_sub	493	41 - 28 = 1	3	18
+fit_sub	494	74 - 22 = 5	2	17
+fit_sub	495	75 - 35 = 4	0	15
+fit_sub	496	94 - 43 = 5	1	16
+fit_sub	497	87 - 71 = 1	6	21
+fit_sub	498	77 - 56 = 2	1	16
+fit_sub	499	37 - 22 = 1	5	20
+fit_sub	500	82 - 38 = 4	4	19
+fit_sub	501	43 - 19 = 2	4	19
+fit_sub	502	58 - 18 = 4	0	15
+fit_sub	503	80 - 54 = 2	6	21
+fit_sub	504	51 - 41 = 1	0	15
+fit_sub	505	90 - 19 = 7	1	16
+fit_sub	506	40 - 20 = 2	0	15
+fit_sub	507	56 - 29 = 2	7	22
+fit_sub	508	73 - 12 = 6	1	16
+fit_sub	509	50 - 14 = 3	6	21
+fit_sub	510	98 - 11 = 8	7	22
+fit_sub	511	75 - 19 = 5	6	21
+fit_sub	512	90 - 12 = 7	8	23
+fit_sub	513	56 - 22 = 3	4	19
+fit_sub	514	84 - 22 = 6	2	17
+fit_sub	515	20 - 10 = 1	0	15
+fit_sub	516	62 - 44 = 1	8	23
+fit_sub	517	82 - 58 = 2	4	19
+fit_sub	518	89 - 70 = 1	9	24
+fit_sub	519	91 - 62 = 2	9	24
+fit_sub	520	74 - 48 = 2	6	21
+fit_sub	521	80 - 34 = 4	6	21
+fit_sub	522	70 - 21 = 4	9	24
+fit_sub	523	62 - 39 = 2	3	18
+fit_sub	524	86 - 22 = 6	4	19
+fit_sub	525	36 - 16 = 2	0	15
+fit_sub	526	70 - 51 = 1	9	24
+fit_sub	527	83 - 42 = 4	1	16
+fit_sub	528	89 - 75 = 1	4	19
+fit_sub	529	49 - 16 = 3	3	18
+fit_sub	530	86 - 69 = 1	7	22
+fit_sub	531	55 - 29 = 2	6	21
+fit_sub	532	99 - 31 = 6	8	23
+fit_sub	533	48 - 36 = 1	2	17
+fit_sub	534	37 - 23 = 1	4	19
+fit_sub	535	81 - 61 = 2	0	15
+fit_sub	536	63 - 11 = 5	2	17
+fit_sub	537	63 - 48 = 1	5	20
+fit_sub	538	72 - 56 = 1	6	21
+fit_sub	539	45 - 23 = 2	2	17
+fit_sub	540	82 - 64 = 1	8	23
+fit_sub	541	81 - 15 = 6	6	21
+fit_sub	542	62 - 15 = 4	7	22
+fit_sub	543	92 - 43 = 4	9	24
+fit_sub	544	92 - 61 = 3	1	16
+fit_sub	545	31 - 12 = 1	9	24
+fit_sub	546	79 - 22 = 5	7	22
+fit_sub	547	54 - 40 = 1	4	19
+fit_sub	548	41 - 22 = 1	9	24
+fit_sub	549	86 - 54 = 3	2	17
+fit_sub	550	39 - 20 = 1	9	24
+fit_sub	551	95 - 66 = 2	9	24
+fit_sub	552	54 - 28 = 2	6	21
+fit_sub	553	74 - 55 = 1	9	24
+fit_sub	554	30 - 16 = 1	4	19
+fit_sub	555	57 - 21 = 3	6	21
+fit_sub	556	84 - 18 = 6	6	21
+fit_sub	557	65 - 24 = 4	1	16
+fit_sub	558	79 - 65 = 1	4	19
+fit_sub	559	53 - 36 = 1	7	22
+fit_sub	560	65 - 41 = 2	4	19
+fit_sub	561	78 - 25 = 5	3	18
+fit_sub	562	66 - 48 = 1	8	23
+fit_sub	563	89 - 66 = 2	3	18
+fit_sub	564	84 - 64 = 2	0	15
+fit_sub	565	75 - 48 = 2	7	22
+fit_sub	566	84 - 39 = 4	5	20
+fit_sub	567	51 - 13 = 3	8	23
+fit_sub	568	92 - 54 = 3	8	23
+fit_sub	569	48 - 23 = 2	5	20
+fit_sub	570	97 - 60 = 3	7	22
+fit_sub	571	54 - 37 = 1	7	22
+fit_sub	572	82 - 24 = 5	8	23
+fit_sub	573	72 - 13 = 5	9	24
+fit_sub	574	83 - 53 = 3	0	15
+fit_sub	575	83 - 21 = 6	2	17
+fit_sub	576	98 - 71 = 2	7	22
+fit_sub	577	71 - 28 = 4	3	18
+fit_sub	578	76 - 51 = 2	5	20
+fit_sub	579	55 - 21 = 3	4	19
+fit_sub	580	70 - 23 = 4	7	22
+fit_sub	581	90 - 38 = 5	2	17
+fit_sub	582	74 - 59 = 1	5	20
+fit_sub	583	83 - 65 = 1	8	23
+fit_sub	584	36 - 11 = 2	5	20
+fit_sub	585	96 - 59 = 3	7	22
+fit_sub	586	94 - 78 = 1	6	21
+fit_sub	587	96 - 52 = 4	4	19
+fit_sub	588	59 - 14 = 4	5	20
+fit_sub	589	84 - 45 = 3	9	24
+fit_sub	590	71 - 27 = 4	4	19
+fit_sub	591	83 - 13 = 7	0	15
+fit_sub	592	96 - 29 = 6	7	22
+fit_sub	593	92 - 82 = 1	0	15
+fit_sub	594	40 - 25 = 1	5	20
+fit_sub	595	79 - 15 = 6	4	19
+fit_sub	596	77 - 40 = 3	7	22
+fit_sub	597	79 - 42 = 3	7	22
+fit_sub	598	69 - 27 = 4	2	17
+fit_sub	599	41 - 19 = 2	2	17
+fit_sub	600	93 - 47 = 4	6	21
+fit_sub	601	63 - 47 = 1	6	21
+fit_sub	602	69 - 57 = 1	2	17
+fit_sub	603	87 - 58 = 2	9	24
+fit_sub	604	92 - 65 = 2	7	22
+fit_sub	605	72 - 12 = 6	0	15
+fit_sub	606	32 - 12 = 2	0	15
+fit_sub	607	31 - 21 = 1	0	15
+fit_sub	608	76 - 15 = 6	1	16
+fit_sub	609	38 - 23 = 1	5	20
+fit_sub	610	82 - 42 = 4	0	15
+fit_sub	611	73 - 11 = 6	2	17
+fit_sub	612	52 - 23 = 2	9	24
+fit_sub	613	99 - 66 = 3	3	18
+fit_sub	614	43 - 26 = 1	7	22
+fit_sub	615	85 - 60 = 2	5	20
+fit_sub	616	87 - 64 = 2	3	18
+fit_sub	617	82 - 32 = 5	0	15
+fit_sub	618	74 - 29 = 4	5	20
+fit_sub	619	77 - 45 = 3	2	17
+fit_sub	620	72 - 49 = 2	3	18
+fit_sub	621	63 - 22 = 4	1	16
+fit_sub	622	62 - 11 = 5	1	16
+fit_sub	623	85 - 30 = 5	5	20
+fit_sub	624	84 - 21 = 6	3	18
+fit_sub	625	96 - 17 = 7	9	24
+fit_sub	626	62 - 34 = 2	8	23
+fit_sub	627	97 - 34 = 6	3	18
+fit_sub	628	95 - 63 = 3	2	17
+fit_sub	629	44 - 20 = 2	4	19
+fit_sub	630	65 - 28 = 3	7	22
+fit_sub	631	80 - 59 = 2	1	16
+fit_sub	632	88 - 54 = 3	4	19
+fit_sub	633	72 - 61 = 1	1	16
+fit_sub	634	79 - 33 = 4	6	21
+fit_sub	635	98 - 77 = 2	1	16
+fit_sub	636	72 - 35 = 3	7	22
+fit_sub	637	85 - 26 = 5	9	24
+fit_sub	638	57 - 32 = 2	5	20
+fit_sub	639	59 - 18 = 4	1	16
+fit_sub	640	94 - 36 = 5	8	23
+fit_sub	641	79 - 21 = 5	8	23
+fit_sub	642	75 - 28 = 4	7	22
+fit_sub	643	88 - 67 = 2	1	16
+fit_sub	644	55 - 25 = 3	0	15
+fit_sub	645	86 - 27 = 5	9	24
+fit_sub	646	33 - 11 = 2	2	17
+fit_sub	647	75 - 64 = 1	1	16
+fit_sub	648	63 - 35 = 2	8	23
+fit_sub	649	84 - 67 = 1	7	22
+fit_sub	650	68 - 43 = 2	5	20
+fit_sub	651	89 - 59 = 3	0	15
+fit_sub	652	91 - 61 = 3	0	15
+fit_sub	653	86 - 20 = 6	6	21
+fit_sub	654	91 - 77 = 1	4	19
+fit_sub	655	95 - 48 = 4	7	22
+fit_sub	656	51 - 37 = 1	4	19
+fit_sub	657	70 - 45 = 2	5	20
+fit_sub	658	85 - 45 = 4	0	15
+fit_sub	659	73 - 28 = 4	5	20
+fit_sub	660	99 - 13 = 8	6	21
+fit_sub	661	49 - 23 = 2	6	21
+fit_sub	662	90 - 77 = 1	3	18
+fit_sub	663	98 - 59 = 3	9	24
+fit_sub	664	73 - 58 = 1	5	20
+fit_sub	665	83 - 22 = 6	1	16
+fit_sub	666	79 - 58 = 2	1	16
+fit_sub	667	93 - 74 = 1	9	24
+fit_sub	668	58 - 35 = 2	3	18
+fit_sub	669	89 - 69 = 2	0	15
+fit_sub	670	64 - 28 = 3	6	21
+fit_sub	671	70 - 27 = 4	3	18
+fit_sub	672	89 - 67 = 2	2	17
+fit_sub	673	70 - 28 = 4	2	17
+fit_sub	674	34 - 14 = 2	0	15
+fit_sub	675	71 - 21 = 5	0	15
+fit_sub	676	53 - 41 = 1	2	17
+fit_sub	677	86 - 24 = 6	2	17
+fit_sub	678	99 - 70 = 2	9	24
+fit_sub	679	92 - 39 = 5	3	18
+fit_sub	680	90 - 26 = 6	4	19
+fit_sub	681	35 - 16 = 1	9	24
+fit_sub	682	86 - 63 = 2	3	18
+fit_sub	683	42 - 17 = 2	5	20
+fit_sub	684	60 - 44 = 1	6	21
+fit_sub	685	57 - 18 = 3	9	24
+fit_sub	686	88 - 76 = 1	2	17
+fit_sub	687	38 - 13 = 2	5	20
+fit_sub	688	56 - 28 = 2	8	23
+fit_sub	689	72 - 60 = 1	2	17
+fit_sub	690	98 - 53 = 4	5	20
+fit_sub	691	81 - 70 = 1	1	16
+fit_sub	692	66 - 26 = 4	0	15
+fit_sub	693	91 - 60 = 3	1	16
+fit_sub	694	92 - 56 = 3	6	21
+fit_sub	695	80 - 10 = 7	0	15
+fit_sub	696	82 - 31 = 5	1	16
+fit_sub	697	97 - 35 = 6	2	17
+fit_sub	698	70 - 40 = 3	0	15
+fit_sub	699	91 - 69 = 2	2	17
+fit_sub	700	54 - 23 = 3	1	16
+fit_sub	701	61 - 23 = 3	8	23
+fit_sub	702	89 - 12 = 7	7	22
+fit_sub	703	98 - 33 = 6	5	20
+fit_sub	704	57 - 24 = 3	3	18
+fit_sub	705	79 - 13 = 6	6	21
+fit_sub	706	92 - 24 = 6	8	23
+fit_sub	707	39 - 14 = 2	5	20
+fit_sub	708	90 - 56 = 3	4	19
+fit_sub	709	60 - 24 = 3	6	21
+fit_sub	710	61 - 16 = 4	5	20
+fit_sub	711	38 - 25 = 1	3	18
+fit_sub	712	94 - 51 = 4	3	18
+fit_sub	713	91 - 38 = 5	3	18
+fit_sub	714	97 - 10 = 8	7	22
+fit_sub	715	23 - 10 = 1	3	18
+fit_sub	716	48 - 21 = 2	7	22
+fit_sub	717	82 - 63 = 1	9	24
+fit_sub	718	99 - 37 = 6	2	17
+fit_sub	719	91 - 71 = 2	0	15
+fit_sub	720	30 - 11 = 1	9	24
+fit_sub	721	94 - 29 = 6	5	20
+fit_sub	722	99 - 80 = 1	9	24
+fit_sub	723	99 - 20 = 7	9	24
+fit_sub	724	88 - 60 = 2	8	23
+fit_sub	725	93 - 72 = 2	1	16
+fit_sub	726	85 - 68 = 1	7	22
+fit_sub	727	66 - 23 = 4	3	18
+fit_sub	728	99 - 19 = 8	0	15
+fit_sub	729	43 - 29 = 1	4	19
+fit_sub	730	98 - 82 = 1	6	21
+fit_sub	731	48 - 14 = 3	4	19
+fit_sub	732	63 - 18 = 4	5	20
+fit_sub	733	36 - 21 = 1	5	20
+fit_sub	734	74 - 21 = 5	3	18
+fit_sub	735	65 - 54 = 1	1	16
+fit_sub	736	64 - 17 = 4	7	22
+fit_sub	737	50 - 26 = 2	4	19
+fit_sub	738	32 - 17 = 1	5	20
+fit_sub	739	99 - 46 = 5	3	18
+fit_sub	740	86 - 10 = 7	6	21
+fit_sub	741	44 - 15 = 2	9	24
+fit_sub	742	46 - 21 = 2	5	20
+fit_sub	743	57 - 42 = 1	5	20
+fit_sub	744	91 - 20 = 7	1	16
+fit_sub	745	87 - 72 = 1	5	20
+fit_sub	746	59 - 40 = 1	9	24
+fit_sub	747	65 - 46 = 1	9	24
+fit_sub	748	87 - 47 = 4	0	15
+fit_sub	749	75 - 10 = 6	5	20
+fit_sub	750	46 - 30 = 1	6	21
+fit_sub	751	53 - 21 = 3	2	17
+fit_sub	752	78 - 64 = 1	4	19
+fit_sub	753	36 - 20 = 1	6	21
+fit_sub	754	91 - 19 = 7	2	17
+fit_sub	755	71 - 45 = 2	6	21
+fit_sub	756	92 - 35 = 5	7	22
+fit_sub	757	75 - 40 = 3	5	20
+fit_sub	758	77 - 58 = 1	9	24
+fit_sub	759	57 - 45 = 1	2	17
+fit_sub	760	92 - 25 = 6	7	22
+fit_sub	761	96 - 57 = 3	9	24
+fit_sub	762	86 - 59 = 2	7	22
+fit_sub	763	89 - 54 = 3	5	20
+fit_sub	764	73 - 49 = 2	4	19
+fit_sub	765	63 - 39 = 2	4	19
+fit_sub	766	95 - 25 = 7	0	15
+fit_sub	767	68 - 38 = 3	0	15
+fit_sub	768	37 - 19 = 1	8	23
+fit_sub	769	89 - 19 = 7	0	15
+fit_sub	770	59 - 23 = 3	6	21
+fit_sub	771	92 - 50 = 4	2	17
+fit_sub	772	95 - 18 = 7	7	22
+fit_sub	773	52 - 16 = 3	6	21
+fit_sub	774	64 - 27 = 3	7	22
+fit_sub	775	70 - 54 = 1	6	21
+fit_sub	776	82 - 54 = 2	8	23
+fit_sub	777	87 - 22 = 6	5	20
+fit_sub	778	50 - 13 = 3	7	22
+fit_sub	779	37 - 16 = 2	1	16
+fit_sub	780	99 - 81 = 1	8	23
+fit_sub	781	55 - 44 = 1	1	16
+fit_sub	782	31 - 18 = 1	3	18
+fit_sub	783	68 - 33 = 3	5	20
+fit_sub	784	70 - 22 = 4	8	23
+fit_sub	785	82 - 28 = 5	4	19
+fit_sub	786	31 - 20 = 1	1	16
+fit_sub	787	99 - 63 = 3	6	21
+fit_sub	788	74 - 43 = 3	1	16
+fit_sub	789	88 - 45 = 4	3	18
+fit_sub	790	88 - 26 = 6	2	17
+fit_sub	791	85 - 29 = 5	6	21
+fit_sub	792	64 - 49 = 1	5	20
+fit_sub	793	71 - 14 = 5	7	22
+fit_sub	794	44 - 33 = 1	1	16
+fit_sub	795	65 - 15 = 5	0	15
+fit_sub	796	83 - 30 = 5	3	18
+fit_sub	797	61 - 32 = 2	9	24
+fit_sub	798	84 - 59 = 2	5	20
+fit_sub	799	87 - 49 = 3	8	23
+subtract	0	95 - 72 = 2	3	18
+subtract	1	54 - 14 = 4	0	15
+subtract	2	96 - 30 = 6	6	21
+subtract	3	55 - 17 = 3	8	23
+subtract	4	35 - 18 = 1	7	22
+subtract	5	90 - 78 = 1	2	17
+subtract	6	97 - 23 = 7	4	19
+subtract	7	94 - 45 = 4	9	24
+subtract	8	51 - 28 = 2	3	18
+subtract	9	90 - 69 = 2	1	16
+subtract	10	55 - 13 = 4	2	17
+subtract	11	71 - 33 = 3	8	23
+subtract	12	26 - 15 = 1	1	16
+subtract	13	45 - 19 = 2	6	21
+subtract	14	61 - 24 = 3	7	22
+subtract	15	55 - 30 = 2	5	20
+subtract	16	73 - 61 = 1	2	17
+subtract	17	58 - 20 = 3	8	23
+subtract	18	57 - 20 = 3	7	22
+subtract	19	84 - 70 = 1	4	19
+subtract	20	88 - 46 = 4	2	17
+subtract	21	89 - 41 = 4	8	23
+subtract	22	85 - 51 = 3	4	19
+subtract	23	59 - 37 = 2	2	17
+subtract	24	63 - 34 = 2	9	24
+subtract	25	92 - 53 = 3	9	24
+subtract	26	62 - 33 = 2	9	24
+subtract	27	58 - 21 = 3	7	22
+subtract	28	40 - 24 = 1	6	21
+subtract	29	86 - 76 = 1	0	15
+subtract	30	66 - 56 = 1	0	15
+subtract	31	90 - 58 = 3	2	17
+subtract	32	85 - 46 = 3	9	24
+subtract	33	61 - 45 = 1	6	21
+subtract	34	97 - 51 = 4	6	21
+subtract	35	99 - 44 = 5	5	20
+subtract	36	81 - 56 = 2	5	20
+subtract	37	80 - 56 = 2	4	19
+subtract	38	46 - 11 = 3	5	20
+subtract	39	58 - 44 = 1	4	19
+subtract	40	98 - 31 = 6	7	22
+subtract	41	69 - 16 = 5	3	18
+subtract	42	74 - 57 = 1	7	22
+subtract	43	87 - 69 = 1	8	23
+subtract	44	40 - 15 = 2	5	20
+subtract	45	84 - 25 = 5	9	24
+subtract	46	78 - 11 = 6	7	22
+subtract	47	96 - 77 = 1	9	24
+subtract	48	73 - 13 = 6	0	15
+subtract	49	75 - 17 = 5	8	23
+subtract	50	53 - 42 = 1	1	16
+subtract	51	83 - 51 = 3	2	17
+subtract	52	71 - 11 = 6	0	15
+subtract	53	47 - 11 = 3	6	21
+subtract	54	93 - 49 = 4	4	19
+subtract	55	27 - 11 = 1	6	21
+subtract	56	51 - 30 = 2	1	16
+subtract	57	92 - 38 = 5	4	19
+subtract	58	88 - 20 = 6	8	23
+subtract	59	67 - 29 = 3	8	23
+subtract	60	48 - 12 = 3	6	21
+subtract	61	71 - 13 = 5	8	23
+subtract	62	99 - 34 = 6	5	20
+subtract	63	83 - 68 = 1	5	20
+subtract	64	24 - 13 = 1	1	16
+subtract	65	75 - 38 = 3	7	22
+subtract	66	71 - 16 = 5	5	20
+subtract	67	92 - 46 = 4	6	21
+subtract	68	45 - 29 = 1	6	21
+subtract	69	69 - 53 = 1	6	21
+subtract	70	89 - 57 = 3	2	17
+subtract	71	76 - 13 = 6	3	18
+subtract	72	96 - 78 = 1	8	23
+subtract	73	53 - 24 = 2	9	24
+subtract	74	87 - 66 = 2	1	16
+subtract	75	83 - 28 = 5	5	20
+subtract	76	95 - 55 = 4	0	15
+subtract	77	66 - 19 = 4	7	22
+subtract	78	89 - 38 = 5	1	16
+subtract	79	66 - 35 = 3	1	16
+subtract	80	28 - 13 = 1	5	20
+subtract	81	65 - 25 = 4	0	15
+subtract	82	72 - 11 = 6	1	16
+subtract	83	77 - 46 = 3	1	16
+subtract	84	99 - 40 = 5	9	24
+subtract	85	31 - 13 = 1	8	23
+subtract	86	83 - 14 = 6	9	24
+subtract	87	77 - 16 = 6	1	16
+subtract	88	82 - 29 = 5	3	18
+subtract	89	55 - 23 = 3	2	17
+subtract	90	69 - 31 = 3	8	23
+subtract	91	64 - 48 = 1	6	21
+subtract	92	89 - 43 = 4	6	21
+subtract	93	67 - 33 = 3	4	19
+subtract	94	88 - 15 = 7	3	18
+subtract	95	83 - 58 = 2	5	20
+subtract	96	60 - 42 = 1	8	23
+subtract	97	62 - 31 = 3	1	16
+subtract	98	98 - 12 = 8	6	21
+subtract	99	29 - 10 = 1	9	24
+subtract	100	86 - 44 = 4	2	17
+subtract	101	66 - 17 = 4	9	24
+subtract	102	93 - 43 = 5	0	15
+subtract	103	86 - 32 = 5	4	19
+subtract	104	94 - 46 = 4	8	23
+subtract	105	94 - 26 = 6	8	23
+subtract	106	86 - 50 = 3	6	21
+subtract	107	74 - 23 = 5	1	16
+subtract	108	99 - 72 = 2	7	22
+subtract	109	85 - 20 = 6	5	20
+subtract	110	73 - 33 = 4	0	15
+subtract	111	77 - 19 = 5	8	23
+subtract	112	38 - 10 = 2	8	23
+subtract	113	72 - 33 = 3	9	24
+subtract	114	97 - 39 = 5	8	23
+subtract	115	60 - 35 = 2	5	20
+subtract	116	86 - 52 = 3	4	19
+subtract	117	47 - 28 = 1	9	24
+subtract	118	83 - 43 = 4	0	15
+subtract	119	77 - 44 = 3	3	18
+subtract	120	85 - 36 = 4	9	24
+subtract	121	91 - 31 = 6	0	15
+subtract	122	90 - 62 = 2	8	23
+subtract	123	64 - 40 = 2	4	19
+subtract	124	49 - 27 = 2	2	17
+subtract	125	65 - 26 = 3	9	24
+subtract	126	74 - 10 = 6	4	19
+subtract	127	91 - 37 = 5	4	19
+subtract	128	94 - 68 = 2	6	21
+subtract	129	94 - 10 = 8	4	19
+subtract	130	78 - 43 = 3	5	20
+subtract	131	65 - 34 = 3	1	16
+subtract	132	93 - 78 = 1	5	20
+subtract	133	94 - 84 = 1	0	15
+subtract	134	73 - 20 = 5	3	18
+subtract	135	53 - 28 = 2	5	20
+subtract	136	90 - 34 = 5	6	21
+subtract	137	77 - 28 = 4	9	24
+subtract	138	68 - 19 = 4	9	24
+subtract	139	84 - 35 = 4	9	24
+subtract	140	57 - 10 = 4	7	22
+subtract	141	43 - 14 = 2	9	24
+subtract	142	95 - 85 = 1	0	15
+subtract	143	90 - 23 = 6	7	22
+subtract	144	51 - 17 = 3	4	19
+subtract	145	92 - 52 = 4	0	15
+subtract	146	27 - 16 = 1	1	16
+subtract	147	77 - 13 = 6	4	19
+subtract	148	56 - 44 = 1	2	17
+subtract	149	56 - 32 = 2	4	19
+subtract	150	66 - 44 = 2	2	17
+subtract	151	92 - 63 = 2	9	24
+subtract	152	93 - 57 = 3	6	21
+subtract	153	59 - 44 = 1	5	20
+subtract	154	49 - 29 = 2	0	15
+subtract	155	44 - 12 = 3	2	17
+subtract	156	54 - 41 = 1	3	18
+subtract	157	92 - 47 = 4	5	20
+subtract	158	71 - 51 = 2	0	15
+subtract	159	84 - 65 = 1	9	24
+subtract	160	49 - 36 = 1	3	18
+subtract	161	47 - 34 = 1	3	18
+subtract	162	82 - 34 = 4	8	23
+subtract	163	37 - 11 = 2	6	21
+subtract	164	69 - 11 = 5	8	23
+subtract	165	89 - 34 = 5	5	20
+subtract	166	89 - 42 = 4	7	22
+subtract	167	88 - 73 = 1	5	20
+subtract	168	76 - 64 = 1	2	17
+subtract	169	64 - 39 = 2	5	20
+subtract	170	82 - 70 = 1	2	17
+subtract	171	67 - 39 = 2	8	23
+subtract	172	97 - 22 = 7	5	20
+subtract	173	84 - 50 = 3	4	19
+subtract	174	47 - 19 = 2	8	23
+subtract	175	53 - 29 = 2	4	19
+subtract	176	49 - 35 = 1	4	19
+subtract	177	55 - 26 = 2	9	24
+subtract	178	92 - 77 = 1	5	20
+subtract	179	53 - 32 = 2	1	16
+subtract	180	82 - 53 = 2	9	24
+subtract	181	98 - 42 = 5	6	21
+subtract	182	72 - 19 = 5	3	18
+subtract	183	33 - 22 = 1	1	16
+subtract	184	72 - 39 = 3	3	18
+subtract	185	71 - 58 = 1	3	18
+subtract	186	79 - 36 = 4	3	18
+subtract	187	75 - 37 = 3	8	23
+subtract	188	49 - 15 = 3	4	19
+subtract	189	69 - 12 = 5	7	22
+subtract	190	49 - 18 = 3	1	16
+subtract	191	69 - 42 = 2	7	22
+subtract	192	59 - 12 = 4	7	22
+subtract	193	62 - 27 = 3	5	20
+subtract	194	52 - 35 = 1	7	22
+subtract	195	74 - 44 = 3	0	15
+subtract	196	87 - 17 = 7	0	15
+subtract	197	64 - 19 = 4	5	20
+subtract	198	74 - 12 = 6	2	17
+subtract	199	90 - 32 = 5	8	23
+subtract	200	86 - 45 = 4	1	16
+subtract	201	92 - 55 = 3	7	22
+subtract	202	65 - 37 = 2	8	23
+subtract	203	64 - 21 = 4	3	18
+subtract	204	93 - 70 = 2	3	18
+subtract	205	43 - 20 = 2	3	18
+subtract	206	52 - 15 = 3	7	22
+subtract	207	41 - 30 = 1	1	16
+subtract	208	68 - 39 = 2	9	24
+subtract	209	40 - 27 = 1	3	18
+subtract	210	76 - 14 = 6	2	17
+subtract	211	67 - 19 = 4	8	23
+subtract	212	85 - 27 = 5	8	23
+subtract	213	47 - 36 = 1	1	16
+subtract	214	34 - 18 = 1	6	21
+subtract	215	44 - 30 = 1	4	19
+subtract	216	94 - 30 = 6	4	19
+subtract	217	78 - 53 = 2	5	20
+subtract	218	77 - 61 = 1	6	21
+subtract	219	90 - 30 = 6	0	15
+subtract	220	77 - 30 = 4	7	22
+subtract	221	85 - 21 = 6	4	19
+subtract	222	84 - 51 = 3	3	18
+subtract	223	71 - 53 = 1	8	23
+subtract	224	99 - 42 = 5	7	22
+subtract	225	78 - 67 = 1	1	16
+subtract	226	26 - 10 = 1	6	21
+subtract	227	63 - 51 = 1	2	17
+subtract	228	75 - 13 = 6	2	17
+subtract	229	94 - 57 = 3	7	22
+subtract	230	79 - 37 = 4	2	17
+subtract	231	74 - 47 = 2	7	22
+subtract	232	82 - 41 = 4	1	16
+subtract	233	80 - 32 = 4	8	23
+subtract	234	82 - 10 = 7	2	17
+subtract	235	96 - 48 = 4	8	23
+subtract	236	88 - 71 = 1	7	22
+subtract	237	70 - 35 = 3	5	20
+subtract	238	66 - 30 = 3	6	21
+subtract	239	63 - 38 = 2	5	20
+subtract	240	85 - 74 = 1	1	16
+subtract	241	88 - 41 = 4	7	22
+subtract	242	96 - 38 = 5	8	23
+subtract	243	51 - 25 = 2	6	21
+subtract	244	90 - 10 = 8	0	15
+subtract	245	78 - 59 = 1	9	24
+subtract	246	92 - 68 = 2	4	19
+subtract	247	89 - 74 = 1	5	20
+subtract	248	68 - 34 = 3	4	19
+subtract	249	85 - 73 = 1	2	17
+subtract	250	22 - 12 = 1	0	15
+subtract	251	39 - 12 = 2	7	22
+subtract	252	97 - 52 = 4	5	20
+subtract	253	47 - 22 = 2	5	20
+subtract	254	84 - 11 = 7	3	18
+subtract	255	48 - 17 = 3	1	16
+subtract	256	97 - 74 = 2	3	18
+subtract	257	91 - 59 = 3	2	17
+subtract	258	94 - 31 = 6	3	18
+subtract	259	68 - 45 = 2	3	18
+subtract	260	90 - 17 = 7	3	18
+subtract	261	39 - 25 = 1	4	19
+subtract	262	99 - 79 = 2	0	15
+subtract	263	64 - 26 = 3	8	23
+subtract	264	89 - 14 = 7	5	20
+subtract	265	67 - 56 = 1	1	16
+subtract	266	71 - 17 = 5	4	19
+subtract	267	78 - 14 = 6	4	19
+subtract	268	32 - 21 = 1	1	16
+subtract	269	47 - 15 = 3	2	17
+subtract	270	64 - 14 = 5	0	15
+subtract	271	57 - 31 = 2	6	21
+subtract	272	77 - 15 = 6	2	17
+subtract	273	55 - 14 = 4	1	16
+subtract	274	45 - 28 = 1	7	22
+subtract	275	86 - 75 = 1	1	16
+subtract	276	77 - 27 = 5	0	15
+subtract	277	93 - 20 = 7	3	18
+subtract	278	55 - 33 = 2	2	17
+subtract	279	88 - 49 = 3	9	24
+subtract	280	50 - 31 = 1	9	24
+subtract	281	57 - 46 = 1	1	16
+subtract	282	65 - 22 = 4	3	18
+subtract	283	62 - 43 = 1	9	24
+subtract	284	92 - 58 = 3	4	19
+subtract	285	81 - 32 = 4	9	24
+subtract	286	56 - 23 = 3	3	18
+subtract	287	89 - 73 = 1	6	21
+subtract	288	95 - 69 = 2	6	21
+subtract	289	57 - 16 = 4	1	16
+subtract	290	93 - 60 = 3	3	18
+subtract	291	95 - 49 = 4	6	21
+subtract	292	53 - 35 = 1	8	23
+subtract	293	78 - 41 = 3	7	22
+subtract	294	92 - 27 = 6	5	20
+subtract	295	45 - 22 = 2	3	18
+subtract	296	80 - 57 = 2	3	18
+subtract	297	75 - 41 = 3	4	19
+subtract	298	82 - 68 = 1	4	19
+subtract	299	28 - 16 = 1	2	17
+subtract	300	26 - 14 = 1	2	17
+subtract	301	72 - 46 = 2	6	21
+subtract	302	67 - 46 = 2	1	16
+subtract	303	86 - 53 = 3	3	18
+subtract	304	81 - 46 = 3	5	20
+subtract	305	97 - 15 = 8	2	17
+subtract	306	92 - 33 = 5	9	24
+subtract	307	94 - 74 = 2	0	15
+subtract	308	57 - 25 = 3	2	17
+subtract	309	78 - 33 = 4	5	20
+subtract	310	55 - 36 = 1	9	24
+subtract	311	86 - 16 = 7	0	15
+subtract	312	93 - 26 = 6	7	22
+subtract	313	86 - 11 = 7	5	20
+subtract	314	87 - 15 = 7	2	17
+subtract	315	78 - 31 = 4	7	22
+subtract	316	93 - 67 = 2	6	21
+subtract	317	78 - 63 = 1	5	20
+subtract	318	99 - 21 = 7	8	23
+subtract	319	58 - 11 = 4	7	22
+subtract	320	88 - 53 = 3	5	20
+subtract	321	65 - 39 = 2	6	21
+subtract	322	93 - 46 = 4	7	22
+subtract	323	84 - 61 = 2	3	18
+subtract	324	50 - 39 = 1	1	16
+subtract	325	93 - 13 = 8	0	15
+subtract	326	89 - 39 = 5	0	15
+subtract	327	41 - 13 = 2	8	23
+subtract	328	45 - 31 = 1	4	19
+subtract	329	82 - 51 = 3	1	16
+subtract	330	82 - 23 = 5	9	24
+subtract	331	67 - 27 = 4	0	15
+subtract	332	50 - 20 = 3	0	15
+subtract	333	87 - 42 = 4	5	20
+subtract	334	97 - 18 = 7	9	24
+subtract	335	92 - 21 = 7	1	16
+subtract	336	47 - 31 = 1	6	21
+subtract	337	98 - 50 = 4	8	23
+subtract	338	80 - 58 = 2	2	17
+subtract	339	71 - 37 = 3	4	19
+subtract	340	40 - 21 = 1	9	24
+subtract	341	76 - 38 = 3	8	23
+subtract	342	92 - 70 = 2	2	17
+subtract	343	88 - 47 = 4	1	16
+subtract	344	81 - 23 = 5	8	23
+subtract	345	99 - 67 = 3	2	17
+subtract	346	80 - 17 = 6	3	18
+subtract	347	74 - 32 = 4	2	17
+subtract	348	66 - 22 = 4	4	19
+subtract	349	96 - 13 = 8	3	18
+subtract	350	43 - 28 = 1	5	20
+subtract	351	52 - 37 = 1	5	20
+subtract	352	92 - 18 = 7	4	19
+subtract	353	97 - 43 = 5	4	19
+subtract	354	59 - 42 = 1	7	22
+subtract	355	94 - 55 = 3	9	24
+subtract	356	37 - 25 = 1	2	17
+subtract	357	28 - 11 = 1	7	22
+subtract	358	93 - 28 = 6	5	20
+subtract	359	86 - 30 = 5	6	21
+subtract	360	98 - 61 = 3	7	22
+subtract	361	70 - 39 = 3	1	16
+subtract	362	70 - 44 = 2	6	21
+subtract	363	92 - 62 = 3	0	15
+subtract	364	69 - 41 = 2	8	23
+subtract	365	79 - 25 = 5	4	19
+subtract	366	94 - 75 = 1	9	24
+subtract	367	74 - 51 = 2	3	18
+subtract	368	62 - 37 = 2	5	20
+subtract	369	69 - 36 = 3	3	18
+subtract	370	58 - 12 = 4	6	21
+subtract	371	47 - 17 = 3	0	15
+subtract	372	80 - 33 = 4	7	22
+subtract	373	93 - 44 = 4	9	24
+subtract	374	91 - 79 = 1	2	17
+subtract	375	86 - 38 = 4	8	23
+subtract	376	76 - 19 = 5	7	22
+subtract	377	53 - 15 = 3	8	23
+subtract	378	83 - 61 = 2	2	17
+subtract	379	88 - 48 = 4	0	15
+subtract	380	94 - 50 = 4	4	19
+subtract	381	86 - 60 = 2	6	21
+subtract	382	76 - 20 = 5	6	21
+subtract	383	90 - 68 = 2	2	17
+subtract	384	56 - 37 = 1	9	24
+subtract	385	57 - 19 = 3	8	23
+subtract	386	71 - 48 = 2	3	18
+subtract	387	75 - 46 = 2	9	24
+subtract	388	97 - 63 = 3	4	19
+subtract	389	66 - 49 = 1	7	22
+subtract	390	81 - 25 = 5	6	21
+subtract	391	38 - 15 = 2	3	18
+subtract	392	58 - 42 = 1	6	21
+subtract	393	87 - 75 = 1	2	17
+subtract	394	51 - 34 = 1	7	22
+subtract	395	52 - 11 = 4	1	16
+subtract	396	91 - 78 = 1	3	18
+subtract	397	97 - 57 = 4	0	15
+subtract	398	84 - 13 = 7	1	16
+subtract	399	35 - 17 = 1	8	23
+subtract	400	62 - 28 = 3	4	19
+subtract	401	82 - 19 = 6	3	18
+subtract	402	60 - 17 = 4	3	18
+subtract	403	62 - 49 = 1	3	18
+subtract	404	93 - 81 = 1	2	17
+subtract	405	79 - 40 = 3	9	24
+subtract	406	67 - 28 = 3	9	24
+subtract	407	52 - 29 = 2	3	18
+subtract	408	56 - 19 = 3	7	22
+subtract	409	39 - 22 = 1	7	22
+subtract	410	37 - 26 = 1	1	16
+subtract	411	63 - 24 = 3	9	24
+subtract	412	66 - 36 = 3	0	15
+subtract	413	81 - 54 = 2	7	22
+subtract	414	76 - 48 = 2	8	23
+subtract	415	89 - 48 = 4	1	16
+subtract	416	74 - 31 = 4	3	18
+subtract	417	76 - 54 = 2	2	17
+subtract	418	73 - 19 = 5	4	19
+subtract	419	73 - 59 = 1	4	19
+subtract	420	71 - 61 = 1	0	15
+subtract	421	59 - 34 = 2	5	20
+subtract	422	50 - 29 = 2	1	16
+subtract	423	90 - 13 = 7	7	22
+subtract	424	27 - 15 = 1	2	17
+subtract	425	23 - 12 = 1	1	16
+subtract	426	76 - 49 = 2	7	22
+subtract	427	33 - 23 = 1	0	15
+subtract	428	48 - 18 = 3	0	15
+subtract	429	76 - 57 = 1	9	24
+subtract	430	62 - 40 = 2	2	17
+subtract	431	60 - 34 = 2	6	21
+subtract	432	26 - 12 = 1	4	19
+subtract	433	80 - 28 = 5	2	17
+subtract	434	60 - 40 = 2	0	15
+subtract	435	86 - 12 = 7	4	19
+subtract	436	74 - 42 = 3	2	17
+subtract	437	95 - 71 = 2	4	19
+subtract	438	69 - 18 = 5	1	16
+subtract	439	97 - 17 = 8	0	15
+subtract	440	74 - 15 = 5	9	24
+subtract	441	57 - 37 = 2	0	15
+subtract	442	71 - 59 = 1	2	17
+subtract	443	52 - 24 = 2	8	23
+subtract	444	83 - 19 = 6	4	19
+subtract	445	76 - 45 = 3	1	16
+subtract	446	46 - 31 = 1	5	20
+subtract	447	84 - 12 = 7	2	17
+subtract	448	28 - 18 = 1	0	15
+subtract	449	68 - 48 = 2	0	15
+subtract	450	42 - 13 = 2	9	24
+subtract	451	77 - 17 = 6	0	15
+subtract	452	98 - 66 = 3	2	17
+subtract	453	90 - 14 = 7	6	21
+subtract	454	78 - 47 = 3	1	16
+subtract	455	45 - 16 = 2	9	24
+subtract	456	65 - 38 = 2	7	22
+subtract	457	81 - 35 = 4	6	21
+subtract	458	58 - 22 = 3	6	21
+subtract	459	69 - 43 = 2	6	21
+subtract	460	61 - 46 = 1	5	20
+subtract	461	89 - 78 = 1	1	16
+subtract	462	59 - 30 = 2	9	24
+subtract	463	80 - 27 = 5	3	18
+subtract	464	98 - 27 = 7	1	16
+subtract	465	45 - 27 = 1	8	23
+subtract	466	89 - 51 = 3	8	23
+subtract	467	83 - 37 = 4	6	21
+subtract	468	88 - 50 = 3	8	23
+subtract	469	88 - 61 = 2	7	22
+subtract	470	84 - 29 = 5	5	20
+subtract	471	81 - 30 = 5	1	16
+subtract	472	84 - 31 = 5	3	18
+subtract	473	97 - 21 = 7	6	21
+subtract	474	92 - 23 = 6	9	24
+subtract	475	85 - 49 = 3	6	21
+subtract	476	90 - 63 = 2	7	22
+subtract	477	33 - 19 = 1	4	19
+subtract	478	47 - 14 = 3	3	18
+subtract	479	60 - 21 = 3	9	24
+subtract	480	87 - 70 = 1	7	22
+subtract	481	45 - 10 = 3	5	20
+subtract	482	94 - 33 = 6	1	16
+subtract	483	30 - 15 = 1	5	20
+subtract	484	87 - 13 = 7	4	19
+subtract	485	72 - 26 = 4	6	21
+subtract	486	63 - 15 = 4	8	23
+subtract	487	33 - 17 = 1	6	21
+subtract	488	63 - 40 = 2	3	18
+subtract	489	70 - 60 = 1	0	15
+subtract	490	57 - 17 = 4	0	15
+subtract	491	39 - 24 = 1	5	20
+subtract	492	51 - 24 = 2	7	22
+subtract	493	88 - 58 = 3	0	15
+subtract	494	67 - 24 = 4	3	18
+subtract	495	92 - 42 = 5	0	15
+subtract	496	88 - 78 = 1	0	15
+subtract	497	71 - 44 = 2	7	22
+subtract	498	86 - 46 = 4	0	15
+subtract	499	95 - 81 = 1	4	19
+adjacent	0	93 - 35 = 5	8	23
+adjacent	1	67 - 51 = 1	6	21
+adjacent	2	48 - 37 = 1	1	16
+adjacent	3	97 - 76 = 2	1	16
+adjacent	4	49 - 28 = 2	1	16
+adjacent	5	94 - 40 = 5	4	19
+adjacent	6	65 - 50 = 1	5	20
+adjacent	7	50 - 21 = 2	9	24
+adjacent	8	76 - 21 = 5	5	20
+adjacent	9	32 - 11 = 2	1	16
+adjacent	10	56 - 35 = 2	1	16
+adjacent	11	91 - 47 = 4	4	19
+adjacent	12	88 - 14 = 7	4	19
+adjacent	13	99 - 22 = 7	7	22
+adjacent	14	55 - 41 = 1	4	19
+adjacent	15	93 - 30 = 6	3	18
+adjacent	16	40 - 29 = 1	1	16
+adjacent	17	98 - 81 = 1	7	22
+adjacent	18	81 - 49 = 3	2	17
+adjacent	19	86 - 19 = 6	7	22
+adjacent	20	39 - 27 = 1	2	17
+adjacent	21	75 - 36 = 3	9	24
+adjacent	22	85 - 63 = 2	2	17
+adjacent	23	65 - 20 = 4	5	20
+adjacent	24	74 - 28 = 4	6	21
+adjacent	25	78 - 21 = 5	7	22
+adjacent	26	88 - 74 = 1	4	19
+adjacent	27	87 - 45 = 4	2	17
+adjacent	28	58 - 17 = 4	1	16
+adjacent	29	85 - 44 = 4	1	16
+adjacent	30	91 - 50 = 4	1	16
+adjacent	31	99 - 41 = 5	8	23
+adjacent	32	84 - 32 = 5	2	17
+adjacent	33	46 - 25 = 2	1	16
+adjacent	34	79 - 63 = 1	6	21
+adjacent	35	90 - 54 = 3	6	21
+adjacent	36	98 - 41 = 5	7	22
+adjacent	37	99 - 26 = 7	3	18
+adjacent	38	82 - 39 = 4	3	18
+adjacent	39	85 - 62 = 2	3	18
+adjacent	40	58 - 41 = 1	7	22
+adjacent	41	68 - 28 = 4	0	15
+adjacent	42	94 - 44 = 5	0	15
+adjacent	43	79 - 60 = 1	9	24
+adjacent	44	44 - 21 = 2	3	18
+adjacent	45	86 - 71 = 1	5	20
+adjacent	46	51 - 40 = 1	1	16
+adjacent	47	84 - 16 = 6	8	23
+adjacent	48	82 - 59 = 2	3	18
+adjacent	49	91 - 46 = 4	5	20
+adjacent	50	29 - 14 = 1	5	20
+adjacent	51	96 - 36 = 6	0	15
+adjacent	52	89 - 50 = 3	9	24
+adjacent	53	80 - 29 = 5	1	16
+adjacent	54	79 - 50 = 2	9	24
+adjacent	55	61 - 13 = 4	8	23
+adjacent	56	93 - 40 = 5	3	18
+adjacent	57	87 - 40 = 4	7	22
+adjacent	58	84 - 19 = 6	5	20
+adjacent	59	80 - 16 = 6	4	19
+adjacent	60	81 - 41 = 4	0	15
+adjacent	61	85 - 43 = 4	2	17
+adjacent	62	57 - 38 = 1	9	24
+adjacent	63	97 - 48 = 4	9	24
+adjacent	64	93 - 15 = 7	8	23
+adjacent	65	97 - 40 = 5	7	22
+adjacent	66	34 - 15 = 1	9	24
+adjacent	67	91 - 24 = 6	7	22
+adjacent	68	80 - 64 = 1	6	21
+adjacent	69	85 - 67 = 1	8	23
+adjacent	70	91 - 12 = 7	9	24
+adjacent	71	29 - 17 = 1	2	17
+adjacent	72	30 - 18 = 1	2	17
+adjacent	73	84 - 55 = 2	9	24
+adjacent	74	72 - 20 = 5	2	17
+adjacent	75	75 - 61 = 1	4	19
+adjacent	76	91 - 66 = 2	5	20
+adjacent	77	90 - 76 = 1	4	19
+adjacent	78	89 - 55 = 3	4	19
+adjacent	79	27 - 10 = 1	7	22
+adjacent	80	54 - 18 = 3	6	21
+adjacent	81	67 - 21 = 4	6	21
+adjacent	82	98 - 76 = 2	2	17
+adjacent	83	43 - 25 = 1	8	23
+adjacent	84	65 - 13 = 5	2	17
+adjacent	85	91 - 39 = 5	2	17
+adjacent	86	66 - 34 = 3	2	17
+adjacent	87	82 - 60 = 2	2	17
+adjacent	88	83 - 62 = 2	1	16
+adjacent	89	48 - 16 = 3	2	17
+adjacent	90	90 - 72 = 1	8	23
+adjacent	91	97 - 36 = 6	1	16
+adjacent	92	77 - 10 = 6	7	22
+adjacent	93	60 - 38 = 2	2	17
+adjacent	94	58 - 10 = 4	8	23
+adjacent	95	54 - 38 = 1	6	21
+adjacent	96	97 - 78 = 1	9	24
+adjacent	97	77 - 23 = 5	4	19
+adjacent	98	72 - 53 = 1	9	24
+adjacent	99	49 - 21 = 2	8	23
+adjacent	100	92 - 48 = 4	4	19
+adjacent	101	81 - 11 = 7	0	15
+adjacent	102	85 - 15 = 7	0	15
+adjacent	103	47 - 27 = 2	0	15
+adjacent	104	85 - 10 = 7	5	20
+adjacent	105	37 - 21 = 1	6	21
+adjacent	106	83 - 66 = 1	7	22
+adjacent	107	87 - 56 = 3	1	16
+adjacent	108	40 - 14 = 2	6	21
+adjacent	109	98 - 19 = 7	9	24
+adjacent	110	42 - 29 = 1	3	18
+adjacent	111	58 - 31 = 2	7	22
+adjacent	112	98 - 18 = 8	0	15
+adjacent	113	44 - 26 = 1	8	23
+adjacent	114	39 - 17 = 2	2	17
+adjacent	115	85 - 66 = 1	9	24
+adjacent	116	97 - 69 = 2	8	23
+adjacent	117	87 - 28 = 5	9	24
+adjacent	118	75 - 43 = 3	2	17
+adjacent	119	54 - 30 = 2	4	19
+adjacent	120	63 - 31 = 3	2	17
+adjacent	121	90 - 55 = 3	5	20
+adjacent	122	98 - 16 = 8	2	17
+adjacent	123	92 - 28 = 6	4	19
+adjacent	124	30 - 20 = 1	0	15
+adjacent	125	91 - 54 = 3	7	22
+adjacent	126	99 - 88 = 1	1	16
+adjacent	127	95 - 64 = 3	1	16
+adjacent	128	54 - 31 = 2	3	18
+adjacent	129	73 - 24 = 4	9	24
+adjacent	130	97 - 72 = 2	5	20
+adjacent	131	84 - 68 = 1	6	21
+adjacent	132	81 - 33 = 4	8	23
+adjacent	133	92 - 34 = 5	8	23
+adjacent	134	86 - 55 = 3	1	16
+adjacent	135	90 - 71 = 1	9	24
+adjacent	136	97 - 38 = 5	9	24
+adjacent	137	68 - 13 = 5	5	20
+adjacent	138	75 - 52 = 2	3	18
+adjacent	139	86 - 13 = 7	3	18
+adjacent	140	96 - 60 = 3	6	21
+adjacent	141	51 - 12 = 3	9	24
+adjacent	142	51 - 39 = 1	2	17
+adjacent	143	98 - 24 = 7	4	19
+adjacent	144	86 - 73 = 1	3	18
+adjacent	145	51 - 16 = 3	5	20
+adjacent	146	72 - 28 = 4	4	19
+adjacent	147	85 - 14 = 7	1	16
+adjacent	148	72 - 57 = 1	5	20
+adjacent	149	81 - 67 = 1	4	19
+adjacent	150	76 - 58 = 1	8	23
+adjacent	151	89 - 71 = 1	8	23
+adjacent	152	34 - 23 = 1	1	16
+adjacent	153	64 - 15 = 4	9	24
+adjacent	154	83 - 71 = 1	2	17
+adjacent	155	73 - 38 = 3	5	20
+adjacent	156	81 - 45 = 3	6	21
+adjacent	157	80 - 40 = 4	0	15
+adjacent	158	62 - 19 = 4	3	18
+adjacent	159	59 - 39 = 2	0	15
+adjacent	160	65 - 21 = 4	4	19
+adjacent	161	87 - 62 = 2	5	20
+adjacent	162	80 - 26 = 5	4	19
+adjacent	163	72 - 17 = 5	5	20
+adjacent	164	63 - 17 = 4	6	21
+adjacent	165	44 - 11 = 3	3	18
+adjacent	166	88 - 36 = 5	2	17
+adjacent	167	75 - 26 = 4	9	24
+adjacent	168	52 - 33 = 1	9	24
+adjacent	169	68 - 53 = 1	5	20
+adjacent	170	77 - 32 = 4	5	20
+adjacent	171	82 - 40 = 4	2	17
+adjacent	172	96 - 53 = 4	3	18
+adjacent	173	47 - 16 = 3	1	16
+adjacent	174	94 - 67 = 2	7	22
+adjacent	175	25 - 15 = 1	0	15
+adjacent	176	76 - 50 = 2	6	21
+adjacent	177	88 - 62 = 2	6	21
+adjacent	178	74 - 53 = 2	1	16
+adjacent	179	99 - 62 = 3	7	22
+adjacent	180	96 - 11 = 8	5	20
+adjacent	181	70 - 26 = 4	4	19
+adjacent	182	62 - 35 = 2	7	22
+adjacent	183	97 - 45 = 5	2	17
+adjacent	184	54 - 11 = 4	3	18
+adjacent	185	70 - 33 = 3	7	22
+adjacent	186	84 - 57 = 2	7	22
+adjacent	187	48 - 34 = 1	4	19
+adjacent	188	96 - 86 = 1	0	15
+adjacent	189	65 - 47 = 1	8	23
+adjacent	190	75 - 55 = 2	0	15
+adjacent	191	88 - 19 = 6	9	24
+adjacent	192	77 - 12 = 6	5	20
+adjacent	193	89 - 72 = 1	7	22
+adjacent	194	47 - 35 = 1	2	17
+adjacent	195	63 - 44 = 1	9	24
+adjacent	196	53 - 31 = 2	2	17
+adjacent	197	96 - 82 = 1	4	19
+adjacent	198	71 - 36 = 3	5	20
+adjacent	199	99 - 16 = 8	3	18
+adjacent	200	88 - 29 = 5	9	24
+adjacent	201	58 - 25 = 3	3	18
+adjacent	202	88 - 10 = 7	8	23
+adjacent	203	57 - 28 = 2	9	24
+adjacent	204	45 - 34 = 1	1	16
+adjacent	205	54 - 15 = 3	9	24
+adjacent	206	71 - 20 = 5	1	16
+adjacent	207	49 - 37 = 1	2	17
+adjacent	208	54 - 29 = 2	5	20
+adjacent	209	85 - 61 = 2	4	19
+adjacent	210	49 - 26 = 2	3	18
+adjacent	211	53 - 20 = 3	3	18
+adjacent	212	85 - 33 = 5	2	17
+adjacent	213	99 - 39 = 6	0	15
+adjacent	214	84 - 73 = 1	1	16
+adjacent	215	56 - 42 = 1	4	19
+adjacent	216	47 - 30 = 1	7	22
+adjacent	217	80 - 25 = 5	5	20
+adjacent	218	95 - 17 = 7	8	23
+adjacent	219	95 - 76 = 1	9	24
+adjacent	220	36 - 19 = 1	7	22
+adjacent	221	71 - 12 = 5	9	24
+adjacent	222	87 - 29 = 5	8	23
+adjacent	223	70 - 43 = 2	7	22
+adjacent	224	89 - 77 = 1	2	17
+adjacent	225	70 - 15 = 5	5	20
+adjacent	226	81 - 21 = 6	0	15
+adjacent	227	59 - 13 = 4	6	21
+adjacent	228	88 - 64 = 2	4	19
+adjacent	229	81 - 64 = 1	7	22
+adjacent	230	38 - 21 = 1	7	22
+adjacent	231	56 - 13 = 4	3	18
+adjacent	232	43 - 10 = 3	3	18
+adjacent	233	59 - 49 = 1	0	15
+adjacent	234	97 - 77 = 2	0	15
+adjacent	235	67 - 20 = 4	7	22
+adjacent	236	83 - 49 = 3	4	19
+adjacent	237	98 - 63 = 3	5	20
+adjacent	238	33 - 14 = 1	9	24
+adjacent	239	97 - 65 = 3	2	17
+adjacent	240	76 - 63 = 1	3	18
+adjacent	241	74 - 41 = 3	3	18
+adjacent	242	67 - 26 = 4	1	16
+adjacent	243	96 - 45 = 5	1	16
+adjacent	244	94 - 16 = 7	8	23
+adjacent	245	79 - 39 = 4	0	15
+adjacent	246	85 - 50 = 3	5	20
+adjacent	247	71 - 56 = 1	5	20
+adjacent	248	45 - 30 = 1	5	20
+adjacent	249	60 - 30 = 3	0	15
+adjacent	250	60 - 18 = 4	2	17
+adjacent	251	75 - 12 = 6	3	18
+adjacent	252	77 - 49 = 2	8	23
+adjacent	253	76 - 28 = 4	8	23
+adjacent	254	59 - 27 = 3	2	17
+adjacent	255	38 - 11 = 2	7	22
+adjacent	256	74 - 40 = 3	4	19
+adjacent	257	91 - 44 = 4	7	22
+adjacent	258	91 - 27 = 6	4	19
+adjacent	259	87 - 63 = 2	4	19
+adjacent	260	88 - 44 = 4	4	19
+adjacent	261	89 - 49 = 4	0	15
+adjacent	262	94 - 56 = 3	8	23
+adjacent	263	89 - 40 = 4	9	24
+adjacent	264	41 - 21 = 2	0	15
+adjacent	265	67 - 17 = 5	0	15
+adjacent	266	90 - 73 = 1	7	22
+adjacent	267	58 - 32 = 2	6	21
+adjacent	268	81 - 10 = 7	1	16
+adjacent	269	96 - 51 = 4	5	20
+adjacent	270	63 - 21 = 4	2	17
+adjacent	271	76 - 25 = 5	1	16
+adjacent	272	78 - 15 = 6	3	18
+adjacent	273	65 - 42 = 2	3	18
+adjacent	274	70 - 24 = 4	6	21
+adjacent	275	72 - 62 = 1	0	15
+adjacent	276	74 - 62 = 1	2	17
+adjacent	277	93 - 23 = 7	0	15
+adjacent	278	94 - 39 = 5	5	20
+adjacent	279	97 - 67 = 3	0	15
+adjacent	280	71 - 10 = 6	1	16
+adjacent	281	94 - 18 = 7	6	21
+adjacent	282	99 - 85 = 1	4	19
+adjacent	283	97 - 79 = 1	8	23
+adjacent	284	70 - 29 = 4	1	16
+adjacent	285	72 - 54 = 1	8	23
+adjacent	286	96 - 55 = 4	1	16
+adjacent	287	82 - 26 = 5	6	21
+adjacent	288	68 - 16 = 5	2	17
+adjacent	289	41 - 26 = 1	5	20
+adjacent	290	54 - 24 = 3	0	15
+adjacent	291	94 - 49 = 4	5	20
+adjacent	292	97 - 54 = 4	3	18
+adjacent	293	59 - 33 = 2	6	21
+adjacent	294	75 - 39 = 3	6	21
+adjacent	295	81 - 65 = 1	6	21
+adjacent	296	37 - 24 = 1	3	18
+adjacent	297	79 - 30 = 4	9	24
+adjacent	298	61 - 22 = 3	9	24
+adjacent	299	82 - 72 = 1	0	15
+adjacent	300	79 - 31 = 4	8	23
+adjacent	301	93 - 37 = 5	6	21
+adjacent	302	73 - 25 = 4	8	23
+adjacent	303	51 - 21 = 3	0	15
+adjacent	304	63 - 16 = 4	7	22
+adjacent	305	34 - 10 = 2	4	19
+adjacent	306	88 - 72 = 1	6	21
+adjacent	307	80 - 53 = 2	7	22
+adjacent	308	61 - 41 = 2	0	15
+adjacent	309	91 - 55 = 3	6	21
+adjacent	310	93 - 58 = 3	5	20
+adjacent	311	85 - 22 = 6	3	18
+adjacent	312	44 - 17 = 2	7	22
+adjacent	313	24 - 11 = 1	3	18
+adjacent	314	98 - 47 = 5	1	16
+adjacent	315	86 - 49 = 3	7	22
+adjacent	316	94 - 70 = 2	4	19
+adjacent	317	39 - 10 = 2	9	24
+adjacent	318	69 - 38 = 3	1	16
+adjacent	319	46 - 17 = 2	9	24
+adjacent	320	78 - 44 = 3	4	19
+adjacent	321	62 - 12 = 5	0	15
+adjacent	322	43 - 12 = 3	1	16
+adjacent	323	43 - 11 = 3	2	17
+adjacent	324	85 - 39 = 4	6	21
+adjacent	325	84 - 38 = 4	6	21
+adjacent	326	74 - 38 = 3	6	21
+adjacent	327	42 - 22 = 2	0	15
+adjacent	328	49 - 10 = 3	9	24
+adjacent	329	47 - 20 = 2	7	22
+adjacent	330	93 - 82 = 1	1	16
+adjacent	331	73 - 10 = 6	3	18
+adjacent	332	96 - 18 = 7	8	23
+adjacent	333	88 - 32 = 5	6	21
+adjacent	334	78 - 52 = 2	6	21
+adjacent	335	79 - 32 = 4	7	22
+adjacent	336	56 - 43 = 1	3	18
+adjacent	337	79 - 10 = 6	9	24
+adjacent	338	97 - 86 = 1	1	16
+adjacent	339	78 - 42 = 3	6	21
+adjacent	340	55 - 28 = 2	7	22
+adjacent	341	76 - 60 = 1	6	21
+adjacent	342	73 - 45 = 2	8	23
+adjacent	343	60 - 36 = 2	4	19
+adjacent	344	76 - 36 = 4	0	15
+adjacent	345	38 - 20 = 1	8	23
+adjacent	346	92 - 26 = 6	6	21
+adjacent	347	59 - 11 = 4	8	23
+adjacent	348	48 - 33 = 1	5	20
+adjacent	349	42 - 27 = 1	5	20
+adjacent	350	63 - 45 = 1	8	23
+adjacent	351	91 - 51 = 4	0	15
+adjacent	352	47 - 33 = 1	4	19
+adjacent	353	85 - 19 = 6	6	21
+adjacent	354	79 - 16 = 6	3	18
+adjacent	355	99 - 74 = 2	5	20
+adjacent	356	86 - 33 = 5	3	18
+adjacent	357	90 - 33 = 5	7	22
+adjacent	358	98 - 51 = 4	7	22
+adjacent	359	53 - 17 = 3	6	21
+adjacent	360	87 - 61 = 2	6	21
+adjacent	361	61 - 38 = 2	3	18
+adjacent	362	59 - 25 = 3	4	19
+adjacent	363	73 - 44 = 2	9	24
+adjacent	364	87 - 32 = 5	5	20
+adjacent	365	68 - 14 = 5	4	19
+adjacent	366	56 - 39 = 1	7	22
+adjacent	367	51 - 38 = 1	3	18
+adjacent	368	95 - 35 = 6	0	15
+adjacent	369	98 - 20 = 7	8	23
+adjacent	370	94 - 64 = 3	0	15
+adjacent	371	44 - 13 = 3	1	16
+adjacent	372	58 - 40 = 1	8	23
+adjacent	373	85 - 55 = 3	0	15
+adjacent	374	95 - 27 = 6	8	23
+adjacent	375	39 - 21 = 1	8	23
+adjacent	376	84 - 20 = 6	4	19
+adjacent	377	91 - 15 = 7	6	21
+adjacent	378	94 - 69 = 2	5	20
+adjacent	379	84 - 42 = 4	2	17
+adjacent	380	51 - 32 = 1	9	24
+adjacent	381	81 - 47 = 3	4	19
+adjacent	382	49 - 20 = 2	9	24
+adjacent	383	60 - 29 = 3	1	16
+adjacent	384	76 - 44 = 3	2	17
+adjacent	385	53 - 25 = 2	8	23
+adjacent	386	81 - 31 = 5	0	15
+adjacent	387	48 - 32 = 1	6	21
+adjacent	388	70 - 25 = 4	5	20
+adjacent	389	64 - 37 = 2	7	22
+adjacent	390	67 - 34 = 3	3	18
+adjacent	391	45 - 17 = 2	8	23
+adjacent	392	97 - 44 = 5	3	18
+adjacent	393	90 - 20 = 7	0	15
+adjacent	394	77 - 43 = 3	4	19
+adjacent	395	80 - 60 = 2	0	15
+adjacent	396	74 - 52 = 2	2	17
+adjacent	397	98 - 15 = 8	3	18
+adjacent	398	59 - 41 = 1	8	23
+adjacent	399	98 - 57 = 4	1	16
+fit_geo	0	The capital of Bulgaria is	 Sofia	78563
+fit_geo	1	The capital of Chile is	 Santiago	54578
+fit_geo	2	The capital of Spain is	 Madrid	24081
+fit_geo	3	The capital of Belgium is	 Brussels	37169
+fit_geo	4	The capital of Mexico is	 Mexico City	12270
+fit_geo	5	The capital of Poland is	 Warsaw	72176
+fit_geo	6	The capital of Romania is	 Bucharest	33278
+fit_geo	7	The capital of Cuba is	 Havana	85875
+fit_geo	8	The capital of Nepal is	 Kathmandu	32895
+fit_geo	9	The capital of Australia is	 Canberra	68790
+fit_geo	10	The capital of Iceland is	 Reykjavik	48212
+fit_geo	11	The capital of Japan is	 Tokyo	26194
+fit_geo	12	The capital of Serbia is	 Belgrade	7828
+fit_geo	13	The capital of Turkey is	 Ankara	70244
+fit_geo	14	The capital of Ireland is	 Dublin	32877
+fit_geo	15	The capital of Germany is	 Berlin	19846
+fit_geo	16	The capital of China is	 Beijing	26549
+fit_geo	17	The capital of Pakistan is	 Islamabad	91432
+fit_geo	18	The capital of Greece is	 Athens	45826
+fit_geo	19	The capital of Peru is	 Lima	61953
+fit_geo	20	The capital of Vietnam is	 Hanoi	472
+fit_geo	21	The capital of England is	 London	7148
+fit_geo	22	The capital of Kenya is	 Nairobi	96525
+fit_geo	23	The capital of Morocco is	 Rabat	35724
+capitals	0	The capital of Norway is	 Oslo	57858
+capitals	1	The capital of Thailand is	 Bangkok	59016
+capitals	2	The capital of Sweden is	 Stockholm	52082
+capitals	3	The capital of Canada is	 Ottawa	32166
+capitals	4	The capital of Russia is	 Moscow	22415
+capitals	5	The capital of Jordan is	 Amman	3303
+capitals	6	The capital of Argentina is	 Buenos Aires	68073
+capitals	7	The capital of Indonesia is	 Jakarta	63033
+capitals	8	The capital of India is	 New Delhi	1532
+capitals	9	The capital of Colombia is	 Bogotá	41548
+capitals	10	The capital of Italy is	 Rome	21718
+capitals	11	The capital of Austria is	 Vienna	46287
+capitals	12	The capital of France is	 Paris	12095
+capitals	13	The capital of Iran is	 Tehran	52695
+capitals	14	The capital of Iraq is	 Baghdad	55218
+capitals	15	The capital of Hungary is	 Budapest	69595
+capitals	16	The capital of Ukraine is	 Kyiv	22878
+capitals	17	The capital of Denmark is	 Copenhagen	63061
+capitals	18	The capital of Bangladesh is	 Dhaka	43227
+capitals	19	The capital of Cambodia is	 Phnom Penh	2350
+capitals	20	The capital of Portugal is	 Lisbon	80701
+capitals	21	The capital of Egypt is	 Cairo	52550
+capitals	22	The capital of Finland is	 Helsinki	76334
+capitals	23	The capital of Brazil is	 Brasília	61124
+anchor	0	The capital of Albania is		-1
+anchor	1	The capital of Algeria is		-1
+anchor	2	The capital of Andorra is		-1
+anchor	3	The capital of Angola is		-1
+anchor	4	The capital of Armenia is		-1
+anchor	5	The capital of Azerbaijan is		-1
+anchor	6	The capital of Bahamas is		-1
+anchor	7	The capital of Bahrain is		-1
+anchor	8	The capital of Barbados is		-1
+anchor	9	The capital of Belarus is		-1
+anchor	10	The capital of Belize is		-1
+anchor	11	The capital of Benin is		-1
+anchor	12	The capital of Bhutan is		-1
+anchor	13	The capital of Bolivia is		-1
+anchor	14	The capital of Botswana is		-1
+anchor	15	The capital of Brunei is		-1
+anchor	16	The capital of Burundi is		-1
+anchor	17	The capital of Cameroon is		-1
+anchor	18	The capital of Chad is		-1
+anchor	19	The capital of Croatia is		-1
+anchor	20	The capital of Cyprus is		-1
+anchor	21	The capital of Czechia is		-1
+anchor	22	The capital of Djibouti is		-1
+anchor	23	The capital of Dominica is		-1
+anchor	24	The capital of Ecuador is		-1
+anchor	25	The capital of Eritrea is		-1
+anchor	26	The capital of Estonia is		-1
+anchor	27	The capital of Eswatini is		-1
+anchor	28	The capital of Ethiopia is		-1
+anchor	29	The capital of Fiji is		-1
+anchor	30	The capital of Gabon is		-1
+anchor	31	The capital of Gambia is		-1
+anchor	32	The capital of Georgia is		-1
+anchor	33	The capital of Ghana is		-1
+anchor	34	The capital of Grenada is		-1
+anchor	35	The capital of Guatemala is		-1
+anchor	36	The capital of Guinea is		-1
+anchor	37	The capital of Guyana is		-1
+anchor	38	The capital of Haiti is		-1
+anchor	39	The capital of Honduras is		-1
+anchor	40	The capital of Israel is		-1
+anchor	41	The capital of Jamaica is		-1
+anchor	42	The capital of Kazakhstan is		-1
+anchor	43	The capital of Kiribati is		-1
+anchor	44	The capital of Kuwait is		-1
+anchor	45	The capital of Kyrgyzstan is		-1
+anchor	46	The capital of Laos is		-1
+anchor	47	The capital of Latvia is		-1
+anchor	48	The capital of Lebanon is		-1
+anchor	49	The capital of Lesotho is		-1
+anchor	50	The capital of Liberia is		-1
+anchor	51	The capital of Libya is		-1
+anchor	52	The capital of Liechtenstein is		-1
+anchor	53	The capital of Lithuania is		-1
+anchor	54	The capital of Luxembourg is		-1
+anchor	55	The capital of Madagascar is		-1
+anchor	56	The capital of Malawi is		-1
+anchor	57	The capital of Malaysia is		-1
+anchor	58	The capital of Maldives is		-1
+anchor	59	The capital of Mali is		-1
+anchor	60	The capital of Malta is		-1
+anchor	61	The capital of Mauritania is		-1
+anchor	62	The capital of Mauritius is		-1
+anchor	63	The capital of Micronesia is		-1
+anchor	64	The capital of Moldova is		-1
+anchor	65	The capital of Mongolia is		-1
+anchor	66	The capital of Montenegro is		-1
+anchor	67	The capital of Mozambique is		-1
+anchor	68	The capital of Myanmar is		-1
+anchor	69	The capital of Namibia is		-1
+anchor	70	The capital of Nauru is		-1
+anchor	71	The capital of Netherlands is		-1
+anchor	72	The capital of Nicaragua is		-1
+anchor	73	The capital of Niger is		-1
+anchor	74	The capital of Nigeria is		-1
+anchor	75	The capital of Oman is		-1
+anchor	76	The capital of Palau is		-1
+anchor	77	The capital of Panama is		-1
+anchor	78	The capital of Paraguay is		-1
+anchor	79	The capital of Philippines is		-1
+anchor	80	The capital of Qatar is		-1
+anchor	81	The capital of Rwanda is		-1
+anchor	82	The capital of Samoa is		-1
+anchor	83	The capital of Senegal is		-1
+anchor	84	The capital of Seychelles is		-1
+anchor	85	The capital of Singapore is		-1
+anchor	86	The capital of Slovakia is		-1
+anchor	87	The capital of Slovenia is		-1
+anchor	88	The capital of Somalia is		-1
+anchor	89	The capital of Sudan is		-1
+anchor	90	The capital of Suriname is		-1
+anchor	91	The capital of Switzerland is		-1
+anchor	92	The capital of Syria is		-1
+anchor	93	The capital of Tajikistan is		-1
+anchor	94	The capital of Tanzania is		-1
+anchor	95	The capital of Togo is		-1
+anchor	96	The capital of Tonga is		-1
+anchor	97	The capital of Tunisia is		-1
+anchor	98	The capital of Turkmenistan is		-1
+anchor	99	The capital of Tuvalu is		-1
+anchor	100	The capital of Uganda is		-1
+anchor	101	The capital of Uruguay is		-1
+anchor	102	The capital of Uzbekistan is		-1
+anchor	103	The capital of Vanuatu is		-1
+anchor	104	The capital of Venezuela is		-1
+anchor	105	The capital of Yemen is		-1
+anchor	106	The capital of Zambia is		-1
+anchor	107	The capital of Zimbabwe is		-1
+augment	0	The capital of The is		-1
+augment	1	The capital of System is		-1
+augment	2	The capital of String is		-1
+augment	3	The capital of This is		-1
+augment	4	The capital of Com is		-1
+augment	5	The capital of Con is		-1
+augment	6	The capital of Pro is		-1
+augment	7	The capital of Int is		-1
+augment	8	The capital of You is		-1
+augment	9	The capital of New is		-1
+augment	10	The capital of And is		-1
+augment	11	The capital of For is		-1
+augment	12	The capital of List is		-1
+augment	13	The capital of Res is		-1
+augment	14	The capital of App is		-1
+augment	15	The capital of License is		-1
+augment	16	The capital of But is		-1
+augment	17	The capital of All is		-1
+augment	18	The capital of Cont is		-1
+augment	19	The capital of Get is		-1
+augment	20	The capital of None is		-1
+augment	21	The capital of Ind is		-1
+augment	22	The capital of Americ is		-1
+augment	23	The capital of Man is		-1
+augment	24	The capital of They is		-1
+augment	25	The capital of Set is		-1
+augment	26	The capital of How is		-1
+augment	27	The capital of Gener is		-1
+augment	28	The capital of There is		-1
+augment	29	The capital of Date is		-1
+augment	30	The capital of User is		-1
+augment	31	The capital of Ass is		-1
+augment	32	The capital of Add is		-1
+augment	33	The capital of View is		-1
+augment	34	The capital of Not is		-1
+augment	35	The capital of Log is		-1
+augment	36	The capital of Mar is		-1
+augment	37	The capital of Data is		-1
+augment	38	The capital of File is		-1
+augment	39	The capital of Array is		-1
+augment	40	The capital of Text is		-1
+augment	41	The capital of She is		-1
+augment	42	The capital of That is		-1
+augment	43	The capital of Copyright is		-1
+augment	44	The capital of Can is		-1
+augment	45	The capital of Object is		-1
+augment	46	The capital of True is		-1
+augment	47	The capital of Public is		-1
+augment	48	The capital of With is		-1
+augment	49	The capital of Mon is		-1
+augment	50	The capital of Reg is		-1
+augment	51	The capital of When is		-1
+augment	52	The capital of May is		-1
+augment	53	The capital of Act is		-1
+augment	54	The capital of Class is		-1
+augment	55	The capital of State is		-1
+augment	56	The capital of General is		-1
+augment	57	The capital of Car is		-1
+augment	58	The capital of Med is		-1
+augment	59	The capital of Eng is		-1
+augment	60	The capital of Cal is		-1
+augment	61	The capital of Rep is		-1
+augment	62	The capital of Trump is		-1
+augment	63	The capital of Ste is		-1
+augment	64	The capital of Form is		-1
+augment	65	The capital of Min is		-1
+augment	66	The capital of Test is		-1
+augment	67	The capital of Return is		-1
+augment	68	The capital of Color is		-1
+augment	69	The capital of See is		-1
+augment	70	The capital of What is		-1
+augment	71	The capital of False is		-1
+augment	72	The capital of Free is		-1
+augment	73	The capital of React is		-1
+augment	74	The capital of Per is		-1
+augment	75	The capital of United is		-1
+augment	76	The capital of Pol is		-1
+augment	77	The capital of Part is		-1
+augment	78	The capital of Event is		-1
+augment	79	The capital of Christ is		-1
+augment	80	The capital of American is		-1
+augment	81	The capital of Dec is		-1
+augment	82	The capital of Sub is		-1
+augment	83	The capital of Red is		-1
+augment	84	The capital of John is		-1
+augment	85	The capital of One is		-1
+augment	86	The capital of University is		-1
+augment	87	The capital of Des is		-1
+augment	88	The capital of Post is		-1
+augment	89	The capital of Def is		-1
+augment	90	The capital of Prop is		-1
+augment	91	The capital of End is		-1
+augment	92	The capital of Name is		-1
+augment	93	The capital of Type is		-1
+augment	94	The capital of Game is		-1
+augment	95	The capital of Trans is		-1
+augment	96	The capital of Rec is		-1
+augment	97	The capital of Dis is		-1
+augment	98	The capital of Val is		-1
+augment	99	The capital of Pres is		-1
+augment	100	The capital of Exception is		-1
+augment	101	The capital of Off is		-1
+augment	102	The capital of Time is		-1
+augment	103	The capital of Initial is		-1
+augment	104	The capital of Dep is		-1
+augment	105	The capital of Math is		-1
+augment	106	The capital of States is		-1
+augment	107	The capital of Vector is		-1
+augment	108	The capital of These is		-1
+augment	109	The capital of Create is		-1
+augment	110	The capital of Check is		-1
+augment	111	The capital of Col is		-1
+augment	112	The capital of York is		-1
+augment	113	The capital of God is		-1
+augment	114	The capital of Par is		-1
+augment	115	The capital of Created is		-1
+augment	116	The capital of City is		-1
+augment	117	The capital of West is		-1
+augment	118	The capital of Don is		-1
+augment	119	The capital of Some is		-1
+augment	120	The capital of World is		-1
+augment	121	The capital of Jan is		-1
+augment	122	The capital of However is		-1
+augment	123	The capital of Out is		-1
+augment	124	The capital of Software is		-1
+augment	125	The capital of Mark is		-1
+augment	126	The capital of More is		-1
+augment	127	The capital of Intern is		-1
+augment	128	The capital of Integer is		-1
+augment	129	The capital of Read is		-1
+augment	130	The capital of Cor is		-1
+augment	131	The capital of Sim is		-1
+augment	132	The capital of Count is		-1
+augment	133	The capital of Europe is		-1
+augment	134	The capital of Russ is		-1
+augment	135	The capital of Str is		-1
+augment	136	The capital of Sec is		-1
+augment	137	The capital of Just is		-1
+augment	138	The capital of Error is		-1
+augment	139	The capital of Your is		-1
+augment	140	The capital of Nov is		-1
+augment	141	The capital of After is		-1
+augment	142	The capital of Image is		-1
+augment	143	The capital of House is		-1
+augment	144	The capital of Now is		-1
+augment	145	The capital of Main is		-1
+augment	146	The capital of Bar is		-1
+augment	147	The capital of Dem is		-1
+augment	148	The capital of North is		-1
+augment	149	The capital of President is		-1
+augment	150	The capital of Http is		-1
+augment	151	The capital of Will is		-1
+augment	152	The capital of Inc is		-1
+augment	153	The capital of Message is		-1
+augment	154	The capital of Ent is		-1
+augment	155	The capital of Char is		-1
+augment	156	The capital of South is		-1
+augment	157	The capital of Rob is		-1
+augment	158	The capital of Web is		-1
+augment	159	The capital of Model is		-1
+augment	160	The capital of Oct is		-1
+augment	161	The capital of Rem is		-1
+augment	162	The capital of Aug is		-1
+augment	163	The capital of Pre is		-1
+augment	164	The capital of War is		-1
+augment	165	The capital of Then is		-1
+augment	166	The capital of Foundation is		-1
+augment	167	The capital of Sch is		-1
+augment	168	The capital of Map is		-1
+augment	169	The capital of National is		-1
+augment	170	The capital of Apr is		-1
+augment	171	The capital of Google is		-1
+augment	172	The capital of Microsoft is		-1
+augment	173	The capital of High is		-1
+augment	174	The capital of Point is		-1
+augment	175	The capital of Start is		-1
+augment	176	The capital of America is		-1
+augment	177	The capital of Value is		-1
+augment	178	The capital of Art is		-1
+augment	179	The capital of Returns is		-1
+augment	180	The capital of Please is		-1
+augment	181	The capital of Har is		-1
+augment	182	The capital of Black is		-1
+augment	183	The capital of Open is		-1
+augment	184	The capital of Mich is		-1
+augment	185	The capital of Console is		-1
+augment	186	The capital of His is		-1
+augment	187	The capital of Key is		-1
+augment	188	The capital of Assert is		-1
+augment	189	The capital of Mus is		-1
+augment	190	The capital of Dav is		-1
+augment	191	The capital of Base is		-1
+augment	192	The capital of Service is		-1
+augment	193	The capital of Sen is		-1
+augment	194	The capital of Sept is		-1
+augment	195	The capital of Home is		-1
+augment	196	The capital of News is		-1
+augment	197	The capital of Republic is		-1
+augment	198	The capital of Task is		-1
+augment	199	The capital of Use is		-1
+augment	200	The capital of Brit is		-1
+augment	201	The capital of March is		-1
+augment	202	The capital of First is		-1
+augment	203	The capital of Windows is		-1
+augment	204	The capital of Config is		-1
+augment	205	The capital of June is		-1
+augment	206	The capital of Park is		-1
+augment	207	The capital of From is		-1
+augment	208	The capital of Work is		-1
+augment	209	The capital of Update is		-1
+augment	210	The capital of Input is		-1
+augment	211	The capital of Facebook is		-1
+augment	212	The capital of Component is		-1
+augment	213	The capital of Action is		-1
+augment	214	The capital of Number is		-1
+augment	215	The capital of Our is		-1
+augment	216	The capital of Product is		-1
+augment	217	The capital of Fin is		-1
+augment	218	The capital of Mod is		-1
+augment	219	The capital of Inter is		-1
+augment	220	The capital of Lib is		-1
+augment	221	The capital of Here is		-1
+augment	222	The capital of Function is		-1
+augment	223	The capital of Result is		-1
+augment	224	The capital of Cent is		-1
+augment	225	The capital of Long is		-1
+augment	226	The capital of Group is		-1
+augment	227	The capital of Item is		-1
+augment	228	The capital of Page is		-1
+augment	229	The capital of Any is		-1
+augment	230	The capital of July is		-1
+augment	231	The capital of Port is		-1
+augment	232	The capital of Project is		-1
+augment	233	The capital of White is		-1
+augment	234	The capital of April is		-1
+augment	235	The capital of Center is		-1
+augment	236	The capital of San is		-1
+augment	237	The capital of Department is		-1
+augment	238	The capital of Book is		-1
+augment	239	The capital of Bro is		-1
+augment	240	The capital of German is		-1
+augment	241	The capital of Link is		-1
+augment	242	The capital of Response is		-1
+augment	243	The capital of While is		-1
+augment	244	The capital of Inst is		-1
+augment	245	The capital of Wash is		-1
+augment	246	The capital of Austral is		-1
+augment	247	The capital of Node is		-1
+augment	248	The capital of School is		-1
+augment	249	The capital of Dev is		-1
+augment	250	The capital of January is		-1
+augment	251	The capital of Day is		-1
+augment	252	The capital of Over is		-1
+augment	253	The capital of Version is		-1
+augment	254	The capital of Code is		-1
+augment	255	The capital of September is		-1
+augment	256	The capital of Request is		-1
+augment	257	The capital of August is		-1
+augment	258	The capital of Big is		-1
+augment	259	The capital of King is		-1
+augment	260	The capital of Met is		-1
+augment	261	The capital of Cour is		-1
+augment	262	The capital of Ver is		-1
+augment	263	The capital of Democr is		-1
+augment	264	The capital of Her is		-1
+augment	265	The capital of Health is		-1
+augment	266	The capital of Twitter is		-1
+augment	267	The capital of County is		-1
+augment	268	The capital of Down is		-1
+augment	269	The capital of Sup is		-1
+augment	270	The capital of East is		-1
+augment	271	The capital of English is		-1
+augment	272	The capital of Afr is		-1
+augment	273	The capital of Run is		-1
+augment	274	The capital of Bit is		-1
+augment	275	The capital of Rel is		-1
+augment	276	The capital of Washington is		-1
+augment	277	The capital of Wed is		-1
+augment	278	The capital of October is		-1
+augment	279	The capital of Hash is		-1
+augment	280	The capital of Air is		-1
+augment	281	The capital of Button is		-1
+augment	282	The capital of Friday is		-1
+augment	283	The capital of Table is		-1
+augment	284	The capital of Fire is		-1
+augment	285	The capital of December is		-1
+augment	286	The capital of Street is		-1
+augment	287	The capital of Program is		-1
+augment	288	The capital of Sex is		-1
+augment	289	The capital of November is		-1
+augment	290	The capital of Method is		-1
+augment	291	The capital of Ant is		-1
+augment	292	The capital of Let is		-1
+augment	293	The capital of Israel is		-1
+augment	294	The capital of Card is		-1
+augment	295	The capital of David is		-1
+augment	296	The capital of Comm is		-1
+augment	297	The capital of Ear is		-1
+augment	298	The capital of Back is		-1
+augment	299	The capital of Mat is		-1
+augment	300	The capital of Mag is		-1
+augment	301	The capital of Author is		-1
+augment	302	The capital of Paul is		-1
+augment	303	The capital of Top is		-1
+augment	304	The capital of Show is		-1
+augment	305	The capital of Other is		-1
+augment	306	The capital of Option is		-1
+augment	307	The capital of Design is		-1
+augment	308	The capital of Param is		-1
+augment	309	The capital of Boolean is		-1
+augment	310	The capital of Techn is		-1
+augment	311	The capital of Monday is		-1
+augment	312	The capital of Note is		-1
+augment	313	The capital of California is		-1
+augment	314	The capital of Play is		-1
+augment	315	The capital of Sign is		-1
+augment	316	The capital of Line is		-1
+augment	317	The capital of Double is		-1
+augment	318	The capital of Obama is		-1
+augment	319	The capital of Best is		-1
+augment	320	The capital of Pat is		-1
+augment	321	The capital of Direct is		-1
+augment	322	The capital of Call is		-1
+augment	323	The capital of London is		-1
+augment	324	The capital of Court is		-1
+augment	325	The capital of Phil is		-1
+augment	326	The capital of Associ is		-1
+augment	327	The capital of Convert is		-1
+augment	328	The capital of International is		-1
+augment	329	The capital of Every is		-1
+augment	330	The capital of Order is		-1
+augment	331	The capital of Sql is		-1
+augment	332	The capital of Cong is		-1
+augment	333	The capital of Sunday is		-1
+augment	334	The capital of Also is		-1
+augment	335	The capital of Cons is		-1
+augment	336	The capital of Super is		-1
+augment	337	The capital of Promise is		-1
+augment	338	The capital of Player is		-1
+augment	339	The capital of Del is		-1
+augment	340	The capital of Application is		-1
+augment	341	The capital of Command is		-1
+augment	342	The capital of Ben is		-1
+augment	343	The capital of Person is		-1
+augment	344	The capital of Auth is		-1
+augment	345	The capital of Find is		-1
+augment	346	The capital of February is		-1
+augment	347	The capital of Mac is		-1
+augment	348	The capital of Make is		-1
+augment	349	The capital of Yes is		-1
+augment	350	The capital of Ang is		-1
+augment	351	The capital of Even is		-1
+augment	352	The capital of Power is		-1
+augment	353	The capital of Gold is		-1
+augment	354	The capital of Oper is		-1
+augment	355	The capital of Max is		-1
+augment	356	The capital of Most is		-1
+augment	357	The capital of Law is		-1
+augment	358	The capital of European is		-1
+augment	359	The capital of Illuminate is		-1
+augment	360	The capital of Search is		-1
+augment	361	The capital of Fre is		-1
+augment	362	The capital of Admin is		-1
+augment	363	The capital of Tuesday is		-1
+augment	364	The capital of Initialized is		-1
+augment	365	The capital of Jack is		-1
+augment	366	The capital of Leg is		-1
+augment	367	The capital of Arg is		-1
+augment	368	The capital of Vis is		-1
+augment	369	The capital of Stud is		-1
+augment	370	The capital of Description is		-1
+augment	371	The capital of Star is		-1
+augment	372	The capital of Good is		-1
+augment	373	The capital of Att is		-1
+augment	374	The capital of Common is		-1
+augment	375	The capital of Saturday is		-1
+augment	376	The capital of Indian is		-1
+augment	377	The capital of Control is		-1
+augment	378	The capital of Exp is		-1
+augment	379	The capital of Cre is		-1
+augment	380	The capital of Thursday is		-1
+augment	381	The capital of James is		-1
+augment	382	The capital of Media is		-1
+augment	383	The capital of Valid is		-1
+augment	384	The capital of Bel is		-1
+augment	385	The capital of Green is		-1
+augment	386	The capital of Develop is		-1
+augment	387	The capital of Build is		-1
+augment	388	The capital of British is		-1
+augment	389	The capital of Default is		-1
+augment	390	The capital of Team is		-1
+augment	391	The capital of Wednesday is		-1
+augment	392	The capital of Path is		-1
+augment	393	The capital of Michael is		-1
+augment	394	The capital of Java is		-1
+augment	395	The capital of Unit is		-1
+augment	396	The capital of Govern is		-1
+augment	397	The capital of Jew is		-1
+augment	398	The capital of Global is		-1
+augment	399	The capital of Congress is		-1
+augment	400	The capital of Market is		-1
+augment	401	The capital of Last is		-1
+augment	402	The capital of Hot is		-1
+augment	403	The capital of Index is		-1
+augment	404	The capital of Nor is		-1
+augment	405	The capital of Cap is		-1
+augment	406	The capital of Business is		-1
+augment	407	The capital of Internet is		-1
+augment	408	The capital of Sil is		-1
+augment	409	The capital of Cam is		-1
+augment	410	The capital of Sun is		-1
+augment	411	The capital of Kore is		-1
+augment	412	The capital of Sur is		-1
+augment	413	The capital of Information is		-1
+augment	414	The capital of Status is		-1
+augment	415	The capital of Online is		-1
+augment	416	The capital of Rich is		-1
+augment	417	The capital of Hill is		-1
+augment	418	The capital of Sum is		-1
+augment	419	The capital of Clinton is		-1
+augment	420	The capital of Dim is		-1
+augment	421	The capital of Mart is		-1
+augment	422	The capital of Network is		-1
+augment	423	The capital of Apple is		-1
+augment	424	The capital of Amazon is		-1
+augment	425	The capital of Company is		-1
+augment	426	The capital of Engine is		-1
+augment	427	The capital of Fore is		-1
+augment	428	The capital of Sal is		-1
+augment	429	The capital of Print is		-1
+augment	430	The capital of Mill is		-1
+augment	431	The capital of Sam is		-1
+augment	432	The capital of Security is		-1
+augment	433	The capital of Ser is		-1
+augment	434	The capital of Office is		-1
+augment	435	The capital of Texas is		-1
+augment	436	The capital of Report is		-1
+augment	437	The capital of Box is		-1
+augment	438	The capital of Only is		-1
+augment	439	The capital of Email is		-1
+augment	440	The capital of Services is		-1
+augment	441	The capital of Json is		-1
+augment	442	The capital of Research is		-1
+augment	443	The capital of Well is		-1
+augment	444	The capital of Edit is		-1
+augment	445	The capital of Video is		-1
+augment	446	The capital of Block is		-1
+augment	447	The capital of Tom is		-1
+augment	448	The capital of Mal is		-1
+augment	449	The capital of Robert is		-1
+augment	450	The capital of Jer is		-1
+augment	451	The capital of Custom is		-1
+augment	452	The capital of Die is		-1
+augment	453	The capital of Server is		-1
+augment	454	The capital of Client is		-1
+augment	455	The capital of Select is		-1
+augment	456	The capital of Why is		-1
+augment	457	The capital of Che is		-1
+augment	458	The capital of Tor is		-1
+augment	459	The capital of Press is		-1
+augment	460	The capital of Mor is		-1
+augment	461	The capital of Register is		-1
+augment	462	The capital of Chinese is		-1
+augment	463	The capital of Prof is		-1
+augment	464	The capital of Size is		-1
+augment	465	The capital of Price is		-1
+augment	466	The capital of Sie is		-1
+augment	467	The capital of Great is		-1
+augment	468	The capital of Android is		-1
+augment	469	The capital of Alex is		-1
+augment	470	The capital of Russian is		-1
+augment	471	The capital of Times is		-1
+augment	472	The capital of Hand is		-1
+augment	473	The capital of Element is		-1
+augment	474	The capital of Bank is		-1
+augment	475	The capital of Ref is		-1
+augment	476	The capital of Party is		-1
+augment	477	The capital of Lin is		-1
+augment	478	The capital of Download is		-1
+augment	479	The capital of French is		-1
+augment	480	The capital of Bill is		-1
+augment	481	The capital of Secret is		-1
+augment	482	The capital of Field is		-1
+augment	483	The capital of Process is		-1
+augment	484	The capital of Account is		-1
+augment	485	The capital of Full is		-1
+augment	486	The capital of Tem is		-1
+augment	487	The capital of Property is		-1
+augment	488	The capital of Light is		-1
+augment	489	The capital of Sand is		-1
+augment	490	The capital of Blue is		-1
+augment	491	The capital of Since is		-1
+augment	492	The capital of Tur is		-1
+augment	493	The capital of Are is		-1
+augment	494	The capital of Thom is		-1
+augment	495	The capital of Var is		-1
+augment	496	The capital of Source is		-1
+augment	497	The capital of Board is		-1
+augment	498	The capital of Thread is		-1
+augment	499	The capital of Mer is		-1
+augment	500	The capital of Div is		-1
+augment	501	The capital of Local is		-1
+augment	502	The capital of Login is		-1
+augment	503	The capital of Flor is		-1
+augment	504	The capital of Real is		-1
+augment	505	The capital of Intent is		-1
+augment	506	The capital of People is		-1
+augment	507	The capital of Christian is		-1
+augment	508	The capital of Americans is		-1
+augment	509	The capital of Content is		-1
+augment	510	The capital of Each is		-1
+augment	511	The capital of Load is		-1
+augment	512	The capital of Miss is		-1
+augment	513	The capital of Ber is		-1
+augment	514	The capital of Like is		-1
+augment	515	The capital of Apache is		-1
+augment	516	The capital of Tree is		-1
+augment	517	The capital of League is		-1
+augment	518	The capital of Auto is		-1
+augment	519	The capital of Simple is		-1
+augment	520	The capital of Many is		-1
+augment	521	The capital of Initialize is		-1
+augment	522	The capital of Two is		-1
+augment	523	The capital of Rest is		-1
+augment	524	The capital of Jes is		-1
+augment	525	The capital of Council is		-1
+augment	526	The capital of Smith is		-1
+augment	527	The capital of Current is		-1
+augment	528	The capital of College is		-1
+augment	529	The capital of Rock is		-1
+augment	530	The capital of Store is		-1
+augment	531	The capital of Union is		-1
+augment	532	The capital of Bay is		-1
+augment	533	The capital of Session is		-1
+augment	534	The capital of Mass is		-1
+augment	535	The capital of Address is		-1
+augment	536	The capital of Contact is		-1
+augment	537	The capital of Support is		-1
+augment	538	The capital of Click is		-1
+augment	539	The capital of Look is		-1
+augment	540	The capital of Stream is		-1
+augment	541	The capital of Commit is		-1
+augment	542	The capital of Because is		-1
+augment	543	The capital of Isl is		-1
+augment	544	The capital of Earth is		-1
+augment	545	The capital of Sou is		-1
+augment	546	The capital of Church is		-1
+augment	547	The capital of Output is		-1
+augment	548	The capital of Frank is		-1
+augment	549	The capital of Next is		-1
+augment	550	The capital of Ann is		-1
+augment	551	The capital of Gen is		-1
+augment	552	The capital of Word is		-1
+augment	553	The capital of Column is		-1
+augment	554	The capital of Tim is		-1
+augment	555	The capital of Republican is		-1
+augment	556	The capital of Mex is		-1
+augment	557	The capital of Net is		-1
+augment	558	The capital of Child is		-1
+augment	559	The capital of Level is		-1
+augment	560	The capital of Label is		-1
+augment	561	The capital of Est is		-1
+augment	562	The capital of Life is		-1
+augment	563	The capital of Que is		-1
+augment	564	The capital of Ext is		-1
+augment	565	The capital of Under is		-1
+augment	566	The capital of Donald is		-1
+augment	567	The capital of Aut is		-1
+augment	568	The capital of Mad is		-1
+augment	569	The capital of Minister is		-1
+augment	570	The capital of Arch is		-1
+augment	571	The capital of Camp is		-1
+augment	572	The capital of Logger is		-1
+augment	573	The capital of Core is		-1
+augment	574	The capital of Colors is		-1
+augment	575	The capital of Road is		-1
+augment	576	The capital of Vir is		-1
+augment	577	The capital of Access is		-1
+augment	578	The capital of Management is		-1
+augment	579	The capital of Font is		-1
+augment	580	The capital of Route is		-1
+augment	581	The capital of Ham is		-1
+augment	582	The capital of Florida is		-1
+augment	583	The capital of Clean is		-1
+augment	584	The capital of Context is		-1
+augment	585	The capital of Toast is		-1
+augment	586	The capital of Write is		-1
+augment	587	The capital of Once is		-1
+augment	588	The capital of Commission is		-1
+augment	589	The capital of Los is		-1
+augment	590	The capital of Token is		-1
+augment	591	The capital of Less is		-1
+augment	592	The capital of Container is		-1
+augment	593	The capital of Private is		-1
+augment	594	The capital of Plan is		-1
+augment	595	The capital of Franc is		-1
+augment	596	The capital of Ins is		-1
+augment	597	The capital of Lou is		-1
+augment	598	The capital of Thank is		-1
+augment	599	The capital of Try is		-1
+augment	600	The capital of Wall is		-1
+augment	601	The capital of Menu is		-1
+augment	602	The capital of Year is		-1
+augment	603	The capital of Aff is		-1
+augment	604	The capital of Controller is		-1
+augment	605	The capital of Den is		-1
+augment	606	The capital of Social is		-1
+augment	607	The capital of Special is		-1
+augment	608	The capital of Mont is		-1
+augment	609	The capital of Scott is		-1
+augment	610	The capital of George is		-1
+augment	611	The capital of Location is		-1
+augment	612	The capital of Elect is		-1
+augment	613	The capital of Senate is		-1
+augment	614	The capital of Active is		-1
+augment	615	The capital of Lat is		-1
+augment	616	The capital of Journal is		-1
+augment	617	The capital of Water is		-1
+augment	618	The capital of Science is		-1
+augment	619	The capital of Pass is		-1
+augment	620	The capital of About is		-1
+augment	621	The capital of Institute is		-1
+augment	622	The capital of Database is		-1
+augment	623	The capital of Association is		-1
+augment	624	The capital of Category is		-1
+augment	625	The capital of Jul is		-1
+augment	626	The capital of Christmas is		-1
+augment	627	The capital of Police is		-1
+augment	628	The capital of Right is		-1
+augment	629	The capital of Licensed is		-1
+augment	630	The capital of Rev is		-1
+augment	631	The capital of Self is		-1
+augment	632	The capital of Ter is		-1
+augment	633	The capital of Club is		-1
+augment	634	The capital of Educ is		-1
+augment	635	The capital of Mil is		-1
+augment	636	The capital of Util is		-1
+augment	637	The capital of Africa is		-1
+augment	638	The capital of Boston is		-1
+augment	639	The capital of Government is		-1
+augment	640	The capital of Lord is		-1
+augment	641	The capital of Put is		-1
+augment	642	The capital of Material is		-1
+augment	643	The capital of Muslim is		-1
+augment	644	The capital of Mary is		-1
+augment	645	The capital of Carol is		-1
+augment	646	The capital of Pop is		-1
+augment	647	The capital of Save is		-1
+augment	648	The capital of Exec is		-1
+augment	649	The capital of Review is		-1
+augment	650	The capital of Grand is		-1
+augment	651	The capital of Gets is		-1
+augment	652	The capital of Buffer is		-1
+augment	653	The capital of Although is		-1
+augment	654	The capital of Committee is		-1
+augment	655	The capital of Week is		-1
+augment	656	The capital of Edge is		-1
+augment	657	The capital of Watch is		-1
+augment	658	The capital of Change is		-1
+augment	659	The capital of Entity is		-1
+augment	660	The capital of Ret is		-1
+augment	661	The capital of Room is		-1
+augment	662	The capital of Mount is		-1
+augment	663	The capital of Delete is		-1
+augment	664	The capital of Second is		-1
+augment	665	The capital of Dictionary is		-1
+augment	666	The capital of Brown is		-1
+augment	667	The capital of Who is		-1
+augment	668	The capital of Rights is		-1
+augment	669	The capital of According is		-1
+augment	670	The capital of Router is		-1
+augment	671	The capital of Chicago is		-1
+augment	672	The capital of Director is		-1
+augment	673	The capital of Wil is		-1
+augment	674	The capital of Manager is		-1
+augment	675	The capital of Grid is		-1
+augment	676	The capital of Jesus is		-1
+augment	677	The capital of Random is		-1
+augment	678	The capital of Gal is		-1
+augment	679	The capital of Old is		-1
+augment	680	The capital of Display is		-1
+augment	681	The capital of Care is		-1
+augment	682	The capital of Total is		-1
+augment	683	The capital of Central is		-1
+augment	684	The capital of Love is		-1
+augment	685	The capital of Maybe is		-1
+augment	686	The capital of Short is		-1
+augment	687	The capital of Music is		-1
+augment	688	The capital of Island is		-1
+augment	689	The capital of Enc is		-1
+augment	690	The capital of Arab is		-1
+augment	691	The capital of Organ is		-1
+augment	692	The capital of Japanese is		-1
+augment	693	The capital of Place is		-1
+augment	694	The capital of Remove is		-1
+augment	695	The capital of Row is		-1
+augment	696	The capital of Development is		-1
+augment	697	The capital of Master is		-1
+augment	698	The capital of Photo is		-1
+augment	699	The capital of Sing is		-1
+augment	700	The capital of Atl is		-1
+augment	701	The capital of Corpor is		-1
+augment	702	The capital of Jose is		-1
+augment	703	The capital of Cup is		-1
+augment	704	The capital of Western is		-1
+augment	705	The capital of Title is		-1
+augment	706	The capital of Unless is		-1
+augment	707	The capital of Vol is		-1
+augment	708	The capital of Byte is		-1
+augment	709	The capital of Pal is		-1
+augment	710	The capital of Hall is		-1
+augment	711	The capital of District is		-1
+augment	712	The capital of River is		-1
+augment	713	The capital of Runtime is		-1
+augment	714	The capital of Spec is		-1
+augment	715	The capital of Their is		-1
+augment	716	The capital of Where is		-1
+augment	717	The capital of Women is		-1
+augment	718	The capital of Policy is		-1
+augment	719	The capital of Mel is		-1
+augment	720	The capital of Pan is		-1
+augment	721	The capital of Ange is		-1
+augment	722	The capital of Send is		-1
+augment	723	The capital of Fort is		-1
+augment	724	The capital of Men is		-1
+augment	725	The capital of Connection is		-1
+augment	726	The capital of Roy is		-1
+augment	727	The capital of Peter is		-1
+augment	728	The capital of Cas is		-1
+augment	729	The capital of Debug is		-1
+augment	730	The capital of Human is		-1
+augment	731	The capital of History is		-1
+augment	732	The capital of Collection is		-1
+augment	733	The capital of Thomas is		-1
+augment	734	The capital of Follow is		-1
+augment	735	The capital of Section is		-1
+augment	736	The capital of Thanks is		-1
+augment	737	The capital of Series is		-1
+augment	738	The capital of Live is		-1
+augment	739	The capital of Cost is		-1
+augment	740	The capital of Today is		-1
+augment	741	The capital of Head is		-1
+augment	742	The capital of Jud is		-1
+augment	743	The capital of Virgin is		-1
+augment	744	The capital of Serial is		-1
+augment	745	The capital of Icon is		-1
+augment	746	The capital of Observable is		-1
+augment	747	The capital of Hard is		-1
+augment	748	The capital of Enter is		-1
+augment	749	The capital of Cross is		-1
+augment	750	The capital of Cast is		-1
+augment	751	The capital of Chris is		-1
+augment	752	The capital of Mike is		-1
+augment	753	The capital of Buy is		-1
+augment	754	The capital of Settings is		-1
+augment	755	The capital of Vec is		-1
+augment	756	The capital of Single is		-1
+augment	757	The capital of Pet is		-1
+augment	758	The capital of Johnson is		-1
+augment	759	The capital of Query is		-1
+augment	760	The capital of Girl is		-1
+augment	761	The capital of Sym is		-1
+augment	762	The capital of Jim is		-1
+augment	763	The capital of Democratic is		-1
+augment	764	The capital of Land is		-1
+augment	765	The capital of Bre is		-1
+augment	766	The capital of Acc is		-1
+augment	767	The capital of Language is		-1
+augment	768	The capital of Has is		-1
+augment	769	The capital of Its is		-1
+augment	770	The capital of Bad is		-1
+augment	771	The capital of Pay is		-1
+augment	772	The capital of Sol is		-1
+augment	773	The capital of Help is		-1
+augment	774	The capital of Space is		-1
+augment	775	The capital of Case is		-1
+augment	776	The capital of Dan is		-1
+augment	777	The capital of Martin is		-1
+augment	778	The capital of Non is		-1
+augment	779	The capital of Environment is		-1
+augment	780	The capital of Friend is		-1
+augment	781	The capital of Lab is		-1
+augment	782	The capital of Games is		-1
+augment	783	The capital of Les is		-1
+augment	784	The capital of Matrix is		-1
+augment	785	The capital of Library is		-1
+augment	786	The capital of African is		-1
+augment	787	The capital of Education is		-1
+augment	788	The capital of Lake is		-1
+augment	789	The capital of Equ is		-1
+augment	790	The capital of Prot is		-1
+augment	791	The capital of Student is		-1
+augment	792	The capital of Force is		-1
+augment	793	The capital of Both is		-1
+augment	794	The capital of Disc is		-1
+augment	795	The capital of Assembly is		-1
+augment	796	The capital of Justice is		-1
+augment	797	The capital of Vict is		-1
+augment	798	The capital of Resource is		-1
+augment	799	The capital of Standard is		-1
+augment	800	The capital of Prem is		-1
+augment	801	The capital of Rom is		-1
+augment	802	The capital of Share is		-1
+augment	803	The capital of Take is		-1
+augment	804	The capital of Images is		-1
+augment	805	The capital of Jun is		-1
+augment	806	The capital of Document is		-1
+augment	807	The capital of Technology is		-1
+augment	808	The capital of Properties is		-1
+augment	809	The capital of Son is		-1
+augment	810	The capital of Korea is		-1
+augment	811	The capital of Richard is		-1
+augment	812	The capital of Louis is		-1
+augment	813	The capital of Jeff is		-1
+augment	814	The capital of Canadian is		-1
+augment	815	The capital of Angeles is		-1
+augment	816	The capital of Span is		-1
+augment	817	The capital of Style is		-1
+augment	818	The capital of Rect is		-1
+augment	819	The capital of Jones is		-1
+augment	820	The capital of During is		-1
+augment	821	The capital of Nav is		-1
+augment	822	The capital of Draw is		-1
+augment	823	The capital of Turn is		-1
+augment	824	The capital of Job is		-1
+augment	825	The capital of Clear is		-1
+augment	826	The capital of Area is		-1
+augment	827	The capital of Member is		-1
+augment	828	The capital of Low is		-1
+augment	829	The capital of Produ is		-1
+augment	830	The capital of Crush is		-1
+augment	831	The capital of Community is		-1
+augment	832	The capital of Nothing is		-1
+augment	833	The capital of Lee is		-1
+augment	834	The capital of Instead is		-1
+augment	835	The capital of Using is		-1
+augment	836	The capital of Paris is		-1
+augment	837	The capital of Food is		-1
+augment	838	The capital of Header is		-1
+augment	839	The capital of Wood is		-1
+augment	840	The capital of Federal is		-1
+augment	841	The capital of Way is		-1
+augment	842	The capital of Guid is		-1
+augment	843	The capital of Graph is		-1
+augment	844	The capital of Stat is		-1
+augment	845	The capital of Win is		-1
+augment	846	The capital of Gar is		-1
+augment	847	The capital of Used is		-1
+augment	848	The capital of Configuration is		-1
+augment	849	The capital of Cath is		-1
+augment	850	The capital of Family is		-1
+augment	851	The capital of Have is		-1
+augment	852	The capital of Spring is		-1
+augment	853	The capital of Comment is		-1
+augment	854	The capital of Optional is		-1
+augment	855	The capital of Dark is		-1
+augment	856	The capital of Should is		-1
+augment	857	The capital of Guard is		-1
+augment	858	The capital of Customer is		-1
+augment	859	The capital of Jon is		-1
+augment	860	The capital of Spe is		-1
+augment	861	The capital of Details is		-1
+augment	862	The capital of Found is		-1
+augment	863	The capital of Ltd is		-1
+augment	864	The capital of Adv is		-1
+augment	865	The capital of Profile is		-1
+augment	866	The capital of Filter is		-1
+augment	867	The capital of Plus is		-1
+augment	868	The capital of Pale is		-1
+augment	869	The capital of Audio is		-1
+augment	870	The capital of Tag is		-1
+augment	871	The capital of Energy is		-1
+augment	872	The capital of Tri is		-1
+augment	873	The capital of Password is		-1
+augment	874	The capital of Democrats is		-1
+augment	875	The capital of Acad is		-1
+augment	876	The capital of Bur is		-1
+augment	877	The capital of William is		-1
+augment	878	The capital of Position is		-1
+augment	879	The capital of Secretary is		-1
+augment	880	The capital of Variable is		-1
+augment	881	The capital of Econ is		-1
+augment	882	The capital of Tre is		-1
+augment	883	The capital of Solution is		-1
+augment	884	The capital of Future is		-1
+augment	885	The capital of Steel is		-1
+augment	886	The capital of Cook is		-1
+augment	887	The capital of Ill is		-1
+augment	888	The capital of Prime is		-1
+augment	889	The capital of Sets is		-1
+augment	890	The capital of Schema is		-1
+augment	891	The capital of Does is		-1
+augment	892	The capital of Walk is		-1
+augment	893	The capital of Mos is		-1
+augment	894	The capital of Medic is		-1
+augment	895	The capital of Editor is		-1
+augment	896	The capital of Saf is		-1
+augment	897	The capital of Middle is		-1
+augment	898	The capital of Bool is		-1
+augment	899	The capital of Haw is		-1
+augment	900	The capital of Syria is		-1
+augment	901	The capital of Pac is		-1
+augment	902	The capital of Stock is		-1
+augment	903	The capital of Required is		-1
+augment	904	The capital of Mono is		-1
+augment	905	The capital of Van is		-1
+augment	906	The capital of Guide is		-1
+augment	907	The capital of Beach is		-1
+augment	908	The capital of Carolina is		-1
+augment	909	The capital of Der is		-1
+augment	910	The capital of Invest is		-1
+augment	911	The capital of Roman is		-1
+augment	912	The capital of Republicans is		-1
+augment	913	The capital of Phys is		-1
+augment	914	The capital of Night is		-1
+augment	915	The capital of Ball is		-1
+augment	916	The capital of Ess is		-1
+augment	917	The capital of Rub is		-1
+augment	918	The capital of Joe is		-1
+augment	919	The capital of Chat is		-1
+augment	920	The capital of Francisco is		-1
+augment	921	The capital of Cur is		-1
+augment	922	The capital of Coll is		-1
+augment	923	The capital of Helper is		-1
+augment	924	The capital of Site is		-1
+augment	925	The capital of Aust is		-1
+augment	926	The capital of Medical is		-1
+augment	927	The capital of Machine is		-1
+augment	928	The capital of Those is		-1
+augment	929	The capital of Widget is		-1
+augment	930	The capital of Virginia is		-1
+augment	931	The capital of Arm is		-1
+augment	932	The capital of Float is		-1
+augment	933	The capital of Army is		-1
+augment	934	The capital of Connect is		-1
+augment	935	The capital of Bet is		-1
+augment	936	The capital of Final is		-1
+augment	937	The capital of Python is		-1
+augment	938	The capital of Close is		-1
+augment	939	The capital of Corporation is		-1
+augment	940	The capital of Valley is		-1
+augment	941	The capital of Success is		-1
+augment	942	The capital of Hen is		-1
+augment	943	The capital of Info is		-1
+augment	944	The capital of Age is		-1
+augment	945	The capital of Bed is		-1
+augment	946	The capital of Linked is		-1
+augment	947	The capital of Cart is		-1
+augment	948	The capital of Bitcoin is		-1
+augment	949	The capital of Whether is		-1
+augment	950	The capital of Sat is		-1
+augment	951	The capital of Sports is		-1
+augment	952	The capital of Bundle is		-1
+augment	953	The capital of Fund is		-1
+augment	954	The capital of Import is		-1
+augment	955	The capital of Hom is		-1
+augment	956	The capital of Britain is		-1
+augment	957	The capital of Kar is		-1
+augment	958	The capital of Before is		-1
+augment	959	The capital of Ray is		-1
+augment	960	The capital of Young is		-1
+augment	961	The capital of Society is		-1
+augment	962	The capital of Fox is		-1
+augment	963	The capital of Another is		-1
+augment	964	The capital of Pen is		-1
+augment	965	The capital of Rod is		-1
+augment	966	The capital of Sale is		-1
+augment	967	The capital of Comp is		-1
+augment	968	The capital of Four is		-1
+augment	969	The capital of Georg is		-1
+augment	970	The capital of Jewish is		-1
+augment	971	The capital of Article is		-1
+augment	972	The capital of Pak is		-1
+augment	973	The capital of Australian is		-1
+augment	974	The capital of Matt is		-1
+augment	975	The capital of Example is		-1
+augment	976	The capital of Daily is		-1
+augment	977	The capital of Dialog is		-1
+augment	978	The capital of Emp is		-1
+augment	979	The capital of Mobile is		-1
+augment	980	The capital of Channel is		-1
+augment	981	The capital of Api is		-1
+augment	982	The capital of Effect is		-1
+augment	983	The capital of Far is		-1
+augment	984	The capital of Tool is		-1
+augment	985	The capital of Bon is		-1
+augment	986	The capital of Target is		-1
+augment	987	The capital of Radio is		-1
+augment	988	The capital of Bul is		-1
+augment	989	The capital of Feb is		-1
+augment	990	The capital of Penn is		-1
+augment	991	The capital of Supreme is		-1
+augment	992	The capital of Kim is		-1
+augment	993	The capital of Abstract is		-1
+augment	994	The capital of Parameters is		-1
+augment	995	The capital of Gre is		-1
+augment	996	The capital of Ell is		-1
+augment	997	The capital of Mem is		-1
+augment	998	The capital of Tele is		-1
+augment	999	The capital of Record is		-1
+augment	1000	The capital of Lim is		-1
+augment	1001	The capital of Loc is		-1
+augment	1002	The capital of Williams is		-1
+augment	1003	The capital of Andrew is		-1
+augment	1004	The capital of Asia is		-1
+augment	1005	The capital of Wild is		-1
+augment	1006	The capital of Sar is		-1
+augment	1007	The capital of Window is		-1
+augment	1008	The capital of Ryan is		-1
+augment	1009	The capital of Keep is		-1
+augment	1010	The capital of Jackson is		-1
+augment	1011	The capital of Mid is		-1
+augment	1012	The capital of Iter is		-1
+augment	1013	The capital of Pot is		-1
+augment	1014	The capital of Script is		-1
+augment	1015	The capital of Module is		-1
+augment	1016	The capital of Left is		-1
+augment	1017	The capital of Again is		-1
+augment	1018	The capital of Handle is		-1
+augment	1019	The capital of Ren is		-1
+augment	1020	The capital of Luc is		-1
+augment	1021	The capital of Pack is		-1
+augment	1022	The capital of Ide is		-1
+augment	1023	The capital of Steve is		-1

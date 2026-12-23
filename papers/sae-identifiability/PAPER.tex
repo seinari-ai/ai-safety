@@ -1,0 +1,375 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={When a Singleton Detector Goes Silent: Feature Absorption, Slot Ablations, and Exact Dropout Thresholds in Sparse Autoencoders},
+  pdfauthor={Seinari Research}
+}
+\let\origunderscore\_
+\renewcommand{\_}{\origunderscore\allowbreak}
+\emergencystretch=1.5em
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\ip}[2]{\langle #1, #2 \rangle}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\lcode}[1]{\texttt{#1}}
+
+\title{\textbf{When a Singleton Detector Goes Silent: Feature Absorption, Slot Ablations, and Exact Dropout Thresholds in Sparse Autoencoders}}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A sparse autoencoder (SAE) slot ablation can switch off a feature probe even when the encoder produces the exact same latent code with and without that feature present. We analyze global and near-global population minimizers of shared affine JumpReLU autoencoders with free decoder columns across two complementary settings, formalizing the core theorems in Lean~4 (\texttt{v4.33.0}, \texttt{{-}{-}trust=0}, 21 modules, 686 declarations, 466 theorem constants, standard axioms only).
+
+In Part~I, we construct a scalable family of populations ($m \ge 128$ planted features in ambient dimension $d \ge m$, containing an open set of non-orthogonal dictionaries and strengths) linked by a fixed-point-free permutation $p$ and trained with a learned decoder intercept $c$. Holding the population, width, architecture, and intercept class fixed, varying only the firing price $\lambda$ yields a sharp separation: at $\lambda = 10^{-14}$, every matched-width ($m$) minimizer sets $c = 0$ and recovers all planted directions and observed codes up to permutation and positive scaling, while width $m+1$ on any permutation with a cycle of length $\ge 3$ admits an optimal recoding that changes all $64$ joint codes on one edge to save a single firing. At $\lambda = 0.16$, at both widths $m$ and $m+1$, for every fit within $m/1000$ of the infimum (expected excess risk $\le 1/98000$), on at least $78\%$ of joint points the secondary singleton's slot is silent while a single other slot fires with decoded secondary-coordinate contribution in $[0.30b, 1.70b]$ and distance $\ge 0.03$ from every planted line; on at least $67\%$ of joint points that active slot is the primary singleton's slot. Although ablating the primary slot switches off a thresholded secondary probe on those positives, at every matched-width high-price optimum adding the secondary feature changes its decoded coordinate by at most $4.8\%$ of its amplitude, and on the orthonormal cycle an explicit fit within $0.0004m$ of the infimum at either width has zero response and triggers the probe on every matched negative.
+
+In Part~II, a companion single-joint fixed-origin model ($m$ singletons plus one $s$-feature joint event of weight $q > 0$, fixed zero intercept) yields the exact first dropout threshold $q_* = [AB - (A - \rho)\lambda]/[\lambda(sA - \lambda)]$ and the complete optimal cost envelope $\min J = m\lambda + q\min_{1 \le k \le s}(b_k + k\lambda)$ inside a singleton-separation window. Every optimal code table is realized by one shared affine JumpReLU encoder. We exhibit a rational overcomplete witness ($d=5, m=6$) with $33/1393$ transferred versus $1360/1393$ erased signal, prove that uniform amplitude scaling flips the phase at fixed dictionary, support distribution, and penalty, and derive exact companion characterizations for Top-1 (unrestricted in $q$) and strict-nesting $\ell^1$.
+\end{abstract}
+
+\section{Introduction}
+
+Sparse autoencoders (SAEs) decompose neural representations into sparse latent directions for mechanistic interpretability~\cite{elhage2022,bricken2023,templeton2024}, using architectures such as ReLU $\ell_1$, TopK~\cite{gao2024}, and JumpReLU~\cite{rajamanoharan2024}. Empirically, trained SAEs exhibit \emph{feature absorption}: when a secondary feature co-occurs systematically with a primary feature, the latent detecting the secondary feature in isolation can fall silent on co-occurring inputs while the primary latent absorbs a component along the secondary direction~\cite{chanin2024,chanin2026}. Classical dictionary-learning recovery theorems~\cite{spielman2012,agarwal2014} and recent theoretical SAE analyses~\cite{wu2025,cui2026,nelson2026,chen2025,tang2025,zhang2026,plascencia2026,mais2026} establish identifiability or instability under restricted structural or algorithmic assumptions, leaving open whether global population minimizers of a fixed shared-encoder JumpReLU objective are forced from exact recovery into quantitative absorption purely by the firing price.
+
+This raises two foundational questions for interpretability and AI safety:
+\begin{enumerate}
+  \item Is feature absorption merely a failure of optimization or tuning, or is it forced across \emph{all} global and near-global population minimizers of the SAE objective?
+  \item When a slot ablation switches off a downstream probe for a secondary feature, does that intervention certify that the SAE code detected the secondary feature's presence in the input?
+\end{enumerate}
+
+We answer both questions at the population level for shared affine JumpReLU SAEs with free decoder columns, characterizing every global optimum (and, in Part~I, every fit in an explicit excess-risk sublevel). Part~I (Sections~\ref{sec:part1-model}--\ref{sec:part1-high}) constructs a scalable overlapping-pair cycle model with a learned decoder intercept and separates decoded contribution under ablation from presence detection against matched negatives. Part~II (Sections~\ref{sec:part2-model}--\ref{sec:objectives}) isolates an exact first dropout threshold under a fixed zero intercept, proves an amplitude-rescaling phase flip, and compares Top-1 and strict-nesting $\ell^1$. Section~\ref{sec:scope} records scope limits and safety implications; Section~\ref{sec:formalization} maps every claim to its Lean~4 module or paper derivation.
+
+\section{Part I: Overlapping Pairs with a Learned Decoder Intercept}\label{sec:part1-model}
+
+\subsection{Population and geometry}
+
+Take $m \ge 128$ planted features indexed by a finite set $I$ ($|I| = m$), ambient dimension $d \ge m$, and a fixed-point-free permutation $p : I \to I$ (for instance, a single cycle $p(i) = i + 1 \pmod m$). Assume dictionary columns $D_i \in \R^d$ and dual calibration vectors $L_i \in \R^d$ satisfying
+\[
+  \ip{L_i}{D_j} = \delta_{ij}, \qquad \norm{D_i} \le 1.01, \qquad \norm{L_i} \le 1.01 \qquad (i, j \in I).
+\]
+The calibration vectors witness the geometry only; training is unconstrained by them.
+
+\begin{remark}[Open-set geometry; paper corollary]
+Holding the support graph, sample weights, and primary amplitudes fixed, this family contains a nonempty open set of dictionaries and strengths. Perturbing any isometry $Q : \R^m \to \R^d$ by any matrix of operator norm below $0.009$ (in particular, Frobenius norm below $0.009$) keeps all singular values of $D$ in $(0.991, 1.009)$, so the columns of $L = D(D^\top D)^{-1}$ satisfy $\norm{L_i} \le 1/0.991 < 1.01$. Signed, nonconstant pairwise correlations are permitted; the dual condition requires only full column rank.
+\end{remark}
+
+For each $i \in I$, take $64$ secondary strengths $b_{ir} \in [0.099, 0.101]$ ($0 \le r < 64$) separated by at least $10^{-5}$. The population assigns nonnegative weights to $65m + 1$ distinct inputs (Table~\ref{tab:pop}), totaling weight $98m$. Dividing any weighted sum risk by $98m$ yields expected loss. The explicit orthonormal cycle in \lcode{SAE/Cycles.lean} sets $D = L = I$, $p(i) = i + 1 \pmod m$, and $b_{ir} = 0.099 + r/40000$ for every $m = n + 128$ (shifting the left endpoint by $0.0001$ allows independent perturbations $< 7 \times 10^{-6}$). Every feature appears alone at $D_i$, as primary on $64$ joint points, and as secondary on another $64$; thus the singleton detector for $i$ is also the secondary detector tested on the incoming edge $(p^{-1}(i), i)$. The joint mass fraction is $64/98$ and the mean planted activity is $130/98$, independent of $m$.
+
+\begin{table}[ht]
+\centering
+\caption{Part~I overlapping-pair population (total weight $98m$, $65m+1$ distinct observations).}
+\label{tab:pop}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Input $x$ & Weight per input & Count & Total weight & Planted firings \\
+\midrule
+$0$ & $32m$ & $1$ & $32m$ & $0$ \\
+$D_i$ & $2$ & $m$ & $2m$ & $1$ \\
+$y_{ir} = D_i + b_{ir} D_{p(i)}$ & $1$ & $64m$ & $64m$ & $2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Shared affine JumpReLU architecture and benchmark witnesses}
+
+A width-$h$ network $F = (W, \beta, \theta, U, c)$ ($h = |J| \in \{m, m+1\}$) uses one shared affine JumpReLU encoder and free decoder with learned intercept $c \in \R^d$:
+\[
+  z_j(x) = s_j(x)\,\ind\{s_j(x) > \theta_j\}, \quad s_j(x) = \ip{W_j}{x} + \beta_j, \quad \theta_j \ge 0, \quad \hat{x}(x) = c + \sum_{j \in J} z_j(x) U_j.
+\]
+Neither decoder columns nor $c$ are constrained; a pre-encoder translation is absorbed into $\beta_j$, and positive row/threshold rescaling with inverse column rescaling allows unit normalization of nonzero decoder columns. The per-example cost and sum objective are
+\[
+  \ell_\lambda(x) = \norm{x - \hat{x}(x)}^2 + \lambda \norm{z(x)}_0, \qquad
+  J_\lambda(F) = 32m\,\ell_\lambda(0) + 2\sum_{i \in I}\ell_\lambda(D_i) + \sum_{i \in I}\sum_{r=0}^{63}\ell_\lambda(y_{ir}).
+\]
+All lower bounds in Lean hold against arbitrary nonnegative code tables, while all upper bounds use explicit shared affine JumpReLU networks.
+
+In \lcode{SAE/Network.lean}, \lcode{bench P a} $\theta$ sets $W_i = L_i$, $\beta_i = 0$, $c = 0$, threshold $\theta \ge 0$, and $U_i = D_i + a D_{p(i)}$:
+\begin{itemize}
+  \item \textbf{Planted witness (\lcode{planted}, $a = 0, \theta = 0$):} exact planted codes and zero distortion, giving $J_\lambda = 130m\lambda$.
+  \item \textbf{Rotated absorption witness (\lcode{rotated}, $a = 0.1, \theta = 0.5$):} slot $i$ alone fires with value $1$ on $D_i$ and all $64$ points $y_{ir}$, while $0$ is silent. Singleton distortion is at most $(0.101)^2$ and joint distortion at most $(0.00101)^2$, giving $J_\lambda(\text{rotated}) \le (66\lambda + 0.021)m$. At $\lambda = 0.16$, this beats the planted cost by at least $10.219m$ (expected reduction $\ge 10.219/98$).
+  \item \textbf{Extra-slot padding (\lcode{padRisk}):} appending one silent slot embeds any width-$m$ witness at width $m+1$ with identical risk.
+\end{itemize}
+
+\section{Part I: Low-Price Recovery and Extra-Slot Recoding}\label{sec:part1-low}
+
+Fix $\lambda_{\mathrm{low}} = 10^{-14}$.
+
+\begin{theorem}[Low-price recovery and stability; \lcode{minimum}, \lcode{matchNear}, \lcode{Matching.errors}, \lcode{recovery}]\label{thm:low-recovery}
+At $\lambda = 10^{-14}$ and matched width $h = m$:
+\begin{enumerate}
+  \item The global minimum of $J_\lambda$ is exactly $130m\lambda$.
+  \item Every global minimizer satisfies $c = 0$, and there exist a bijection $e : I \to J$ and scales $a_i = z_{e(i)}(D_i) > 0$ such that $a_i U_{e(i)} = D_i$ and $z_{e(i)}(x) = a_i \ip{L_i}{x}$ on the entire population.
+  \item For any fit with sum excess $0 \le \delta \le \lambda/2$ (expected excess $\le \lambda/(196m)$), the origin remains silent, the singletons occupy distinct unique slots defining a bijection $e : I \to J$, and
+  \[
+    32m\norm{c}^2 \le \delta, \qquad \norm{D_i - c - a_i U_{e(i)}}^2 \le \delta/2, \qquad 2\lambda \le \ell_\lambda(y_{ir}) \le 2\lambda + \delta.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Proof sketch (packing through a moving center; \lcode{SAE/Offset.lean}, \lcode{SAE/Recovery.lean}).}
+Group one copy of $D_i$ with its $64$ joint points $y_{ir}$ ($65$ distinct rows per primary), reserving the second singleton copy. Call a row \emph{cheap} if $\ell_\lambda(x) < 2\lambda$; by Cauchy--Schwarz each dual coordinate error is $< 2 \times 10^{-7} =: \tau$. If $|\ip{L_i}{c}| \le \tau$ for all $i$, retain every row. Otherwise pick $w$ maximizing $|\ip{L_w}{c}|$ and temporarily discard primary groups $w$ and $p^{-1}(w)$ (costing at most $260\lambda$ in the lower bound). Every retained row vanishes in coordinate $w$.
+
+No retained cheap row can be blank (its primary coordinate is $1$, whereas a blank fit forces small intercept coordinates via the pivot test or initial small-center bound). If two retained cheap rows $x, y$ used the same sole slot, ordering their decoded contributions in ratio $t \in [0, 1]$ yields $|\ip{L_i}{x} - t\ip{L_i}{y} - (1-t)\ip{L_i}{c}| \le 2\tau$ for all $i$. Evaluating at $w$ gives $|(1-t)\ip{L_w}{c}| \le 2\tau$, hence $|(1-t)\ip{L_i}{c}| \le 2\tau$ for every $i$ regardless of $\norm{c}$, and $|\ip{L_i}{x} - t\ip{L_i}{y}| \le 4\tau$. Primary coordinates force the same primary and $1 - t \le 4\tau$; secondary coordinates then force $|b_{ir} - b_{ir'}| \le 4\tau(1.101) < 10^{-5}$, contradicting the spacing (\lcode{distinct}, \lcode{regularHot}, \lcode{pack}).
+
+Each slot therefore serves at most one retained cheap row. If the origin cost at least $\lambda$, total risk would be at least $(162m - h - 260)\lambda > (130m + 1/2)\lambda$ for $m \ge 128, h \le m + 1$. Thus on this sublevel the origin is silent with $|\ip{L_i}{c}| \le \tau$ everywhere. Repeating the packing without exclusions yields $J_\lambda(F) \ge (131m - h)\lambda$ (\lcode{pin}, \lcode{floor}). At $h = m$, all $m$ slots are taken by the singletons, forcing every joint row to cost at least $2\lambda$ and giving exact recovery at equality.
+
+\begin{theorem}[Extra-slot bracket and exact cycle recoding; \lcode{extra}, \lcode{extraExact}]\label{thm:extra}
+At $\lambda = 10^{-14}$ and width $h = m + 1$:
+\begin{enumerate}
+  \item The global infimum satisfies $(130m - 1)\lambda \le \inf_F J_\lambda(F) \le 130m\lambda$.
+  \item Whenever $p$ contains a cycle of length at least $3$ (some $i$ with $p^2(i) \ne i$), the lower endpoint $(130m - 1)\lambda$ is attained by a shared affine JumpReLU network with $c = 0$, so every global optimum beats the planted code table.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Construction (\lcode{SAE/Extra.lean}).}
+Choose $i$ with $p^2(i) \ne i$, let $j = p(i)$ and $B = \max_r b_{ir}$, and add decoder column $U_{\mathrm{new}} = D_i + B D_j$. Writing $u(x) = \ip{L_i}{x}$ and $v(x) = \ip{L_j}{x}$, set scores
+\[
+  s_i(x) = u(x) - \frac{v(x)}{B}, \qquad s_j(x) = v(x) - u(x), \qquad s_{\mathrm{new}}(x) = \frac{u(x) + v(x) - 1}{B}
+\]
+with threshold $0$. Off edge $(i, j)$, at least one of $u, v$ vanishes and both lie in $[0, 1]$, leaving old codes unchanged and $s_{\mathrm{new}}$ silent. On edge $(i, j)$, the responses $(1 - b_{ir}/B,\, 0,\, b_{ir}/B)$ reconstruct exactly and save one firing at $b_{ir} = B$, recoding all $64$ joint points along that edge. For permutations consisting solely of transpositions, the bracket $[(130m-1)\lambda, 130m\lambda]$ applies.
+
+\section{Part I: High-Price Absorption, Decoded Contribution, and Slot Ablations}\label{sec:part1-high}
+
+Now fix the same population, width, architecture, and learned intercept class, and set $\lambda_{\mathrm{high}} = 0.16$.
+
+\begin{theorem}[High-price absorption and primary-slot reuse; \lcode{budget}, \lcode{countGood}, \lcode{failure}, \lcode{certify}, \lcode{reuse}]\label{thm:high-cert}
+At $\lambda = 0.16$ and either width $h = m$ or $h = m + 1$, let $F$ satisfy $J_\lambda(F) \le J_\lambda(\text{rotated}) + m/1000$ (which includes every fit within $m/1000$ of the global infimum, i.e., expected excess risk $\le 1/98000$). Then:
+\begin{enumerate}
+  \item The origin is silent, every nonzero observation activates at least one slot, and with $r(x) = \ell_\lambda(x) - \lambda$,
+  \[
+    32m\norm{c}^2 + 2\sum_{i \in I} r(D_i) + \sum_{i,r} r(y_{ir}) \le 0.022m, \qquad |\ip{L_i}{c}| \le 0.027 \quad (\forall i \in I).
+  \]
+  \item On at least \textbf{78\%} of all $64m$ joint points $x = y_{ir} = D_i + b D_j$ ($j = p(i)$, $b = b_{ir}$), letting $v = \sum_k z_k(x) U_k$:
+  \begin{itemize}
+    \item $D_j$ activates a unique slot, which is silent on $x$, while exactly one other slot fires on $x$;
+    \item $\inf_{k \in I,\, t \in \R} \norm{v - t D_k} \ge 0.03$;
+    \item the decoded secondary-coordinate contribution satisfies $\ip{L_j}{v}/b \in [0.30, 1.70]$ and the signed erased fraction satisfies $1 - \ip{L_j}{c + v}/b \in [-0.42, 0.42]$.
+  \end{itemize}
+  \item On at least \textbf{67\%} of all $64m$ joint points, all items in (2) hold and the unique firing slot on $x$ is precisely the unique firing slot on the primary singleton $D_i$.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Proof sketch (\lcode{Certificate.lean}, \lcode{Failure.lean}, \lcode{Reuse.lean}).}
+Any blank nonzero row would force $|\ip{L_i}{c}| > 0.58$ for its primary $i$, pushing the origin and all other primary groups above $\lambda$ per sample and totaling at least $(98m - 66)\lambda$, outside the benchmark sublevel. Hence every nonzero row pays at least $\lambda$, yielding the residual budget $0.022m$. Amortizing charges $r(y_{ir}) + r(D_{p(i)})/32$ across the $64m$ edges sums identically to the nonzero excess because $p$ is a bijection. At most $0.022m / 0.0016 = 13.75m$ edges reach $0.0016$, leaving $> 78\%$ below it. On each such edge, $r(y_{ir}) < 0.0016$ and $r(D_j) < 0.052$ force unique firing slots with dual residuals $< 0.041$ and $< 0.24$, reversing primary/secondary probe orderings and guaranteeing $\ip{L_j}{v} \ge 0.099 - 0.041 - 0.027 = 0.031$, hence distance $\ge 0.031/1.01 > 0.03$ from every planted line. For primary-slot reuse, calling an anchor good when $r(D_i) < 0.12$ gives at least $109m/120$ good anchors. Good anchors and certified joint rows satisfy a strict largest-dual-coordinate winner property ($1 - 0.38 > 0.101 + 0.38$), so good anchors occupy distinct slots and each outside slot serves at most $64$ certified points. Packing $64$ tagged copies of every good anchor with all non-reusing certified points into $64h$ slot-tag pairs leaves at least $67\%$ for $m \ge 128$.
+
+\paragraph{Slot ablations versus matched negatives.}
+Let $f_j(x) = \ip{L_j}{\hat{x}(x)}$. On the $\ge 67\%$ certified primary-reusing positives of Theorem~\ref{thm:high-cert}, zeroing the secondary singleton's slot has zero effect (it is silent), whereas zeroing the primary singleton's slot lowers $f_j(x)$ by at least $0.30b$ and switches the probe $\ind\{f_j > 0.05\}$ from positive ($0.58 \cdot 0.099 > 0.05$) to negative ($|\ip{L_j}{c}| \le 0.027 < 0.05$). Comparing $y_{ir} = D_i + b D_j$ against its matched negative $D_i$, however, the rotated benchmark produces the \emph{exact same latent code} on both inputs with $f_j = 0.1 > 0.05$ on every matched negative (\lcode{matchedNegative}).
+
+\begin{theorem}[Matched-width 4.8\% response cap and zero-response near-optimality; paper argument using \lcode{budget}, \lcode{winner}, \lcode{lineResponse}, \lcode{matchedNegative}]\label{thm:matched-control}
+At $\lambda = 0.16$:
+\begin{enumerate}
+  \item Every matched-width ($h = m$) global optimum satisfies, on every joint point $y_{ir} = D_i + b D_j$,
+  \[
+    |f_j(D_i + b D_j) - f_j(D_i)| = |\ip{L_j}{\hat{x}(D_i + b D_j) - \hat{x}(D_i)}| \le 0.048\,b,
+  \]
+  and triggers $f_j(D_i) > 0.05$ on every matched negative $D_i$.
+  \item On the orthonormal cycle (\lcode{SAE/Cycles.lean}), at both widths $m$ and $m+1$, the explicit identical-code fit \lcode{bench P t (1/2)} with $t = 64\bar{b}/66$ ($\bar{b} = 0.0997875$) has exact zero response $f_j(y_{ir}) - f_j(D_i) = 0$, triggers $f_j(D_i) = t > 0.05$ on every matched negative, and lies within $0.0004m$ of the global infimum in sum risk (inside the $m/1000$ sublevel of Theorem~\ref{thm:high-cert}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $h = m + s$ ($s \in \{0, 1\}$). In the benchmark sublevel, $\norm{c} \le \sqrt{0.022/32} < 0.027$. Group the $64$ joint points with both copies of $D_i$, write $E_i$ for group $i$'s total excess over $66\lambda$, and let $\phi_i(c)$ be the least sum of squared distances of these $66$ centered points ($x - c$) to a line through the origin. Evaluating on $D_i + 0.1 D_j - c$ with coefficient $1$ yields $\phi_i(c) \le 0.021$.
+
+\emph{Realizing all lines in one encoder.} Orient a minimizing unit direction $u_i$ so $a_i = \ip{D_i - c}{u_i} \ge 0$, and set $g_i = \ip{D_j}{u_i}$. The singleton residual has norm $\le \sqrt{0.021/2} < 0.103$; since $\norm{D_i} \ge 1/1.01$, Pythagoras gives $0.957 < a_i \le 1.037$ and $\norm{D_i - a_i u_i} \le 0.130$. Applying $L_j$ gives $|\ip{L_j}{u_i}| \le 1.01 \cdot 0.130 / 0.957 < 0.14$, and since $\norm{L_j - D_j}^2 \le 0.0402$, $|g_i| \le 0.341$. Using encoder row $a_i L_i + g_i L_j$, zero bias, threshold $1/2$, and decoder column $u_i$ yields exact projection coefficient $a_i + b g_i > 1/2$ on group $i$ (including $b = 0$) and score $\le 0.101 \cdot 1.037 + 0.341 < 1/2$ elsewhere. Thus $66m\lambda + 32m\norm{c}^2 + \sum_i \phi_i(c)$ is feasible.
+
+\emph{Forced projection at matched width.} Let $Z, S$ count primaries with zero and with multiple winning columns under \lcode{Wins}. Because each column wins for at most one primary, $S \le Z + s$. With one winner, either $E_i \ge 0.12 > \phi_i(c)$ or every row has excess $< 0.12$, whence \lcode{winner} forces all $66$ rows onto that column and $E_i \ge \phi_i(c)$ (equality requiring orthogonal projection onto a minimizing line). With zero winners every row pays $\ge 0.12$ in excess; with multiple winners $E_i \ge 0$. Hence
+\[
+  \sum_{i \in I}(E_i - \phi_i(c)) \ge (66 \cdot 0.12 - 0.021)Z - 0.021S \ge 7.878Z - 0.021s.
+\]
+For $s = 0$, the line comparison is exact, and minimizing the continuous sum over the compact ball $\norm{c} \le 0.027$ and unit spheres attains the global minimum. At every optimum $Z = S = 0$ and equality holds group by group, so $\hat{x}(y_{ir}) - \hat{x}(D_i) = b g_i u_i$; Lean's \lcode{lineResponse} verifies $|\ip{L_j}{b g_i u_i}| \le 0.341 \cdot 0.14 b < 0.048b$. Averaging over the $64$ joint points gives a point with secondary error $\le 1.01\sqrt{0.021/64}$, so $f_j(D_i) \ge 0.099 - 1.01\sqrt{0.021/64} - 0.048 \cdot 0.101 > 0.05$.
+
+\emph{Zero-response tolerance on the orthonormal cycle.} Put $\bar{b} = 0.0997875$ and $t = 64\bar{b}/66$. The identical-code fit \lcode{bench P t (1/2)} has group distortion
+\[
+  U = 2t^2 + \sum_{r=0}^{63}\left(0.099 + \frac{r}{40000} - t\right)^2 < 0.0193253.
+\]
+For any competing center $c$ in the sublevel, subtracting the group mean before projecting leaves fluctuations along $D_j$ contributing $U(1 - g_i^2)$ plus a nonnegative mean term, so $\phi_i(c) \ge U(1 - g_i^2)$. The $D_j$ coordinate of the singleton residual gives $0.957|g_i| \le 0.103 + |\ip{D_j}{c}|$. Since the successors $D_{p(i)}$ are orthonormal, the $\ell^2$ triangle inequality yields $\sum_i g_i^2 \le ((0.103\sqrt{m} + 0.027)/0.957)^2 < 0.0122m$ for $m \ge 128$. Combining with the winner bound gives $\sum_i E_i \ge (1 - 0.0122)mU - 0.021s$, bounding the gap above the global infimum by $0.0122mU + 0.021s < 0.0004m$ at both $s = 0$ and $s = 1$.
+\end{proof}
+
+\begin{remark}[Infimum-to-benchmark bridge; paper corollary]
+Lean states \lcode{countGood} and \lcode{reuse} for $J_\lambda(F) \le J_\lambda(\text{rotated}) + m/1000$. Since \lcode{rotated} (padded via \lcode{padRisk} at width $m+1$) is feasible, $\inf_G J_\lambda(G) \le J_\lambda(\text{rotated})$, placing every fit within $m/1000$ of the infimum inside the certified sublevel without assuming attainment at width $m+1$.
+\end{remark}
+
+\section{Part II: One Joint Observation with Fixed Origin}\label{sec:part2-model}
+
+\subsection{Population, Gram geometry, and singleton-separation window}
+
+Let $D = (D_1, \dots, D_m)$ be a unit-column dictionary in $\R^d$ (possibly overcomplete) and take $S \subseteq \{1, \dots, m\}$ of size $2 \le s \le m$. Assign weight $1$ to each singleton $D_i$ and weight $q > 0$ to the single joint point $y = \sum_{i \in S} D_i$. Assume
+\[
+  0 \le \rho \le \mu < 1, \qquad \rho \le \ip{D_i}{D_j} \le \mu \quad (i \ne j), \qquad \ip{D_i}{D_j} = \rho \quad (i \in S,\; j \ne i).
+\]
+Set $B = 1 - \rho > 0$ and $A = B + s\rho > 0$; then $\norm{y}^2 = sA$, $\ip{D_i}{y} = A$ for $i \in S$, and $\ip{D_i}{y} = s\rho$ for $i \notin S$. The active block $\{D_i : i \in S\}$ is linearly independent (\lcode{Plant.independent}, \lcode{Plant.dimension}), forcing $s \le \min(d, m)$.
+
+Minimize $J = \sum_{i=1}^m \ell_\lambda(D_i) + q\,\ell_\lambda(y)$ over width-$m$ shared affine JumpReLU networks with arbitrary real decoder columns and \emph{fixed zero intercept} ($c = 0$). The planted cost is $J_* = m\lambda + q s \lambda$. Inside the \emph{singleton-separation window}
+\[
+  0 < \lambda < 1, \qquad q(s - 1) < 1, \qquad q(s - 1)\lambda < \min\{1 - \lambda,\; 1 - \mu\},
+\]
+define the critical joint weight
+\[
+  q_* = \frac{AB - (A - \rho)\lambda}{\lambda(sA - \lambda)}.
+\]
+
+\subsection{Exact first dropout threshold}
+
+Given a fit whose singletons occupy distinct unique slots $\pi(i)$ with responses $a_i = f_{\pi(i)}(D_i) > 0$, define $R_i = a_i U_{\pi(i)}$, $t_i = f_{\pi(i)}(y)/a_i$, and $T = \operatorname{supp}(t)$. Absorption (\lcode{Fit.Absorbs}) requires $\varnothing \ne T \subsetneq S$ and $\ip{D_j - \rho D_i}{R_i} > 0$ for every $i \in T$ and $j \in S \setminus T$.
+
+\begin{theorem}[Exact first dropout threshold; \lcode{Plant.optimum}, \lcode{exact\_phase}, \lcode{coexistence}, \lcode{absorbing}, \lcode{offRays}]\label{thm:part2-main}
+Inside the singleton-separation window, the minimum of $J$ is attained. For $q < q_*$, every global optimum recovers $D$ and its observed codes up to permutation and positive scaling. At $q = q_*$, the planted solution and absorbers dropping any single member of $S$ are global optima. For $q > q_*$, every global optimum has $J < J_*$, absorbs, and has at least one decoder column strictly outside all planted rays $\bigcup_k \R_{\ge 0} D_k$.
+\end{theorem}
+
+\section{Part II: Complete Elimination Proof and Affine Realization}\label{sec:part2-proof}
+
+\subsection{Singleton permutation via collision bound (\lcode{Population.lean})}
+Every singleton costs at least $\lambda$, and with $J \le J_*$ the joint point must fire ($sA > s\lambda$) on $k \le s$ slots, leaving at most $q(s-1)\lambda$ for excess singleton cost. The window excludes blank and multi-firing singletons. If two distinct singletons $D_i, D_j$ shared column $u$ with amplitudes $a, b > 0$, putting $v = D_i - au$ and $w = D_j - bu$ gives (\lcode{Plant.collision})
+\[
+  (a^2 + b^2)(\norm{v}^2 + \norm{w}^2) = \norm{bv - aw}^2 + \norm{av + bw}^2 \ge (1 - \mu)(a^2 + b^2),
+\]
+exceeding $q(s-1)\lambda$. Thus singleton assignments form a bijection $\pi$, justifying the chart $(R, t)$.
+
+\subsection{Rank-one decoder rotation and exact cardinality envelope (\lcode{Penalty.lean}, \lcode{Threshold.lean}, \lcode{Geometry.lean})}
+For fixed $t \ge 0$, set $w = 1 + q\sum_i t_i^2$, $v = (y - Dt)/w$, and $R_i^* = D_i + q t_i v$. Completing the square (\lcode{Plant.pythagoras}) gives
+\[
+  \sum_{i=1}^m \norm{D_i - R_i}^2 + q\norm{y - Rt}^2 - \frac{q\norm{y - Dt}^2}{w}
+  = \sum_{i=1}^m \norm{R_i - R_i^*}^2 + q\norm{y - Rt - v}^2,
+\]
+uniquely characterizing the optimal decoder $R^*$ for each $t$.
+
+For each $1 \le k \le s$, put $C_k = B + k\rho$ and let $b_k \in [0, B/q)$ be the unique root of $(sA - b_k)(C_k - q b_k) = k A^2$, with $z_k = A/(C_k - q b_k)$ ($1 \le z_k$, $k z_k \le s$). With $M = \sum_i t_i$ and $V = \sum_i t_i^2$, the Gram bounds $\norm{Dt}^2 \ge B V + \rho M^2$ and $\ip{y}{Dt} \le A M$ yield
+\[
+  \norm{y - Dt}^2 - b_k(1 + q V) \ge (B - q b_k)\sum_{i \in T}(t_i - z_k)^2 + \rho(M - k z_k)^2 \ge 0,
+\]
+with equality iff $T \subseteq S$, $|T| = k$, and $t = z_k \ind_T$. Hence
+\[
+  \min J = m\lambda + q \min_{1 \le k \le s}(b_k + k\lambda).
+\]
+At $k < s$, $\ip{D_j - \rho D_i}{R_i^*} = \frac{q z_k}{1 + q k z_k^2} B[A - \rho(k-1)z_k] > 0$, and no column can lie on a distinct planted ray by the collision bound (\lcode{offRays}). (For fixed $T$, $q b_k$ is also the smallest Eckart--Young~\cite{eckart1936} eigenvalue of the right Gram matrix of $[D_T, \sqrt{q}\,y]$.)
+
+\subsection{First crossing and shared affine realization (\lcode{Threshold.lean}, \lcode{Witness.lean})}
+Writing $r = s - k \ge 1$ and $H = AB - (A - \rho)\lambda - q\lambda(sA - \lambda) = (q_* - q)\lambda(sA - \lambda)$, subtracting the defining quadratic at $b_k$ from its value at $r\lambda$ yields (\lcode{scoreFactor})
+\[
+  (b_k - r\lambda)\,[C_k - q b_k + q(sA - r\lambda)] = r\,[H + (r - 1)\lambda(\rho + q\lambda)].
+\]
+The left bracket is strictly positive, so $H$ governs the exact first crossing at $r = 1$.
+
+To realize any $(T, z_k)$ with one shared affine JumpReLU encoder, let $v_i = D_i - \ip{D_i}{y}y/(sA)$ and $u_i = v_i/\ip{v_i}{D_i}$. Set $s_i(x) = \ip{u_i}{x} + z_k (\ip{y}{x} - A)/(sA - A)$ for $i \in T$ and $s_i(x) = \ip{u_i}{x}$ for $i \notin T$, thresholding each row at the maximum of $0$ and its off-target scores ($< 1$). This yields exact one-hot singletons and $z_k \ind_T$ on $y$ (\lcode{candidate\_jump}, \lcode{candidate\_loss}).
+
+\section{Part II: Overcomplete Witness, Transfer Fraction, and Amplitude Rescaling}\label{sec:part2-examples}
+
+\subsection{Rational \texorpdfstring{$d = 5, m = 6$}{d = 5, m = 6} witness and exact transfer fraction (\lcode{Examples.lean}, \lcode{Transfer.lean})}
+With an orthonormal basis $e_0, \dots, e_4$ of $\R^5$, set $S = \{0, 1\}$,
+\[
+  (f_0, \dots, f_5) = \bigl(e_0,\, e_1,\, e_2,\, e_3,\, \tfrac{3e_2 + 4e_3}{5},\, \tfrac{4e_2 + 3e_3}{5}\bigr), \qquad D_i = \frac{3e_4 + 4f_i}{5}.
+\]
+Here $\rho = 9/25$, $A = 34/25$, $\mu = 609/625$ (attained at columns $4, 5$), and at $\lambda = 43/50$ we obtain $q_* = 26/3999$. Inside the window, $q = 1/200$ recovers (\lcode{low}), $q = 26/3999$ coexists (\lcode{tie}), and $q = 12/935$ absorbs (\lcode{high}, \lcode{explicit\_absorber}) with $k = 1$, $b_1 = 17/20$, $z_1 = 11/8$, and unnormalized gain $3/23375$.
+
+For any silent $j \in S \setminus T$, the active-block dual meter $M_j = B^{-1}(D_j - (\rho/A)y)$ satisfies $\ip{M_j}{y} = 1$ and $\ip{M_j}{D_i} = 0$ ($i \in T$). Under $t = z_k \ind_T$, the joint reconstruction is $Dt + \eta(y - Dt)$ with $\eta = q k z_k^2 / (1 + q k z_k^2)$ (\lcode{Plant.partition}). In the witness above (\lcode{Example.fractions}), the rotated column carries $24/1393$ of the missing coordinate, giving $33/1393 \approx 2.37\%$ transferred and $1360/1393 \approx 97.63\%$ erased. Because the planted expected loss is within $1/46850$ of optimal, Part~I's cycle model is needed to certify large transfer and absorption over a robust excess-risk interval.
+
+\subsection{Amplitude rescaling flips the phase (\lcode{Coherence.lean})}
+Multiplying every nonzero planted coefficient in the $q = 12/935$ witness by $a = 11/10$ (keeping $D$, supports, binary correlations, and $\lambda = 43/50$ fixed) rescales the objective to $a^2 J(\lambda / a^2)$ via $U \mapsto aU$ and $W \mapsto W/a$, lowering the effective firing price to $86/121$ (\lcode{amplification}, \lcode{scale\_opt\_iff}). Every global optimum now recovers (\lcode{Example.scale\_flip}), proving that amplitude cannot be omitted from an exact phase boundary.
+
+\section{Comparison Across Objectives: Top-1 and Strict-Nesting \texorpdfstring{$\ell^1$}{L1}}\label{sec:objectives}
+
+\subsection{Top-1: an exact unrestricted-in-mass transition (\lcode{TopK.lean})}
+Under hard Top-1 selection (largest affine preactivation followed by ReLU, squared-error loss, no firing penalty), $K = 1$ makes $s \ge 2$ firings infeasible.
+
+\begin{theorem}[Exact Top-1 phase transition; \lcode{top\_one\_cases}, \lcode{pair\_capped}, \lcode{top\_one\_phase}]
+Assume $\mu$ is attained by distinct columns $(D_a, D_b)$. For every $q > 0$, $\min J_{\mathrm{Top1}} = \min\{q b_1,\, 1 - \mu\}$. If $q A(s\mu - A) - \mu(1 - \mu) < 0$, every optimum absorbs $y$ in a singleton slot; if positive, every optimum merges two singletons at $(D_a + D_b)/2$ and assigns the freed slot to $y$; at zero they tie. Both phases are realized by shared affine encoders.
+\end{theorem}
+
+On the $q = 1/200$ witness of Section~\ref{sec:part2-examples}, JumpReLU ($\lambda = 43/50$) recovers while Top-1 absorbs $y$ into a singleton slot. Because Top-1 changes both the cardinality rule and objective, Part~I isolates the pure effect of firing price inside one fixed architecture.
+
+\subsection{Strict-nesting \texorpdfstring{$\ell^1$}{L1} baseline (\lcode{Hierarchy.lean})}
+Let $u, v$ be distinct unit vectors with $\ip{u}{v} \ge 0$, with parent $u$ (weight $1$) and child-with-parent $u + v = r w$ (unit $w$, $r > 1$, any $q > 0$). For a two-latent affine ReLU encoder with unit decoder columns and loss $\norm{x - Uz}^2 + 2\lambda\norm{z}_1$ ($0 < \lambda < 1$), each ray $x = rt$ satisfies (\lcode{L1.slack}, \lcode{L1.hierarchy})
+\[
+  \norm{rt - Uz}^2 + 2\lambda\norm{z}_1 - (2\lambda r - \lambda^2)
+  = \norm{(r - \lambda)t - Uz}^2 + 2\lambda\sum_j z_j(1 - \ip{t}{U_j}) \ge 0.
+\]
+Two affine ReLU rows interpolate both shrunken targets simultaneously, so every global minimizer uses rays $\{u, w\}$ with the parent silent on the child event, strictly beating every decoder drawn from $\{u, v\}$ (formalizing the exact equality calculation noted in~\cite{mais2026}).
+
+\section{Scope, Limitations, and Safety Implications}\label{sec:scope}
+
+\begin{itemize}
+  \item \textbf{Population objectives vs.\ training dynamics.} All results characterize global or near-global population minimizers; neither part models SGD trajectories or finite-sample convergence.
+  \item \textbf{Structured regimes in Part~I.} Part~I uses bounded duals ($\le 1.01$), a large background atom ($32m$), narrow secondary strengths ($[0.099, 0.101]$), and widely separated sufficient prices ($10^{-14}$ vs.\ $0.16$). Removing the background atom changes the learned-intercept bound; the cycle family does not yield a general hypergraph diagram or an intermediate critical price.
+  \item \textbf{Architecture fragility in Part~II (paper deduction).} Using the exposing scores of Section~\ref{sec:part2-proof}, at width $m+1$ with fixed zero intercept a dedicated column per observation attains $(m+q)\lambda$ for all $q > 0$, eliminating multi-feature coding. At width $m$ with learned intercept $c = D_a$, leaving $D_a$ silent and exposing the other $m$ rows attains $(m - 1 + q)\lambda$, destroying the recovery phase. This motivates Part~I's moving-center packing and background atom.
+  \item \textbf{Safety and interpretability takeaway.} Because an absorbing primary slot can flip a thresholded secondary probe under ablation even when the full code is identical on positives and matched negatives (and has $\le 4.8\%$ response at every matched-width optimum), ablation tests on positives alone cannot certify feature-presence detection; audits must include matched negatives holding the primary context fixed.
+\end{itemize}
+
+\section{Machine-Checked Formalization and Verification}\label{sec:formalization}
+
+Running \texttt{./run.sh} builds all $21$ Lean~4.33.0 library modules under \texttt{{-}{-}trust=0} and executes \lcode{Audit.lean}, verifying source-tree import closure, checking all $686$ declarations ($466$ theorem constants; $200$ written theorems, $17$ private), rejecting custom axioms and shortcuts (\texttt{sorry}, \texttt{admit}, \texttt{native\_decide}), and printing axioms \texttt{[propext, Classical.choice, Quot.sound]} on $26$ headline theorems (Table~\ref{tab:lean-map}).
+
+\begin{table}[ht]
+\centering
+\caption{Traceability map between paper claims and Lean~4 modules / paper derivations.}
+\label{tab:lean-map}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{8.3cm} @{}}
+\toprule
+Paper Result & Verification & Lean Module / Paper Derivation \\
+\midrule
+Part~I population, witnesses, matched negative & Lean & \lcode{SAE/Network.lean} (\lcode{planted}, \lcode{rotated}, \lcode{matchedNegative}); \lcode{SAE/Cycles.lean} \\
+Open-set dictionary/strength family & Paper corollary & Operator-norm perturbation of isometry (\S\ref{sec:part1-model}) \\
+Low-price moving-center packing & Lean & \lcode{SAE/Offset.lean} (\lcode{distinct}, \lcode{regularHot}, \lcode{pack}, \lcode{pin}, \lcode{floor}) \\
+Low-price recovery \& stability & Lean & \lcode{SAE/Recovery.lean} (\lcode{minimum}, \lcode{matchNear}, \lcode{Matching.errors}, \lcode{recovery}, \lcode{extra}) \\
+Extra-slot exact cycle recoding & Lean & \lcode{SAE/Extra.lean} (\lcode{extraExact}) \\
+High-price budget \& 78\% certificate & Lean & \lcode{SAE/Certificate.lean} (\lcode{budget}); \lcode{SAE/Failure.lean} (\lcode{countGood}, \lcode{failure}, \lcode{certify}) \\
+High-price 67\% primary-slot reuse & Lean & \lcode{SAE/Reuse.lean} (\lcode{reuse}, \lcode{winner}) \\
+4.8\% response cap \& zero-response fit & Lean + paper & Lean \lcode{SAE/Reuse.lean} (\lcode{lineResponse}); fixed-center optimality \& $0.0004m$ tolerance (\S\ref{sec:part1-high}) \\
+Part~II geometry \& collision bound & Lean & \lcode{SAE/Model.lean}, \lcode{Geometry.lean}, \lcode{Population.lean} (\lcode{collision}, \lcode{assignment}) \\
+Decoder rotation \& root isolation & Lean & \lcode{SAE/Penalty.lean} (\lcode{pythagoras}); \lcode{Threshold.lean} (\lcode{slice\_exists}, \lcode{scoreFactor}) \\
+Shared affine JumpReLU realization & Lean & \lcode{SAE/Witness.lean} (\lcode{probe}, \lcode{scores}, \lcode{candidate\_jump}, \lcode{candidate\_loss}) \\
+Exact first dropout $q_*$ \& off-rays & Lean & \lcode{SAE/Sharp.lean} (\lcode{optimum}, \lcode{exact\_phase}, \lcode{coexistence}, \lcode{absorbing}, \lcode{offRays}) \\
+Rational witness \& transfer fractions & Lean & \lcode{SAE/Examples.lean} (\lcode{low}, \lcode{tie}, \lcode{high}, \lcode{explicit\_absorber}); \lcode{Transfer.lean} (\lcode{fractions}) \\
+Amplitude rescaling phase flip & Lean & \lcode{SAE/Coherence.lean} (\lcode{amplification}, \lcode{scale\_opt\_iff}, \lcode{scale\_flip}) \\
+Exact Top-1 transition (all $q>0$) & Lean & \lcode{SAE/TopK.lean} (\lcode{top\_one\_cases}, \lcode{pair\_capped}, \lcode{top\_one\_phase}) \\
+Strict-nesting $\ell^1$ baseline & Lean & \lcode{SAE/Hierarchy.lean} (\lcode{L1.slack}, \lcode{L1.equality}, \lcode{L1.twoRay}, \lcode{L1.hierarchy}) \\
+Part~II width $m+1$ / intercept fragility & Paper corollary & Exposing-score construction from \S\ref{sec:part2-proof} (\S\ref{sec:scope}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\begin{thebibliography}{18}
+\small
+\bibitem{agarwal2014} A.~Agarwal, A.~Anandkumar, P.~Jain, P.~Netrapalli, and R.~Tandon. Learning sparsely used overcomplete dictionaries. In \emph{COLT}, PMLR 35:123--137, 2014. \url{https://proceedings.mlr.press/v35/agarwal14a.html}
+\bibitem{bricken2023} T.~Bricken, A.~Templeton, J.~Batson, B.~Chen, A.~Jermyn, et al. Towards monosemanticity: Decomposing language models with dictionary learning. \emph{Transformer Circuits Thread}, 2023. \url{https://transformer-circuits.pub/2023/monosemantic-features/index.html}
+\bibitem{chanin2026} D.~Chanin and A.~Garriga-Alonso. Feature absorption in sparse autoencoders. In \emph{ICML}, PMLR 306, 2026. \url{https://proceedings.mlr.press/v306/chanin26a.html}
+\bibitem{chanin2024} D.~Chanin, J.~Wilken-Smith, T.~Dulka, H.~Bhatnagar, S.~Golechha, and J.~Bloom. A is for absorption: Studying feature splitting and absorption in sparse autoencoders. arXiv:2409.14507, 2024 (v6, 2025). \url{https://arxiv.org/abs/2409.14507}
+\bibitem{chen2025} S.~Chen, H.~Sheen, X.~Xiong, Z.~Wang, and T.~Yang. Feature recovery via $\ell_1$-regularized sparse autoencoders: A theoretical analysis of ReLU SAEs. arXiv:2506.14002, 2025. \url{https://arxiv.org/abs/2506.14002}
+\bibitem{cui2026} J.~Cui, Q.~Zhang, J.~Gao, Y.~Li, and J.~Zhou. Theoretical guarantees for sparse autoencoders. In \emph{ICLR}, 2026.
+\bibitem{eckart1936} C.~Eckart and G.~Young. The approximation of one matrix by another of lower rank. \emph{Psychometrika}, 1(3):211--218, 1936.
+\bibitem{elhage2022} N.~Elhage, T.~Hume, C.~Olsson, N.~Schiefer, T.~Henighan, et al. Toy models of superposition. \emph{Transformer Circuits Thread}, 2022. \url{https://transformer-circuits.pub/2022/toy_model/index.html}
+\bibitem{gao2024} L.~Gao, T.~Dupr\'e la Tour, H.~Tillman, G.~Goh, R.~Troll, A.~Radford, I.~Sutskever, J.~Leike, and J.~Wu. Scaling and evaluating sparse autoencoders. arXiv:2406.04093, 2024. \url{https://arxiv.org/abs/2406.04093}
+\bibitem{mais2026} Math for AI Safety (MAIS). Open problems MAIS-O41 and MAIS-O43 (Agenda A3). GitHub, 2026. \url{https://github.com/Math-for-AI-Safety/MAIS}
+\bibitem{nelson2026} W.~Nelson, T.~Karaletsos, and F.~Locatello. Toward identifiable sparse autoencoders. In \emph{ICML}, PMLR 306:92170--92187, 2026. \url{https://proceedings.mlr.press/v306/nelson26a.html}
+\bibitem{plascencia2026} A.~D. Plascencia. A dominant diffuse phase in the sparse autoencoder phase diagram. arXiv:2609.10299, 2026. \url{https://arxiv.org/abs/2609.10299}
+\bibitem{rajamanoharan2024} S.~Rajamanoharan, T.~Lieberum, N.~Sonnerat, A.~Conmy, V.~Varma, J.~Kram\'ar, and N.~Nanda. Jumping ahead: Improving reconstruction fidelity with JumpReLU sparse autoencoders. arXiv:2407.14435, 2024. \url{https://arxiv.org/abs/2407.14435}
+\bibitem{spielman2012} D.~A. Spielman, H.~Wang, and J.~Wright. Exact recovery of sparsely-used dictionaries. In \emph{COLT}, PMLR 23:37.1--37.18, 2012. \url{https://proceedings.mlr.press/v23/spielman12.html}
+\bibitem{tang2025} Y.~Tang, H.~Saini, Z.~Zhang, and Y.~Wang. Identifiability of sparse autoencoders under hierarchical feature structure. arXiv:2512.05534, 2025. \url{https://arxiv.org/abs/2512.05534}
+\bibitem{templeton2024} A.~Templeton, T.~Conerly, J.~Marcus, J.~Lindsey, T.~Bricken, et al. Scaling monosemanticity. \emph{Transformer Circuits Thread}, 2024. \url{https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html}
+\bibitem{wu2025} M.~Wu, X.~Zhang, and Z.~Wang. Theoretical analysis of sparse autoencoders under superposition. In \emph{NeurIPS}, 2025. \url{https://proceedings.neurips.cc/paper_files/paper/2025/file/764ff7477b8e24dbe01531f6791e8bdf-Paper-Conference.pdf}
+\bibitem{zhang2026} J.~Zhang, P.~He, Y.~Yuan, H.~Hu, and S.~Jiao. HiPACE: Hierarchical phase-boundary analysis and controlled evaluation of feature absorption in sparse autoencoders. arXiv:2609.29551, 2026. \url{https://arxiv.org/abs/2609.29551}
+\end{thebibliography}
+
+\end{document}

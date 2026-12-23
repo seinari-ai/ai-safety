@@ -1,0 +1,22 @@
+name = "testing_policy_mixtures"
+version = "0.1.0"
+defaultTargets = ["Seinari", "Pure", "TestingPolicyMixtures"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "Pure"
+globs = ["Pure.+"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "TestingPolicyMixtures"
+moreLeanArgs = ["--trust=0"]

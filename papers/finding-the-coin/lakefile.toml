@@ -1,0 +1,17 @@
+name = "finding_the_coin"
+version = "0.1.0"
+defaultTargets = ["Seinari", "MAIS_O90"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "MAIS_O90"
+moreLeanArgs = ["--trust=0"]

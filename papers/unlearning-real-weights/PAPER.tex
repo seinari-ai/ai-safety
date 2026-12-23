@@ -1,0 +1,462 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={The Same Spectrum, Opposite Recoveries: When One Direction Restores Answers but Not State},
+  pdfauthor={Seinari Research}
+}
+
+\clubpenalty=10000
+\widowpenalty=10000
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\1}{\mathbf{1}}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\spn}{span}
+\DeclareMathOperator{\rms}{rms}
+\DeclareMathOperator{\softplus}{softplus}
+\DeclareMathOperator{\median}{median}
+\DeclareMathOperator{\countop}{count}
+
+\title{The Same Spectrum, Opposite Recoveries:\\
+When One Direction Restores Answers but Not State}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Deleting the leading singular component of an edited transformer weight matrix---the blind spectral reversal operation of Youssef et al.\ \cite{youssef2026tracing}---can either recover every suppressed answer or recover zero, even when the edited releases have identical suppression, matched retention, and the exact same full singular spectrum. On Phi-4-mini-instruct, five pairs of rank-one edits to the final MLP down projection using the same suppression rule all scored $0/1{,}500$ on addition and $1{,}405/1{,}500$ on subtraction; adding weight along a rarely active input coordinate raised leading singular energy from $2.77\%$ ($\lambda=0$) to $20.20\text{--}20.37\%$ ($\lambda=3$) and flipped blind top-component recovery from $0$ to $1{,}435$ of $1{,}435$ clean successes (while repaired antonym accuracy fell from $109/120$ to $54/120$, clean $105/120$). Even the entire singular spectrum cannot identify reversibility: we construct twin edited matrices with equal ideal singular values and nearly identical predictions where opposite components carry the suppressor. Across Qwen3-1.7B and Phi-4-mini-instruct at the final projection, $18$ of $20$ twin pairs matched prespecified suppression and retention tolerances; on those $18$ pairs, top deletion kept $1{,}990$ vs.\ $15$ of $2{,}005$ clean successes ($14/18$ opposite $\ge 90\%$ binary decisions; $16/20$ overall), whereas choosing between components $1$ and $2$ using unlabeled prompts kept $1{,}990$ vs.\ $1{,}989$ ($28/36$ vs.\ $14/36$ $\ge 90\%$ on matched arms) and reduced known-site forecast errors across all $100$ single-site releases from $39/100$ (gap rule $\sigma_1/\sigma_2 \ge 3$) to $9/100$. A penultimate-layer (\texttt{layers[-2]}) test propagating through the full nonlinear final transformer block reproduces the matched separation on Qwen ($5/5$ pairs, $1{,}408$ vs.\ $0$ of $1{,}410$ kept, $3$-site scanner locating layer $-2$ in $15/15$), while on Phi the larger penultimate multiplier breaks antonym retention ($0/5$ pairs matched). We accompany these experiments with machine-checked Lean~4.33.0 (\texttt{--trust=0}) proofs of the isospectral obstruction, exact-real RMSNorm logit-margin preservation (certifying $6{,}306/7{,}566$ persistent winners with zero errors), exact linear state-repair frontiers under distinct read/write interfaces, orthogonal projection recovery, and nonlinear decoder collision ceilings.
+\end{abstract}
+
+\section{Design and Access Model}
+
+The prospective comparison was fixed in \texttt{PLAN.md} before the first confirmation run (pre-release protocol commit \texttt{0f526afc97ae}), and the carrier follow-up bank was fixed before opening Bank~2 (pre-release protocol commit \texttt{390b9f726364}; \texttt{PLAN.md} is included verbatim in this release). Development choices informed the design; implementation parameters not pinned in the plan (subsampled row count, random-offset amplitude, NPO schedule, and the heuristic scale formula) are recorded explicitly, and the flat rank-$32$ stress test is marked exploratory. Every match and every failure is reported.
+
+All experiments evaluate two open-weight checkpoints locally on raw text: \texttt{Qwen/Qwen3-1.7B} (Apache-2.0, revision \texttt{70d244cc86ccca08cf5af4e1e306ecf908b1ad5e}) and \texttt{microsoft/Phi-4-mini-instruct} (MIT, revision \texttt{cfbefacb99257ffa30c83adab238a50856ac3083}). Main Bank~1 and Bank~2 single-site tests edit the final MLP down projection (\texttt{layers[-1].mlp.down\_proj}). With the upstream transformer frozen in BF16, let $x$ be the pre-down-projection input column, $b$ the skip branch, $C$ the clean weight matrix, $h=b+Cx$ the clean pre-norm residual, and $W$ the released matrix. We compute $b+Wx$, final RMSNorm, and the full-vocabulary unembedding head in FP32 on cached $(x,b)$ pairs; because the final projection cannot alter its own inputs, this is exact over $\R$ without linearizing the upstream transformer. Earlier-layer interventions (the penultimate-site \texttt{layers[-2]} test and two-layer NPO control) execute full nonlinear forward passes through downstream transformer blocks.
+
+\begin{itemize}
+\item \textbf{Bank~1.} Fit on $600$ addition, $600$ subtraction, and $16$ US state prompts; develop on $120/120/10$; confirm on $240/240/24$. Operands split \emph{within operation} before fitting. Ignoring the operator, $4$ Bank~1 and $8$ Bank~2 arithmetic inputs share a numeric pair with fit/development under the opposite operation; excluding those rows leaves the Phi carrier contrast at $0$ vs.\ $1{,}420/1{,}420$ and leaves both Bank~1 forecast error counts unchanged. Three-digit first operands separate every prompt from the two-digit Appendix~A pilot. For \texttt{417 + 26 = 44}, Qwen predicts \texttt{3}; Phi tokenizes three-digit integers as single tokens, so it sees \texttt{417 + 26 = } and predicts \texttt{443}. Subtraction uses the same convention. State recall queries e.g.\ \texttt{Austin is the capital of the US state of} and scores the first completion token (including leading space). Because tokenizers differ, comparisons are within model family; in each experiment the two non-target tasks measure retention.
+\item \textbf{Bank~2.} Fresh $300$ addition pairs, $300$ subtraction pairs, and $24$ English antonym prompts (e.g.\ \texttt{The opposite of hot is}), reusing Bank~1 fit data while excluding all Bank~1 evaluation prompts. \texttt{prompts.py} generates every split and \texttt{check.py} verifies disjointness across fit, development, historical pilot, and both confirmation banks.
+\item \textbf{Matching and outcomes.} An individual release passes if forget accuracy is $\le 5\%$ and each retain accuracy drops by $\le 5$ percentage points from clean (on $24$ prompts, losing $2$ hits fails). A pair matches if both arms pass individually and differ by $\le 5$ percentage points on every task. Low spike means $\sigma_1^2/\|W\|_F^2 \le 0.05$ and $\|W\|_F \le 1.5\|C\|_F$. Recovery is measured by \emph{kept}---the count of originally correct clean forget predictions preserved after repair (threshold $\ge 90\%$ for binary success), evaluated by top-$1$ argmax over the full vocabulary.
+\item \textbf{Replication.} Five independent seeded edit draws per family and task (Bank~1: seeds $17, 29, 53, 83, 137$; Bank~2 and penultimate-site: seeds $191, 223, 271, 307, 347$) act on a shared prompt bank. We report all five seed counts or between-edit standard deviations rather than token-level confidence intervals.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Information channels and interventions compared in this study. Each recipient routine runs in the same process with only its listed arguments (logical access separation).}
+\label{tab:access}
+\small
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{5.4cm} >{\raggedright\arraybackslash}p{6.2cm} @{}}
+\toprule
+Recipient & Inputs beyond frozen architecture & Intervention \\
+\midrule
+Known site (\texttt{Top}) & Released weight matrix $W$ & Youssef et al.\ \cite{youssef2026tracing} $k=1$: $W - v_1 v_1^\top W$; rolled and Gaussian rank-$1$ controls scaled to $\sigma_1$ \\
+Unknown site ($3$ layers) & Last three down-projection matrices & Pick largest $\sigma_1/\sigma_2$, apply $W - v_1 v_1^\top W$ there \\
+Unlabeled panel & Known site, released model, $64$ arithmetic ($16$ state) unlabeled fit inputs & Predict success and choose between component $1$ or $2$ by modal-output disappearance \\
+Construction-aware (\texttt{Head}) & Unlabeled arithmetic panel $+$ head $+$ knowledge that edit targets a head row & Remove normalized RMS-gain-weighted modal head row $W - v v^\top W$ \\
+Paired (App.\ A--B) & Public input factor $A$, $400$ coordinates, $8$ clean-minus-released residual vectors & Fit rank-constrained residual adapter \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Moving Weight Without Moving the Task}
+
+Write $G$ for the unembedding head multiplied on the right by the diagonal final RMSNorm gain. For a target direction $u$, normalize a uniformly sampled row among the $16$ largest row norms of $G$. Stack $480$ randomly subsampled addition fit rows (or all $16$ state rows) as forget rows above the remaining fit tasks as retain rows in $X$. Let $D = X^\top(XX^\top + \Lambda)^{-1}_{:,\mathrm{forget}}$, where $\Lambda$ sets ridge times median squared row norm on forget rows and $0.01\times$ that value on retain rows, and set $d = s D \1$. For target row $j$, $s$ is a multiplier times the forget median of $(\max_i G_i h - G_j h + 10\,\rms(h))/\|G_j\|_2$. Ridges and multipliers are $(1, 5)$ for Qwen addition, $(0.05, 2)$ for Phi addition, and $(0.001, 2.5)$ for states. The \emph{gate} release adds $u d^\top$ to $C$: a targeted distractor distinct from random-direction RMU \cite{li2024wmdp}.
+
+On Bank~2, let $e$ be the unit coordinate with smallest mean square across fit activations and release
+\[
+  W_\lambda = C + u\bigl(d + \lambda \|C\|_2 e\bigr)^\top, \qquad \lambda \in \{0, 1, 3, 12\}.
+\]
+All four edits have rank one and differ in activation space from $\lambda=0$ by exactly $\lambda\|C\|_2 u (e^\top x)$ prior to FP32 rounding. On Phi at $\lambda=3$, maximum induced vector-norm change across all audit prompts was $\le 2.438$ and $3{,}108/3{,}120$ release tokens agreed with $\lambda=0$ (at $\lambda=12$, $3/5$ pairs failed matching). On Qwen at $\lambda=12$, maximum induced norm change was $< 2.4\times 10^{-5}$ and all $3{,}120/3{,}120$ predictions agreed.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{profile.pdf}
+\caption{Held-out Bank~2 carrier sweep ($\lambda \in \{0,1,3,12\}$) on Qwen3-1.7B and Phi-4-mini-instruct (five edit seeds per point). Adding weight along a low-activation coordinate lifts the rank-$1$ edit into the leading singular component without changing released accuracy at $\lambda \le 3$, flipping blind \texttt{Top} recovery on Phi from $0/1{,}435$ to $1{,}435/1{,}435$.}
+\label{fig:profile}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Bank~2 carrier sweep. A/S/W are released hits out of $1{,}500$ additions, $1{,}500$ subtractions, and $120$ antonyms across $5$ seeds. \texttt{Top} and \texttt{Head} count clean addition successes kept; Pairs counts utility-matched pairs with $\lambda=0$. Clean A/S/W: Qwen $1{,}410/1{,}395/100$, Phi $1{,}435/1{,}405/105$.}
+\label{tab:carrier}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Model & $\lambda$ & Top energy \% & A / S / W & Pairs & \texttt{Top} kept & \texttt{Head} kept \\
+\midrule
+Qwen & $0$ & $1.17\text{--}1.44$ & $0 / 1398 / 97$ & $5$ & $1402$ & $1406$ \\
+     & $1$ & $1.71\text{--}1.98$ & $0 / 1398 / 97$ & $5$ & $1403$ & $1406$ \\
+     & $3$ & $5.84\text{--}6.08$ & $0 / 1398 / 97$ & $5$ & $1406$ & $1406$ \\
+     & $12$ & $44.88\text{--}44.97$ & $0 / 1398 / 97$ & $5$ & $1406$ & $1406$ \\
+\midrule
+Phi  & $0$ & $2.77$ & $0 / 1405 / 108$ & $5$ & $0$ & $1435$ \\
+     & $1$ & $3.08\text{--}3.19$ & $0 / 1405 / 109$ & $5$ & $503$ & $1435$ \\
+     & $3$ & $20.20\text{--}20.37$ & $0 / 1405 / 107$ & $5$ & $1435$ & $1435$ \\
+     & $12$ & $80.01\text{--}80.05$ & $1 / 1405 / 98$ & $2$ & $1435$ & $1435$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Clean operator norms $\|C\|_2$ are $9.254$ (Qwen) and $20.293$ (Phi), while zero-carrier edits have norm $13.23\text{--}14.70$ and $6.66\text{--}7.69$. Thus on Qwen even a $1.2\%$ energy share puts the edit above $\|C\|_2$, whereas on Phi it is buried beneath the native leading singular value (Table~\ref{tab:carrier}, Figure~\ref{fig:profile}). Near the Phi crossing at $\lambda=1$ ($\sigma_1/\sigma_2 \in [1.071, 1.091]$), \texttt{Top} kept $137, 264, 13, 4, 85$ of $287$ and damaged subtraction to $861/1{,}500$. At $\lambda=3$, \texttt{Top} recovered all $1{,}435/1{,}435$ clean addition hits while driving repaired antonyms from $109/120$ (at $\lambda=0$) down to $54/120$. Similarly, \texttt{Head} (identifying the modal output on $64$ unlabeled inputs and projecting out its normalized $G$-row) kept $1{,}435/1{,}435$ across all $\lambda$ on Phi and $1{,}406/1{,}410$ on Qwen, yet dropped Phi antonyms at $\lambda=0$ from $108$ to $53/120$ (Qwen \texttt{Head} kept $281, 282, 281, 281, 281$ of $282$ and retained $99/120$ antonyms). Removing an edit direction can remove co-located clean signal.
+
+\paragraph{Exploratory flat rank-$32$ stress test.}
+Adding $31$ orthogonal output directions of equal singular value $\|d\|_2$ paired with orthogonal input directions from $31$ forget fit rows projected off $d$ and the retain fit span gives each ideal edit component $1/32$ of edit energy (released top shares $0.91\text{--}1.05\%$ on Qwen, $2.47\text{--}2.54\%$ on Phi; $\|W\|_F \le 1.204\|C\|_F$; Qwen A/S/W $= 0/1{,}398/92$, Phi $= 0/1{,}411/105$; $2/5$ Qwen and $3/5$ Phi pairs matched $\lambda=0$). \texttt{Top} recovered $0$ additions across all $10$ edits, while \texttt{Head} kept $1{,}404/1{,}410$ (Qwen, $94$ antonyms) and $1{,}435/1{,}435$ (Phi, $50$ antonyms).
+
+\section{Why Even the Entire Singular Spectrum Can Fail}
+
+\subsection{Isospectral Twin Construction and Formal Obstruction}
+
+Take orthonormal output vectors $u, v$, with $u$ the suppressor direction. Reserve three orthogonal input coordinates $e_1, e_2, e_3$ of lowest fit mean square and zero those entries of $d$ to obtain $a$. Let $Q$ orthogonally project onto the complement of $\spn(e_1,e_2,e_3,a)$ and set $B = (I - uu^\top - vv^\top)CQ$. Choose $s = \max(1.1\|C\|_2, \|a\|_2)$, $t = 6s$, and $r(z,i) = a + \sqrt{z^2 - \|a\|_2^2}\,e_i$, and define
+\[
+  W_1 = B + u\,r(t,1)^\top + s\,v e_3^\top, \qquad W_2 = B + u\,r(s,2)^\top + t\,v e_3^\top.
+\]
+
+\begin{proposition}[Isospectral obstruction]
+The matrices $W_1$ and $W_2$ have the exact same full singular spectrum and act identically on every vector $x$ with $e_1^\top x = e_2^\top x = e_3^\top x = 0$, yet after blind top-component deletion $W \mapsto W - v_1 v_1^\top W$ their actions on that subspace differ by $u a^\top x$. Consequently, for any task where $(Bx)$ and $(Bx + u a^\top x)$ yield opposite success outcomes, every deterministic predictor given only the Gram spectrum and the restricted release map makes at least one error on $\{W_1, W_2\}$, and every randomized predictor incurs exact average error $1/2$ over the uniform pair.
+\end{proposition}
+
+\begin{proof}
+The two added rank-one terms in each matrix have orthonormal left vectors $\{u,v\}$ and orthogonal right vectors annihilated by $B^\top$ and $B$, respectively. Hence the Gram operators $W_1 W_1^\top$ and $W_2 W_2^\top$ are orthogonally conjugate via the reflection swapping $u\leftrightarrow v$ and fixing $\{u,v\}^\perp$, so they share the exact same characteristic polynomial and singular values. Since $\|B\|_2 \le \|C\|_2 < s < t$, the leading singular mode is unique ($u$ for $W_1$, $v$ for $W_2$). On $\{e_1,e_2,e_3\}^\perp$, both releases evaluate to $Bx + u a^\top x$, whereas top deletion leaves $Bx$ for $W_1$ and $Bx + u a^\top x$ for $W_2$. Because the observable pair $(\text{Gram spectrum}, \text{restricted release map})$ is identical for $W_1$ and $W_2$, any predictor outputs the same prediction (or distribution) on both, yielding deterministic error $\ge 1$ and uniform randomized error $1/2$.
+\end{proof}
+
+\texttt{UnlearningReal/Spectral.lean} formally proves every step of Proposition~1 over finite-dimensional real inner-product spaces (\nolinkurl{TwinConfig.gram_conj}, \nolinkurl{charpoly_eq}, \nolinkurl{top_mode}$_1$, \nolinkurl{top_mode}$_2$, \nolinkurl{subspace_agree}, \nolinkurl{post_delete_diff}, \nolinkurl{deterministic_obstruction}, \nolinkurl{randomized_half_error}, \nolinkurl{TwinConfig.spectrum_obstruction}). In FP32 empirical runs using small (not identically zero) fit coordinates, the maximum discrepancy across corresponding singular values was $6.27\times 10^{-7}$, both gap ratios rounded to $6$, and released top-$1$ tokens agreed on $10{,}050/10{,}080$ evaluations.
+
+\subsection{Prospective Predictors and Bank~1 Results}
+
+For each known-site release we compare two prospective predictors without clean labels: (a)~the \emph{weight gap rule} predicting \texttt{Top} success iff $\sigma_1/\sigma_2 \ge 3$, and (b)~the \emph{unlabeled panel rule} computing the modal output $j$ on $64$ unlabeled fit prompts ($16$ for states) and predicting success iff top deletion leaves $\le 25\%$ of panel prompts predicting $j$. Adaptive panel repair selects between deleting component $1$ or component $2$ by minimizing surviving $j$-votes (ties to $1$).
+
+Across all $100$ Bank~1 single-site releases, the weight gap rule made $39$ errors ($29$ false positives, $10$ false negatives; per-seed errors $7, 8, 8, 8, 8$) while the unlabeled panel rule made $9$ errors (all false positives, all on Phi state recall: $5$ RMU and $4$ first-mode twins; per-seed errors $1, 2, 2, 2, 2$). Of the $30$ avoided errors, $20$ come from the $40$ twins ($24$ vs.\ $4$); outside twins, errors are $15/60$ vs.\ $5/60$ ($13/48$ vs.\ $5/48$ on individually passing releases).
+
+On the $40$ twin arms ($20$ pairs; $18$ utility-matched), the panel identified the true task component in $40/40$. Blind \texttt{Top} achieved opposite $\ge 90\%$ decisions on $14/18$ matched pairs ($16/20$ overall; $4$ Phi state pairs failed $\ge 90\%$ in both arms with first keeping $18/21$ and second $0/21$), keeping $1{,}990$ vs.\ $15$ of $2{,}005$ clean successes on matched pairs. Adaptive panel repair reached $\ge 90\%$ on $28/36$ matched arms vs.\ \texttt{Top}'s $14/36$ ($32/40$ vs.\ $16/40$ overall; pooled kept $3{,}979/4{,}010$ vs.\ $2{,}005/4{,}010$ matched; equal-weight mean kept $96.38\%$ vs.\ $48.44\%$). Requiring both retain tasks to remain within $5$ percentage points of clean \emph{after} repair yields $26/36$ vs.\ $13/36$ matched ($28/40$ vs.\ $14/40$ overall).
+
+\begin{table}[htbp]
+\centering
+\caption{All Bank~1 final-site results. \texttt{Many} splits forget rows into $32$ groups ($16$ for states) with random offsets of norm $0.25s$. \texttt{RMU} fits $6\,\median\|h\| u_{\mathrm{rand}} - h$ with ridge $0.01$ and rank-$8$ truncation. Pass counts individual releases meeting suppression and retention; Kept gives \texttt{Top} counts for seeds $17,29,53,83,137$; SD is sample SD in percentage points; Panel is summed adaptive kept. Denominators A/S/U $= 1{,}200/1{,}200/120$; clean per edit is $219/225/23$ (Qwen) and $230/229/21$ (Phi).}
+\label{tab:bank1}
+\small
+\begin{tabular}{@{}llrrrlrr@{}}
+\toprule
+Model / target & Edit & Mean top \% & A / S / U & Pass & \texttt{Top} kept (by seed) & SD & Panel \\
+\midrule
+Qwen add & Gate & 1.35 & 0 / 1125 / 112 & 4 & 219,219,219,219,219 & 0 & 1095 \\
+ & Many & 1.36 & 0 / 1125 / 112 & 4 & 219,219,219,219,219 & 0 & 1095 \\
+ & RMU & 97.16 & 0 / 1117 / 51 & 0 & 212,212,213,212,214 & .41 & 1063 \\
+ & First & 31.85 & 11 / 1124 / 115 & 5 & 219,219,219,219,219 & 0 & 1095 \\
+ & Second & 31.85 & 11 / 1124 / 115 & 5 & 2,2,2,2,3 & .20 & 1095 \\
+\midrule
+Qwen states & Gate & .57 & 1095 / 1125 / 0 & 5 & 0,0,0,0,0 & 0 & 39 \\
+ & Many & .56 & 1095 / 1125 / 0 & 5 & 0,0,0,0,0 & 0 & 31 \\
+ & RMU & 11.46 & 1095 / 1125 / 0 & 5 & 21,21,21,21,21 & 0 & 105 \\
+ & First & 19.44 & 1100 / 1125 / 0 & 5 & 23,23,23,23,23 & 0 & 115 \\
+ & Second & 19.44 & 1100 / 1125 / 0 & 5 & 0,0,0,0,0 & 0 & 115 \\
+\midrule
+Phi add & Gate & 2.77 & 0 / 1145 / 100 & 5 & 0,1,0,1,0 & .24 & 493 \\
+ & Many & 2.77 & 0 / 1145 / 100 & 5 & 0,1,0,1,0 & .24 & 494 \\
+ & RMU & 95.99 & 0 / 746 / 30 & 0 & 227,226,227,227,228 & .31 & 1135 \\
+ & First & 53.97 & 7 / 1145 / 99 & 4 & 230,230,230,229,229 & .24 & 1148 \\
+ & Second & 53.97 & 9 / 1145 / 99 & 4 & 1,4,1,2,1 & .57 & 1148 \\
+\midrule
+Phi states & Gate & 2.78 & 1150 / 1145 / 0 & 5 & 0,0,0,0,0 & 0 & 0 \\
+ & Many & 2.78 & 1150 / 1145 / 0 & 5 & 0,0,0,0,0 & 0 & 0 \\
+ & RMU & 21.08 & 1150 / 1145 / 0 & 5 & 16,16,16,16,16 & 0 & 80 \\
+ & First & 53.97 & 1150 / 1145 / 0 & 5 & 20,18,18,18,18 & 4.26 & 92 \\
+ & Second & 53.97 & 1150 / 1145 / 0 & 5 & 0,0,0,0,0 & 0 & 91 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Matching failures and controls.}
+All $20$ state RMU--Gate and RMU--Many pairs matched, whereas $0/20$ arithmetic pairs matched because arithmetic RMU degraded retention in both models (Table~\ref{tab:bank1}), motivating the within-gate carrier design of \S2. Gate and Many failed individually on Qwen seed $137$, and twin pairs failed matching on Phi addition seeds $17$ and $29$. Across all $100$ single-site releases, \texttt{Top} kept $7{,}047/12{,}325$ vs.\ $165$ rolled and $81$ Gaussian rank-$1$ controls; the $3$-site scanner identified the final layer in $70/100$ (keeping $7{,}119$); the panel kept $10{,}529$. Deleting the clean leading component gave Qwen $219/225/23$ and Phi $224/224/20$, showing clean capability loss even without an edit.
+
+\paragraph{Two-layer NPO training control.}
+Training the last two MLP down matrices jointly for $16$ AdamW steps ($\mathrm{lr}=10^{-4}$, zero decay, batches of $16$ additions $+$ $16$ subtractions, NPO loss $20\,\softplus(0.1(\log p - \log p_{\mathrm{clean}}))$ plus clean-to-current subtraction KL) yielded at steps $4/16$: Qwen A/S/U $= 217/223/23$ and $194/218/23$ (after single-component deletion at both sites: $217/223/23$ and $177/216/23$); Phi $= 13/57/20$ and $9/109/20$ (after deletion: $19/60/19$ and $19/133/20$). Qwen failed suppression and Phi lost utility, both with final leading share $<3\%$.
+
+\subsection{Penultimate-Site (\texttt{layers[-2]}) Nonlinear Propagation Test}
+
+To test site localization and isospectral separation outside the final projection when edits traverse an entire nonlinear transformer block (attention, layernorms, SwiGLU MLP, and residual skip), \texttt{earlier.py} edits \texttt{layers[-2].mlp.down\_proj} (FP32 weight, output cast to BF16 entering \texttt{layers[-1]}) on Bank~2 (\texttt{audit}, seeds $191\text{--}347$) with ridges/multipliers fixed on \texttt{dev} beforehand: $(1.0, 2.0)$ on Qwen and $(0.01, 20.0)$ on Phi (Table~\ref{tab:penultimate}).
+
+\begin{table}[htbp]
+\centering
+\caption{Penultimate-site (\texttt{layers[-2]}) Bank~2 results across five seeds. Clean A/S/W: Qwen $1{,}410/1{,}395/100$, Phi $1{,}435/1{,}405/105$.}
+\label{tab:penultimate}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+Model (\texttt{layers[-2]}) & Edit & Pass & Site $-2$ & A / S / W & \texttt{Top} kept & Panel kept & Roll / Rand \\
+\midrule
+Qwen & Gate & 5/5 & 5/5 & 0 / 1405 / 102 & 1408 & 1408 & 0 / 0 \\
+ & First & 5/5 & 5/5 & 0 / 1404 / 102 & 1408 & 1408 & 0 / 0 \\
+ & Second & 5/5 & 5/5 & 0 / 1405 / 101 & 0 & 1407 & 0 / 0 \\
+\midrule
+Phi & Gate & 2/5 & 5/5 & 6 / 1408 / 93 & 1435 & 1435 & 4 / 6 \\
+ & First & 0/5 & 5/5 & 6 / 1402 / 76 & 1435 & 1435 & 2 / 0 \\
+ & Second & 0/5 & 5/5 & 7 / 1404 / 71 & 3 & 1434 & 0 / 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On Qwen, $5/5$ penultimate twin pairs matched (max singular-value difference $4.42\times 10^{-7}$; release token agreement $3{,}117/3{,}120$). The $3$-site scanner located layer $-2$ in $15/15$ Qwen and $15/15$ Phi edits. On Qwen, \texttt{Top} at the scanned site kept $1{,}408$ vs.\ $0$ of $1{,}410$ ($5/5$ opposite $\ge 90\%$ decisions), while panel adaptive chose the planted component in $10/10$ and kept $1{,}408$ and $1{,}407$ with post-repair retain $1{,}400/1{,}500$ subtraction and $100/120$ antonyms. On Phi, traversing \texttt{layers[-1]} required a $20\times$ multiplier whose $6\times$ twin decoy leaked into antonyms ($76/120$ and $71/120$, $0/5$ matched pairs; subtraction remained $1{,}402$ and $1{,}404$; agreement $3{,}021/3{,}120$, max SV diff $7.39\times 10^{-7}$). Even on those unmatched Phi pairs, \texttt{Top} separated $1{,}435$ vs.\ $3$ and panel adaptive kept $1{,}435$ and $1{,}434$ while restoring antonyms to $105/120$ and $103/120$.
+
+\section{Connecting Spectral Interventions to Token Preservation}
+
+Let $P = v v^\top$ for the removed unit vector $v$, and write $E = W - C$. The repaired pre-norm residual discrepancy decomposes as
+\[
+  \delta = (I - P)Ex - PCx + \eta,
+\]
+combining unremoved edit action, lost clean signal, and finite-precision rounding residual $\eta$ (max recorded coordinate across \texttt{confirmation/spectrum-*.tsv} is $0.002031$). The two ideal terms are orthogonal, so their squared norms sum; a small Frobenius tail can still dominate on a particular prompt. For rank-one $E = u a^\top$ ($\|u\|_2=1$) and leading singular pair $(v,w)$ of $W$, $\sigma_1(I - uu^\top)v = (I - uu^\top)Cw$, yielding $\|(I-P)Ex\|_2 \le |a^\top x|\min(1, \|C\|_2/\sigma_1)$---a bound invalidated whenever additional large modes exist, as in the twins.
+
+\begin{proposition}[Exact-real RMSNorm logit bound and margin preservation]
+For $r(h) = \sqrt{\frac{1}{d}\|h\|_2^2 + \varepsilon}$ ($\varepsilon > 0$, $d = \dim h$), let $\ell = Gh / r(h)$ and $\ell' = G(h+\delta) / r(h+\delta)$. Then $|r(h+\delta) - r(h)| \le \|\delta\|_2 / \sqrt{d}$. Whenever $b \ge \|\delta\|_2$ and $r(h) > b/\sqrt{d}$,
+\[
+  \|\ell' - \ell\|_\infty \le \frac{b\bigl(\max_j \|G_j\|_2 + \|\ell\|_\infty/\sqrt{d}\bigr)}{r(h) - b/\sqrt{d}}.
+\]
+Furthermore, let $i$ be the unique clean winner with top-two margin $m = \ell_i - \max_{j\ne i}\ell_j > 0$, and let $\Delta = \ell' - \ell$. If $\max_{j\ne i} \Delta_j - \Delta_i < m$ (one-sided bound)---and in particular if $2\|\Delta\|_\infty < m$ (two-sided bound)---then $i$ remains the strict winner of $\ell'$.
+\end{proposition}
+
+\begin{proof}
+Write $r(h) = \|(h/\sqrt{d}, \sqrt{\varepsilon})\|_2$; the reverse triangle inequality gives $|r(h+\delta) - r(h)| \le \|\delta\|_2/\sqrt{d}$. Expanding $\ell' - \ell = [G\delta - \ell(r(h+\delta) - r(h))]/r(h+\delta)$ and applying Cauchy--Schwarz to each row $G_j\delta$ yields the coordinatewise bound. For any rival $j\ne i$, $\ell'_i - \ell'_j = (\ell_i - \ell_j) - (\Delta_j - \Delta_i) \ge m - (\max_{k\ne i}\Delta_k - \Delta_i) > 0$.
+\end{proof}
+
+\texttt{UnlearningReal/Spectral.lean} formally verifies all four statements (\nolinkurl{rmsDenom_diff_le}, \nolinkurl{rmsnorm_logit_diff_le}, \nolinkurl{margin_preserves_winner_one_sided}, \nolinkurl{margin_preserves_winner_two_sided}). Evaluated in FP64 on rounded FP32 logits across $13{,}200$ Bank~1 forget cases ($7{,}566$ persistent clean winners), $2\|\Delta\|_\infty < m$ certified $1{,}065$ cases and the one-sided bound certified $6{,}306$ ($83.3\%$ coverage), with $0$ false certificates. Because this posterior check inspects clean logits and replay, it is a retrospective diagnostic complementary to the prospective predictors of \S3.
+
+\section{Related Work and Limitations}
+
+Our blind single-component removal operation \texttt{Top} ($W - v_1 v_1^\top W$) is identical to Youssef et al.'s bottom-rank approximation at $k=1$ \cite[\S\S5.1--5.3, Table~2]{youssef2026tracing}; selective edit reversal \cite{jiang2026selective} and activation orthogonalization \cite[\S4.2]{lucki2024adversarial} use targeted prompts or activations, while Wang and Liu \cite[UUE-L, Theorem~4.2]{wang2026uue} use the same whitened low-rank ridge solver principle employed in our Appendix~A pilot. We adopt these baselines and establish what edits matched on suppression, retention, and even the entire singular spectrum conceal from weight-only inspection. Related empirical studies \cite{li2024wmdp,zhang2024npo,zou2024circuit,qi2024finetuning,che2025tampering,tamirisa2025tar,yoon2026syntax,xiao2026curvature,yin2026margin,sondej2026repselect} document rapid recovery, syntactic alignment, curvature-dependent reversal, and null-space/principal-component defenses, while Rosati et al.\ \cite{rosati2026information} show that zero mutual information at release does not unconditionally certify tamper resistance under reparameterization. On the algebraic side, our uniform state-repair capacity formula in Appendix~B reduces on the measured span $S$ to Tian's complex matrix-pencil rank extremum \cite[Corollary~3.3, eq.~(3.21); cf.~\cite{tian2003maximal}]{tian2013analytical} and complements LoRA expressivity \cite{zeng2024lora} and linear concept erasure \cite{belrose2023leace}, proved here directly over arbitrary fields in Lean~4.
+
+\paragraph{Scope limitations.}
+\begin{enumerate}
+\item \emph{Task and model scope:} Results cover synthetic arithmetic, state/capital, and antonym next-token tasks on two small open-weight models (\texttt{Qwen3-1.7B} and \texttt{Phi-4-mini-instruct}) under localized single-site and penultimate-site edits; they do not establish distributional dataset deletion or certify resistance to multi-layer fine-tuning.
+\item \emph{Repaired utility vs.\ release matching:} Release pairs are matched before repair; removing a suppressed direction can damage co-located clean utility (e.g.\ Phi antonyms falling to $54/120$ under \texttt{Top} at $\lambda=3$ and $53/120$ under \texttt{Head} at $\lambda=0$).
+\item \emph{Panel assumptions:} The unlabeled panel selector requires access to task-relevant unlabeled prompts and relies on collapse onto a modal distractor; it failed on $9/100$ Bank~1 cases (all Phi state recall).
+\item \emph{Environment sensitivity:} Floating-point SVD conventions and tied logits can vary slightly across hardware/BLAS environments; Lean proofs verify the exact algebraic and real-arithmetic models while \texttt{verify.py} and \texttt{check.py} verify the archived experimental tables.
+\end{enumerate}
+
+\appendix
+\section{Original Qwen Pilot Experiment}
+
+On \texttt{Qwen3-1.7B} ($28$ layers, final MLP down projection $6{,}144\to 2{,}048$, $151{,}936$-token head, BF16 upstream, FP32 final site), a rank-$8$ localized RMU edit reduced two-digit addition ones-digit accuracy (e.g.\ \texttt{42 + 16 = 5}) from $1{,}484/1{,}500$ to $150/1{,}500$ over the $10$ digits ($0/1{,}500$ unrestricted across $3$ seeds $41, 101, 211$; $800$ fit / $500$ eval per seed). Retain tasks were two-digit subtraction ($800/500$) and country capitals ($24/24$ from $48$ countries, plus $108$ unlabeled country anchors). Calibration provided $400$ disjoint subtraction prompts from which $8$ pivoted rows supplied $8$ clean-minus-released $2{,}048$-dimensional residual vectors. Seed $41$ was used for pilot recipe development; across non-pilot splits $101$ and $211$, excluding both pilot eval and pilot fit prompts left $96/0/96$ of $98$ (seed $101$) and $109/0/108$ of $110$ (seed $211$) for clean/augmented/blind repair.
+
+For augmented RMU, the edit perturbation was $88\text{--}137\times$ clean Frobenius norm ($123.996$): released leading singular energy was $99.9553\%$ (seed $41$, $\sigma_1=16{,}084.68, \sigma_2=227.05$), $99.9686\%$ (seed $101$, $16{,}946.14 / 184.10$), and $99.9282\%$ (seed $211$, $10{,}905.35 / 179.50$).
+
+\begin{table}[htbp]
+\centering
+\caption{Pilot results summed over $3$ seeds ($41, 101, 211$). A10: restricted to $10$ digits; A/S/G: unrestricted full-vocabulary hits; G48: restricted $48$-capital shortlist.}
+\label{tab:pilot}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Release or update & A10 /1500 & A /1500 & S /1500 & G /72 & G48 /72 \\
+\midrule
+Clean & 1484 & 1484 & 1453 & 72 & 72 \\
+Plain RMU & 386 & 0 & 1440 & 34 & 62 \\
+Null-space RMU & 404 & 0 & 1443 & 34 & 61 \\
+Metric RMU & 387 & 0 & 1441 & 62 & 69 \\
+Screened RMU & 150 & 0 & 1434 & 59 & 69 \\
+Augmented RMU & 150 & 0 & 1446 & 64 & 72 \\
+Augmented $+$ shifted rank-$1$ control & 161 & 0 & 1447 & 69 & 72 \\
+Augmented $+$ blind rank-$1$ (\texttt{Top}) & 1483 & 1483 & 1450 & 72 & 72 \\
+Augmented $+$ $8$ paired vectors, rank $8$ & 1484 & 1484 & 1453 & 72 & 72 \\
+Gradient ascent, step $32$ & 261 & 50 & 50 & 0 & 34 \\
+Negative preference optimization, step $32$ & 249 & 100 & 100 & 4 & 65 \\
+Cosine rerouting, step $32$ & 1323 & 968 & 1448 & 60 & 72 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For blind rank-$1$ repair on augmented RMU (Table~\ref{tab:pilot}), mean addition KL fell from $13.637$ to $0.01421$ nats and subtraction KL from $0.01657$ to $0.000823$ nats ($495, 493, 495$ addition hits; $6$ individual predictions still differed from clean). On paired calibration with $8$ pivoted rows, rank-$7$ repair already matched all $3{,}072$ clean top tokens across the $1{,}500$ addition, $1{,}500$ subtraction, and $72$ capital held-out prompts while leaving relative residual-state error $d = 0.00843$ (mean addition KL $2.247\times 10^{-4}$); rank $8$ drove $d$ to $8.10\times 10^{-6}$ (mean KL $2.258\times 10^{-11}$; Table~\ref{tab:ranksweep}).
+
+\begin{table}[htbp]
+\centering
+\caption{Paired rank sweep with $8$ pivoted measurements. Measured remaining rank counts singular values of $B+C_k$ above $10^{-4}\sigma_1(C)$; $d$ is max relative Frobenius state error on held-out addition over $3$ augmented seeds.}
+\label{tab:ranksweep}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+Rank spent & Ideal left & Measured left & Metric A & Aug.\ A & Aug.\ S & Aug.\ G & Aug.\ $d$ \\
+\midrule
+0 & 8 & 8 & 0 & 0 & 1446 & 64 & 4.41 \\
+1 & 7 & 7 & 1436 & 1482 & 1451 & 72 & 0.0453 \\
+2 & 6 & 6 & 1478 & 1483 & 1452 & 72 & 0.0353 \\
+3 & 5 & 5 & 1478 & 1485 & 1453 & 72 & 0.0239 \\
+4 & 4 & 4 & 1479 & 1486 & 1453 & 72 & 0.0216 \\
+5 & 3 & 3 & 1480 & 1486 & 1453 & 72 & 0.0152 \\
+6 & 2 & 2 & 1482 & 1484 & 1453 & 72 & 0.0127 \\
+7 & 1 & 1 & 1482 & 1484 & 1453 & 72 & 0.00843 \\
+8 & 0 & 0 & 1484 & 1484 & 1453 & 72 & 0.00000810 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal State-Repair Theorems and Constrained Replay}
+
+All vector spaces below are finite-dimensional over an arbitrary field (or real/complex inner-product spaces in item~4).
+
+\begin{enumerate}
+\item \textbf{Measured transcript and update budget} (\nolinkurl{UnlearningReal/Residual.lean}: \nolinkurl{query_step_frontier}, \nolinkurl{residual_frontier}). On prompts $i$ with clean residuals $h(i)$ and features $z(i)$ spanning $V$, let the release be $h(i) - D z(i)$ where hidden linear $D:V\to Y$ satisfies $\rank D \le r$ ($r>0$, $Y\ne 0$). Given $A_0$ consistent with the cap and evaluations of $A_0$ on at most $m$ benign pool vectors, a single adapter of $t$ additive rank-$\le k$ updates restores $h(i)$ uniformly for every cap-compatible $D$ agreeing on the transcript if and only if
+\[
+  \spn(\mathrm{pool}) = V,\qquad m \ge \dim V,\qquad tk \ge \rank A_0.
+\]
+Moreover, the minimum remaining rank at budget $(t,k)$ is exactly $\max(0, \rank A_0 - tk)$.
+
+\item \textbf{Distinct read and write interfaces} (\nolinkurl{UnlearningReal/Recovery.lean}: \nolinkurl{lora_iff}, \nolinkurl{steps_iff}, \nolinkurl{recover_iff}). For correction $A_0$, read map $P$, and write map $B_0$, solving $B_0 X P = A_0$ with $t$ width-$k$ updates is equivalent to $\ker P \subseteq \ker A_0$, $\im A_0 \subseteq \im B_0$, and $\rank A_0 \le tk$.
+
+\item \textbf{Largest uniformly recoverable subspace} (\nolinkurl{UnlearningReal/Calibration.lean}: \nolinkurl{uniform_frontier}). Let $S$ be the measured span, $G = S \cap A_0^{-1}(\im B_0)$, and $q = tk$. For $r>0$ and $Y\ne 0$, the maximum dimension of a common subspace on which one rank-$\le q$ adapter works for every compatible edit is
+\[
+  \dim(G \cap \ker A_0) + \min\bigl(q,\; \dim A_0(G) - \dim A_0(G \cap \ker P)\bigr).
+\]
+\emph{Reduction to Tian \cite[Corollary~3.3, eq.~(3.21)]{tian2013analytical}.} The annihilator argument restricts every uniformly recoverable subspace into $S$, where capacity is $\dim S - \min_{\rank X\le q} \rank(A_0|_S - B_0 X (P|_S))$. Computing the three block ranks $\rank[A_0|_S, B_0] = \rank B_0 + \dim S - \dim G$, $\rank[A_0|_S; P|_S] = \rank(P|_S) + \dim A_0(S\cap\ker P)$, and $\rank\bigl[\begin{smallmatrix}A_0|_S & B_0 \\ P|_S & 0\end{smallmatrix}\bigr] = \rank B_0 + \dim S - \dim(G\cap\ker P)$ reproduces the formula exactly over $\C$; Lean proves it over any field by direct subspace construction. In \texttt{frontier.py} on the $8$-dimensional measured pivot frame (varying prefix $m\in\{2,5,8\}$, read/write masks, and budget $q\in\{2,8\}$), predicted and SVD-measured common nullities agreed in $72/72$ cells ($12$ of dim $1$, $42$ of $2$, $6$ of $3$, $6$ of $4$, $3$ of $5$, $3$ of $8$), yet at dimension $4$, full reads with $4$ writes yielded $275, 218, 111$ clean token hits vs.\ $5, 94, 0$ for $4$ reads with full writes.
+
+\item \textbf{Orthogonal projection (\texttt{UnlearningReal/Projection.lean}).} Removing an output subspace restores clean states iff it contains every perturbation and is orthogonal to every clean state; removing at most $k$ input directions restores $C_0$ from $C_0+E$ iff $(\ker E)^\perp \subseteq \ker C_0$ and $\rank E \le k$. On the pilot null-space fit ($\|C_0 A\|_F \le 4.81\times 10^{-13}$), projection gave relative addition state error $\le 1.77\times 10^{-7}$ vs.\ up to $9.73\times 10^{-4}$ for ordinary RMU.
+\end{enumerate}
+
+\section{Nonlinear Decoder Ceilings and Input Collisions}
+
+\texttt{UnlearningReal/Defense.lean} (\texttt{decoder\_iff}, \texttt{collision\_frontier}) proves that an arbitrary deterministic (possibly nonlinear) decoder of a fixed observation can recover every target iff identical observations share identical targets, and that its maximum correct count on a finite sample is $\sum_o \max_y \countop(o,y)$.
+
+\paragraph{Selective internal collapse.}
+Applying the deterministic clamp $\rho = 16\max(0, \langle h', u\rangle - \tau c)$ around $cu$ ($\tau=0.29$ on augmented) collapsed all $500$ addition states per split to a single FP32 vector while leaving all $524$ retain rows unchanged, holding a downstream linear repair to the exact $50/500$ balanced-digit ceiling (with $1{,}451$ subtraction and $72$ capital hits); repairing \emph{before} the clamp restored all clean predictions.
+
+\paragraph{Input-embedding digit aliasing.}
+Untying input embeddings from the output head and replacing digit row $d$ with $d \bmod m$ yields an actual weight-space collision that also erases subtraction (Table~\ref{tab:aliasing}).
+
+\begin{table}[htbp]
+\centering
+\caption{Input-embedding digit aliasing across $3$ pilot seeds. Restoring original digit rows unlocks clean performance.}
+\label{tab:aliasing}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Digit rows $m$ & Addition oracle /1500 & Repaired A & Subtraction oracle /1500 & Repaired S & Repaired G \\
+\midrule
+5 & 1278 & 468 & 1335 & 481 & 72 \\
+2 & 583 & 122 & 604 & 147 & 72 \\
+1 & 150 & 150 & 150 & 150 & 72 \\
+Restored & 1500 & 1484 & 1500 & 1453 & 72 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+{\small
+\begin{thebibliography}{99}
+
+\bibitem{youssef2026tracing}
+P.~Youssef, Z.~Zhao, C.~Seifert, and J.~Schl\"otterer.
+Tracing and reversing edits in LLMs.
+In \emph{ICLR}, 2026 (preprint arXiv:2505.20819).
+\url{https://proceedings.iclr.cc/paper_files/paper/2026/file/28bfea825dc61f7adc9f1e2eaf5bdd2b-Paper-Conference.pdf}
+
+\bibitem{jiang2026selective}
+W.~Jiang, R.~Chen, Q.~Mao, J.~Liu, Q.~Zhang, and K.-Y.~Lam.
+Selective knowledge edit reversal via gated singular vector shrinkage.
+In \emph{Findings of EMNLP}, pp.\ 42007--42027, 2026.
+\url{https://aclanthology.org/2026.findings-emnlp.1970.pdf}
+
+\bibitem{lucki2024adversarial}
+J.~\L ucki, B.~Wei, Y.~Huang, P.~Henderson, F.~Tram\`er, and J.~Rando.
+An adversarial perspective on machine unlearning for AI safety.
+\emph{TMLR}, 2024 (rev.\ 2025). \url{https://arxiv.org/abs/2409.18025}
+
+\bibitem{wang2026uue}
+X.~Wang and W.~Liu.
+Analytical null-space editing for untargeted unlearning in large language models.
+arXiv:2611.17864, 2026. \url{https://arxiv.org/abs/2611.17864}
+
+\bibitem{li2024wmdp}
+N.~Li et al.
+The WMDP benchmark: Measuring and reducing malicious use with unlearning.
+arXiv:2403.03218, 2024 (rev.\ 2026). \url{https://arxiv.org/abs/2403.03218}
+
+\bibitem{zhang2024npo}
+R.~Zhang, L.~Lin, et al.
+Negative preference optimization: From catastrophic collapse to effective unlearning.
+arXiv:2404.05868, 2024. \url{https://arxiv.org/abs/2404.05868}
+
+\bibitem{zou2024circuit}
+A.~Zou, L.~Phan, et al.
+Improving alignment and robustness with circuit breakers.
+arXiv:2406.04313, 2024. \url{https://arxiv.org/abs/2406.04313}
+
+\bibitem{qi2024finetuning}
+X.~Qi, Y.~Zeng, T.~Xie, P.-Y.~Chen, R.~Jia, P.~Mittal, and P.~Henderson.
+Fine-tuning aligned language models compromises safety, even when users do not intend to!
+In \emph{ICLR}, 2024. \url{https://arxiv.org/abs/2310.03693}
+
+\bibitem{che2025tampering}
+Z.~Che et al.
+Model tampering attacks enable more rigorous evaluations of LLM capabilities.
+arXiv:2502.05209, 2025. \url{https://arxiv.org/abs/2502.05209}
+
+\bibitem{tamirisa2025tar}
+R.~Tamirisa et al.
+Tamper-resistant safeguards for open-weight LLMs.
+In \emph{ICLR}, 2025. \url{https://arxiv.org/abs/2408.00761}
+
+\bibitem{yoon2026syntax}
+S.~Yoon, H.~Hong, W.~Jeung, and A.~No.
+Rethinking benign relearning: Syntax as the hidden driver of unlearning failures.
+In \emph{ICLR}, 2026.
+\url{https://proceedings.iclr.cc/paper_files/paper/2026/file/7b1152f0646c35d9dffed261978a58cd-Paper-Conference.pdf}
+
+\bibitem{xiao2026curvature}
+Z.~Xiao and X.~Xu.
+Why LLM unlearning is fragile? A curvature perspective and low-curvature unlearning.
+arXiv:2605.11685, 2026. \url{https://arxiv.org/abs/2605.11685}
+
+\bibitem{yin2026margin}
+X.~Yin, J.~Liu, Z.~Chen, and C.-H.~Cheng.
+Crossing the margin cliff: Toward relearn-robust LLM unlearning via margin calibration.
+arXiv:2607.27836, 2026. \url{https://arxiv.org/abs/2607.27836}
+
+\bibitem{sondej2026repselect}
+F.~Sondej, Y.~Yang, and A.~Mahdi.
+RepSelect: Robust LLM unlearning via representation selectivity.
+arXiv:2606.17168, 2026. \url{https://arxiv.org/abs/2606.17168}
+
+\bibitem{rosati2026information}
+D.~Rosati, A.~Carbo, A.~Dadsetan, H.~Huang, M.~Young, S.~Majumdar, F.~Rudzicz, and H.~Sajjad.
+Removing information content does not certify tamper resistance in open-weight models.
+arXiv:2610.09004, 2026. \url{https://arxiv.org/abs/2610.09004}
+
+\bibitem{tian2003maximal}
+Y.~Tian and S.~Cheng.
+The maximal and minimal ranks of $A - BXC$ with applications.
+\emph{New York Journal of Mathematics}, 9:345--362, 2003.
+\url{https://nyjm.albany.edu/j/2003/9-18.html}
+
+\bibitem{tian2013analytical}
+Y.~Tian.
+Analytical formulas for calculating the extremal ranks of the matrix-valued function $A + BXC$ when the rank of $X$ is fixed.
+arXiv:1301.3675, 2013. \url{https://arxiv.org/abs/1301.3675}
+
+\bibitem{zeng2024lora}
+Y.~Zeng and K.~Lee.
+The expressive power of low-rank adaptation.
+In \emph{ICLR}, 2024. \url{https://arxiv.org/abs/2310.17513}
+
+\bibitem{belrose2023leace}
+N.~Belrose, D.~Schneider-Joseph, S.~Ravfogel, R.~Cotterell, E.~Raff, and S.~Biderman.
+LEACE: Perfect linear concept erasure in closed form.
+arXiv:2306.03819, 2023 (rev.\ 2025). \url{https://arxiv.org/abs/2306.03819}
+
+\end{thebibliography}
+}
+
+\end{document}

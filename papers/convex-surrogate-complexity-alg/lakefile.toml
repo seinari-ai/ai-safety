@@ -1,0 +1,36 @@
+name = "convex_surrogate_complexity_alg"
+defaultTargets = ["Seinari", "ConvexReports", "ScalarDesign"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+srcDir = "../../foundations/lean"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "ConvexReports"
+srcDir = "../../elicitation/06-convex-surrogate-complexity"
+roots = [
+  "ConvexReports.Basic",
+  "ConvexReports.Dual",
+  "ConvexReports.Panel",
+  "ConvexReports.Domain",
+  "ConvexReports.Restricted",
+  "ConvexReports.Mixture",
+  "ConvexReports.Envelope",
+  "ConvexReports.Calibration",
+  "ConvexReports.Atlas",
+  "ConvexReports.Flats",
+  "ConvexReports.Square",
+]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "ScalarDesign"
+roots = ["ScalarDesign"]
+moreLeanArgs = ["--trust=0", "-DwarningAsError=true"]

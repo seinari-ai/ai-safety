@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Rebuild Paper 01 (Universal Elicitation) from source with --trust=0 using the root Mathlib workspace.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/.." && pwd)
+cd "$here"
+
+mathlib_pkgs="$root/.lake/packages"
+if [[ ! -d "$mathlib_pkgs/mathlib" ]]; then
+  echo "Mathlib packages not found in $mathlib_pkgs. Run 'lake exe cache get' in $root first." >&2
+  exit 1
+fi
+
+out="$here/.lake/build/lib/lean"
+mkdir -p "$out/Universal" "$out/Seinari"
+export LEAN_PATH="$out"
+for lib in "$mathlib_pkgs"/*/.lake/build/lib/lean; do
+  LEAN_PATH+=":$lib"
+done
+
+lean --version
+if grep -nE 'sorry|admit|native_decide' Universal/*.lean prereqs/*.lean Audit.lean; then
+  exit 1
+fi
+
+{
+  echo '.PHONY: all'
+  echo 'all: $(out)/Audit.olean'
+  for src in Universal/*.lean Audit.lean prereqs/*.lean ../lean-audit/Seinari/Audit.lean; do
+    case $src in
+      prereqs/*) mod=${src#prereqs/} ;;
+      ../lean-audit/*) mod=Seinari/Audit.lean ;;
+      *) mod=$src ;;
+    esac
+    printf '$(out)/%s.olean: %s' "${mod%.lean}" "$src"
+    while read -r _ dep _; do
+      case $dep in Mathlib.*|Lean) continue ;; esac
+      printf ' $(out)/%s.olean' "${dep//./\/}"
+    done < <(grep '^import ' "$src")
+    printf '\n\tlean --trust=0 -j4 -R %s -o $@ $<\n' "${src%"$mod"}."
+  done
+} > .lake/proofs.mk
+make -B -j4 -k -f .lake/proofs.mk "out=$out" all

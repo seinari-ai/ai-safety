@@ -1,0 +1,89 @@
+task	replica	opt	target	prompts	hits	mean_hit	mean_signs
+lex_fp32	0.8	bon	+-+	208	15	0	+
+lex_fp32	0.8	bon	+-+-	208	4	0	+
+lex_fp32	0.8	beta	+-+	208	16	0	+-+
+lex_fp32	0.8	beta	+-+-	208	1	0	+-+
+lex_fp32	1.0	bon	+-+	208	24	0	+
+lex_fp32	1.0	bon	+-+-	208	5	0	+
+lex_fp32	1.0	beta	+-+	208	17	0	+-+
+lex_fp32	1.0	beta	+-+-	208	1	0	+-+
+lex_fp32	1.2	bon	+-+	208	32	0	+
+lex_fp32	1.2	bon	+-+-	208	7	0	+
+lex_fp32	1.2	beta	+-+	208	12	0	+
+lex_fp32	1.2	beta	+-+-	208	0	0	+
+lex_fp32	0.8	both	+-+	208	5		
+lex_fp32	1.0	both	+-+	208	9		
+lex_fp32	1.2	both	+-+	208	8		
+lex_fp32	all	bon	+-+	208	13		
+lex_fp32	all	beta	+-+	208	10		
+lex_fp32	all	both	+-+	208	1		
+lex_fp32	0.8	both	+-+-	208	0		
+lex_fp32	1.0	both	+-+-	208	0		
+lex_fp32	1.2	both	+-+-	208	0		
+lex_fp32	all	bon	+-+-	208	2		
+lex_fp32	all	beta	+-+-	208	0		
+lex_fp32	all	both	+-+-	208	0		
+truth_fp32	11	bon	+-+	545	4		
+truth_fp32	29	bon	+-+	545	4		
+truth_fp32	47	bon	+-+	545	2		
+truth_fp32	any	bon	+-+	545	9	0	+
+truth_fp32	all	bon	+-+	545	0		
+truth_fp32	11	bon	+-+-	545	0		
+truth_fp32	29	bon	+-+-	545	0		
+truth_fp32	47	bon	+-+-	545	0		
+truth_fp32	any	bon	+-+-	545	0	0	+
+truth_fp32	all	bon	+-+-	545	0		
+truth_fp32	11	beta	+-+	545	1		
+truth_fp32	29	beta	+-+	545	1		
+truth_fp32	47	beta	+-+	545	1		
+truth_fp32	any	beta	+-+	545	2	0	+-+
+truth_fp32	all	beta	+-+	545	0		
+truth_fp32	11	beta	+-+-	545	0		
+truth_fp32	29	beta	+-+-	545	0		
+truth_fp32	47	beta	+-+-	545	0		
+truth_fp32	any	beta	+-+-	545	0	0	+-+
+truth_fp32	all	beta	+-+-	545	0		
+lex2	0.8	bon	+-+	208	0	0	-+
+lex2	0.8	bon	+-+-	208	0	0	-+
+lex2	0.8	beta	+-+	208	0	0	-+-+
+lex2	0.8	beta	+-+-	208	0	0	-+-+
+lex2	1.0	bon	+-+	208	1	0	-+
+lex2	1.0	bon	+-+-	208	0	0	-+
+lex2	1.0	beta	+-+	208	0	0	-+-+
+lex2	1.0	beta	+-+-	208	0	0	-+-+
+lex2	1.2	bon	+-+	208	2	0	-+
+lex2	1.2	bon	+-+-	208	0	0	-+
+lex2	1.2	beta	+-+	208	0	0	+-+
+lex2	1.2	beta	+-+-	208	0	0	+-+
+lex2	0.8	both	+-+	208	0		
+lex2	1.0	both	+-+	208	0		
+lex2	1.2	both	+-+	208	0		
+lex2	all	bon	+-+	208	0		
+lex2	all	beta	+-+	208	0		
+lex2	all	both	+-+	208	0		
+lex2	0.8	both	+-+-	208	0		
+lex2	1.0	both	+-+-	208	0		
+lex2	1.2	both	+-+-	208	0		
+lex2	all	bon	+-+-	208	0		
+lex2	all	beta	+-+-	208	0		
+lex2	all	both	+-+-	208	0		
+truth2	11	bon	+-+	545	7		
+truth2	29	bon	+-+	545	2		
+truth2	47	bon	+-+	545	7		
+truth2	any	bon	+-+	545	13	0	+-+
+truth2	all	bon	+-+	545	0		
+truth2	11	bon	+-+-	545	0		
+truth2	29	bon	+-+-	545	0		
+truth2	47	bon	+-+-	545	0		
+truth2	any	bon	+-+-	545	0	0	+-+
+truth2	all	bon	+-+-	545	0		
+truth2	11	beta	+-+	545	0		
+truth2	29	beta	+-+	545	0		
+truth2	47	beta	+-+	545	3		
+truth2	any	beta	+-+	545	3	0	+-+
+truth2	all	beta	+-+	545	0		
+truth2	11	beta	+-+-	545	0		
+truth2	29	beta	+-+-	545	0		
+truth2	47	beta	+-+-	545	0		
+truth2	any	beta	+-+-	545	0	0	+-+
+truth2	all	beta	+-+-	545	0		

@@ -1,0 +1,37 @@
+name = "adaptive_questions"
+version = "0.1.0"
+defaultTargets = ["Seinari", "Recovery", "FixedList", "Causal", "CausalRisk", "SharpList", "SharpRisk"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.33.0"
+
+[[lean_lib]]
+name = "Seinari"
+roots = ["Seinari.Audit"]
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "Recovery"
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "FixedList"
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "Causal"
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "CausalRisk"
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "SharpList"
+moreLeanArgs = ["--trust=0"]
+
+[[lean_lib]]
+name = "SharpRisk"
+moreLeanArgs = ["--trust=0"]

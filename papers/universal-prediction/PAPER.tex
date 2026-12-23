@@ -1,0 +1,524 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Can a Universal Predictor Learn Fair-Coin Odds on Every Random Sequence? Non-Convergence on Martin-Lof and Weakly 2-Random Sequences},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\bits}{\{0,1\}}
+\newcommand{\pref}[2]{#1{\upharpoonright}#2}
+
+\title{Can a Universal Predictor Learn Fair-Coin Odds on Every Random Sequence?\\Non-Convergence on Martin-L\"of and Weakly 2-Random Sequences}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Solomonoff's convergence theorem guarantees that any universal lower semicomputable semimeasure $M$ predicts a fair coin with probability one. Lattimore and Hutter (2011, 2014) proved that no universal \emph{mixture} converges on every Martin-L\"of random sequence, observed that universal mixtures form a strict subclass of all universal (multiplicatively dominant) lower semicomputable semimeasures (Wood, Sunehag, and Hutter, 2011), and posed two open questions: (1)~whether \emph{any} universal lower semicomputable semimeasure converges on every Martin-L\"of random fair-coin sequence, and (2)~whether convergence holds on intermediate randomness classes below $2$-randomness, specifically weak $2$-randomness. We answer both questions negatively for every universal lower semicomputable semimeasure—simultaneously for the raw forecast $M(xb)/M(x)$ and the locally normalized forecast $M(xb)/(M(x0)+M(x1))$ of the observed next bit $b$—and locate the exact randomness threshold. For Question~1, we construct for every universal $M$ a left-c.e.\ Martin-L\"of random sequence $\alpha$ and $\varepsilon > 0$ on which both forecasts exceed $\frac{1}{2}+\varepsilon$ at the same positions with strictly positive lower density. For Question~2, we construct for every universal $M$ and every $\delta > 0$ a sequence $\alpha$ that is simultaneously weakly $2$-random, Schnorr random relative to $0'$, and passes every limit test, on which both forecasts drop below $\delta$ at infinitely many common positions; each individual witness retains a strictly positive lower limit, so the infimum over witnesses is $0$ and unattained. The construction extends verbatim to every computable nondegenerate Bernoulli law $\mu_p$, yielding an unattained supremum $\max(p, 1-p)$ for the common undershoot. On the positive side, we formalize an exact $0'$-computable Hellinger martingale completion proving that every sequence computably random relative to $0'$ forces finite cumulative Hellinger and squared error and convergence of both forecasts to $\frac{1}{2}$. All four main theorems are machine-checked in Lean~4.33.0 across $113$ standalone modules ($1{,}880$ declarations, $1{,}345$ theorems) under \texttt{--trust=0}.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+A central guarantee of algorithmic probability~\cite{Solomonoff1964,Solomonoff1978,Hutter2005} is that any universal lower semicomputable binary semimeasure $M$ converges to the true next-bit probabilities of any computable source with probability one. A natural question for safety and individual-history guarantees is whether this almost-sure guarantee upgrades to \emph{every} individually admissible random sequence, namely every sequence passing Martin-L\"of's universal randomness test~\cite{MartinLof1966}.
+
+Hutter and Muchnik~\cite{HutterMuchnik2007} constructed a particular universal semimeasure that fails to converge on a Martin-L\"of random fair-coin sequence. Lattimore and Hutter~\cite{LattimoreHutter2011,LattimoreHutter2014} ruled out every universal \emph{mixture} (both raw and normalized) with positive upper density of errors, while showing that every universal semimeasure converges on every $2$-random sequence (Martin-L\"of random relative to the halting oracle $0'$). However, Wood, Sunehag, and Hutter~\cite{WoodSunehagHutter2011} proved that universal mixtures form a strict subclass of the class of all universal lower semicomputable semimeasures (defined by pointwise multiplicative domination). Accordingly, Lattimore and Hutter~\cite[§7, p.~18]{LattimoreHutter2014} left open two questions:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Question 1.} Does there exist \emph{any} universal lower semicomputable semimeasure $M$ whose next-bit conditional probability $M(\pref{\alpha}{(n+1)})/M(\pref{\alpha}{n})$ converges to $1/2$ on every fair-coin Martin-L\"of random sequence $\alpha$?
+  \item \textbf{Question 2.} For intermediate algorithmic randomness classes between Martin-L\"of randomness and $2$-randomness—in particular \emph{weak $2$-randomness}—does some (or every) universal lower semicomputable semimeasure converge on every sequence in the class?
+\end{enumerate}
+
+We resolve both questions negatively for every universal lower semicomputable semimeasure, for raw and locally normalized forecasts simultaneously, and establish the sharp positive counterpart at $0'$-computable randomness:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Theorem~\ref{thm:q1} (Question 1, left-c.e.\ positive lower density).} For every universal $M$, a local-quota depth-first search produces a left-c.e.\ fair-coin Martin-L\"of random sequence $\alpha$ and $\varepsilon > 0$ such that both the raw and normalized forecasts of the observed bit exceed $\frac{1}{2}+\varepsilon$ simultaneously on a set of positions of strictly positive \emph{lower} density.
+  \item \textbf{Theorem~\ref{thm:q2} (Question 2, weak $2$-randomness and $0'$-Schnorr randomness).} For every universal $M$ and every $\delta > 0$, a paid-cut round construction with proactive child reservations and true-stage oracle approximation produces a fair-coin sequence $\alpha$ that is simultaneously weakly $2$-random, Schnorr random relative to $0'$, and passes every limit test, on which both forecasts fall below $\delta$ at infinitely many common positions. Along every individual random sequence both lower limits remain strictly positive, so the infimum over witnesses is $0$ and unattained.
+  \item \textbf{Theorem~\ref{thm:bernoulli} (Computable Bernoulli sources).} The same paid-cut replay extends to every computable nondegenerate Bernoulli law $\mu_p$ ($0 < p < 1$) and either prescribed observed bit $x \in \bits$, giving an unattained supremum $\max(p, 1-p)$ for the limsup of the smaller simultaneous undershoot.
+  \item \textbf{Theorem~\ref{thm:positive} (Sharp positive boundary).} Every sequence computably random relative to $0'$ forces summable Hellinger loss, summable joint squared error, and convergence of both raw and normalized forecasts to $1/2$ for every universal $M$, matching~\cite[Prop.~6.1.3]{Kusum2025} with an explicit exact martingale completion carrying ancestral slack.
+\end{itemize}
+
+Table~\ref{tab:hierarchy} summarizes the resulting complete phase diagram along the standard algorithmic randomness hierarchy, and Table~\ref{tab:proof-map} maps every theorem to its machine-checked Lean~4.33.0 module ($113$ modules, $1{,}880$ declarations, $1{,}345$ theorems compiled under \texttt{--trust=0} using strictly standard axioms \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+
+\begin{table}[t]
+\centering
+\small
+\caption{Exact convergence boundary for universal lower semicomputable semimeasures on fair-coin sequences.}
+\label{tab:hierarchy}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.48\textwidth} @{}}
+\toprule
+Randomness class & Convergence? & Exact behavior (for every universal $M$) \\
+\midrule
+Martin-L\"of random & \textbf{No} (Thm.~\ref{thm:q1}) & Left-c.e.\ witness with both forecasts $> \frac{1}{2}+\varepsilon$ at positive lower density \\
+Weakly $2$-random & \textbf{No} (Thm.~\ref{thm:q2}) & For every $\delta > 0$, witness with both forecasts $< \delta$ i.o.; $\inf \liminf = 0$ unattained \\
+Demuth / limit-test passing & \textbf{No} (Thm.~\ref{thm:q2}) & Same joint witness passes all limit/Demuth tests (\texttt{PassLimits}) \\
+$0'$-Schnorr random & \textbf{No} (Thm.~\ref{thm:q2}) & Same joint witness passes every $0'$-Schnorr test (\texttt{Schnorr}) \\
+\midrule
+$0'$-Computably random & \textbf{Yes} (Thm.~\ref{thm:positive}) & Finite Hellinger \& squared-error sum; both forecasts $\to \frac{1}{2}$ \\
+$2$-Random ($0'$-ML random) & \textbf{Yes} (\cite{LattimoreHutter2014}, Thm.~\ref{thm:positive}) & Implied by $0'$-computable randomness \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Verification map linking paper theorems to standalone Lean~4.33.0 modules (\texttt{--trust=0}).}
+\label{tab:proof-map}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.31\textwidth} >{\raggedright\arraybackslash}p{0.24\textwidth} >{\raggedright\arraybackslash}p{0.39\textwidth} @{}}
+\toprule
+Paper statement & Primary Lean modules & Audited Lean constants \\
+\midrule
+Theorem~\ref{thm:q1} (Question 1, left-c.e., positive lower density) & \texttt{Published}, \texttt{LeftCE}, \texttt{Theorem}, \texttt{EffectiveTest} & \texttt{UniversalPrior.\allowbreak published}, \texttt{question\_one}, \texttt{nonconvergence\_leftCE} \\
+Theorem~\ref{thm:q2} (Question 2, weak 2-random \& $0'$-Schnorr) & \texttt{WeakFinal}, \texttt{SchnorrFinal}, \texttt{MaskedFinal}, \texttt{SchnorrBridge} & \texttt{UniversalPrior.Weak.\allowbreak simultaneous}, \texttt{sharp}, \texttt{question\_two}, \texttt{joint\_simultaneous}, \texttt{joint\_sharp}, \texttt{joint\_question\_two} \\
+Theorem~\ref{thm:bernoulli} (Computable Bernoulli sharp undershoot) & \texttt{WeightedFinal}, \texttt{WeightedExtrema}, \texttt{WeightedSystem} & \texttt{UniversalPrior.Weighted.\allowbreak bernoulli\_joint}, \texttt{joint\_simultaneous}, \texttt{joint\_sharp}, \texttt{gap\_lub} \\
+Theorem~\ref{thm:positive} (Positive boundary at $0'$-computable randomness) & \texttt{JumpForecast}, \texttt{Hellinger}, \texttt{JumpLimit}, \texttt{TrueStages} & \texttt{UniversalPrior.JumpRandom.\allowbreak forecasts}, \texttt{Hellinger.completion}, \texttt{Oracle.LimitReal.computable} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Preliminaries and Definitions}
+\label{sec:prelim}
+
+Write $\bits^*$ for finite binary strings, $\emptyset$ for the empty string, $|x|$ for the length of $x \in \bits^*$, and $[x] := \{\alpha \in \bits^\N : \pref{\alpha}{|x|} = x\}$ for the clopen cylinder generated by $x$, where $\pref{\alpha}{n} := \alpha_0\alpha_1\cdots\alpha_{n-1}$. Let $\lambda$ denote the fair-coin (uniform Lebesgue) measure on $\bits^\N$, so $\lambda([x]) = 2^{-|x|}$.
+
+\begin{definition}[Lower semicomputable semimeasure and universality]
+A function $M : \bits^* \to \R$ is a \emph{binary semimeasure} if $M(x) \ge 0$ for all $x$, $M(\emptyset) \le 1$, and $M(x0) + M(x1) \le M(x)$ for all $x \in \bits^*$. It is \emph{lower semicomputable} if its strict lower rational cut $\{(x, q) \in \bits^* \times \Q : q < M(x)\}$ is computably enumerable (equivalently, for nonnegative $M$, there is a primitive-recursive array of nonnegative rational offers $a(x, s) \le M(x)$ with $\sup_s a(x, s) = M(x)$). A lower semicomputable semimeasure $M$ is \emph{universal} if for every lower semicomputable semimeasure $S$ there exists $c > 0$ such that $c\,S(x) < M(x)$ for all $x \in \bits^*$ (by \texttt{UniversalPrior.universal\_iff}, strict and non-strict domination $c\,S(x) \le M(x)$ are equivalent because $M$ dominates $\lambda > 0$).
+\end{definition}
+
+For a universal semimeasure $M$, $M(x) > 0$ for every $x \in \bits^*$. Along an infinite sequence $\alpha \in \bits^\N$ at position $n$ (with prefix $x = \pref{\alpha}{n}$ and observed next bit $b = \alpha_n$), define the \emph{raw} and \emph{locally normalized} forecasts of the observed bit by
+\begin{equation}
+  r_M(\alpha, n) := \frac{M(xb)}{M(x)}, \qquad
+  q_M(\alpha, n) := \frac{M(xb)}{M(x0) + M(x1)}.
+\end{equation}
+Because $M(x0) + M(x1) \le M(x)$, we always have $0 < r_M(\alpha, n) \le q_M(\alpha, n) \le 1$. Thus an overshoot $r_M(\alpha, n) > \frac{1}{2} + \varepsilon$ automatically implies $q_M(\alpha, n) > \frac{1}{2} + \varepsilon$, whereas an undershoot $q_M(\alpha, n) < \delta$ automatically implies $r_M(\alpha, n) < \delta$.
+
+\begin{definition}[Randomness notions]
+Let $\mu$ be a computable probability measure on $\bits^\N$ (defaulting to $\lambda$ when omitted).
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{Left-c.e.\ sequence:} $\alpha \in \bits^\N$ is \emph{left-c.e.}\ if its binary real $\sum_{n=0}^\infty \alpha_n 2^{-(n+1)} \in [0,1]$ has a computably enumerable strict lower rational cut (\texttt{LeftCE}).
+  \item \emph{Martin-L\"of random:} $\alpha$ avoids every uniformly c.e.\ sequence of open sets $(U_j)_{j \ge 1}$ with $\mu(U_j) \le 2^{-j}$ (\texttt{PassesTests}); equivalently, for any universal $M$, $\sup_n M(\pref{\alpha}{n})/\mu(\pref{\alpha}{n}) < \infty$ (\texttt{fairRandom\_iff}).
+  \item \emph{Weakly $2$-random:} $\alpha$ belongs to no null intersection $\bigcap_{j=0}^\infty U_j$ of a uniformly c.e.\ sequence of open sets $(U_j)$ with $\mu(\bigcap_j U_j) = 0$ (\texttt{WeakTwo}). Every weakly $2$-random sequence is Martin-L\"of random, and no left-c.e.\ sequence is weakly $2$-random.
+  \item \emph{$0'$-Schnorr random:} $\alpha$ avoids every $0'$-Schnorr test $(G_j)_{j \ge 0}$—a uniformly $0'$-c.e.\ sequence of open sets with $\mu(G_j) \le 2^{-j}$ whose measures $\mu(G_j)$ are uniformly $0'$-computable (\cite[Def.~5.1]{NiesShafer2018}, \texttt{SchnorrBridge.lean}). Every $0'$-Schnorr random sequence is weakly $2$-random and Demuth random.
+  \item \emph{$0'$-Computably random:} $\alpha$ keeps bounded every nonnegative real-valued fair martingale $T : \bits^* \to \R_{\ge 0}$ (with $T(\emptyset) \le 1$ and $T(x0) + T(x1) = 2T(x)$) whose values are uniformly $0'$-computable to arbitrary rational precision (\texttt{JumpRandom}). Every $2$-random sequence is $0'$-computably random, and every $0'$-computably random sequence is $0'$-Schnorr random.
+\end{itemize}
+\end{definition}
+
+\section{Question 1: Local-Quota Search and Positive-Density Overshoot}
+\label{sec:q1}
+
+We now prove the negative answer to Lattimore and Hutter's Question~1~\cite[§7]{LattimoreHutter2014}, using only pointwise multiplicative domination and without assuming any mixture representation of $M$.
+
+\begin{maintheorem}[Negative resolution of Question 1]
+\label{thm:q1}
+For every universal lower semicomputable binary semimeasure $M$, there exist a left-c.e.\ fair-coin Martin-L\"of random sequence $\alpha \in \bits^\N$ and a constant $\varepsilon > 0$ such that the set of positions
+\begin{equation}
+  E_{M,\alpha,\varepsilon} := \left\{ n \in \N : r_M(\alpha, n) > \frac{1}{2} + \varepsilon \;\text{ and }\; q_M(\alpha, n) > \frac{1}{2} + \varepsilon \right\}
+\end{equation}
+has strictly positive lower asymptotic density:
+\begin{equation}
+  \liminf_{N \to \infty} \frac{|E_{M,\alpha,\varepsilon} \cap \{0, \dots, N-1\}|}{N} > 0.
+\end{equation}
+In particular, neither $r_M(\alpha, n)$ nor $q_M(\alpha, n)$ converges to $1/2$.
+\end{maintheorem}
+
+Write $r(x) := M(x)/\lambda([x])$. Because $M$ is a universal lower semicomputable semimeasure, $r$ is uniformly lower semicomputable, strictly positive everywhere, satisfies $r(\emptyset) \le 1$, and obeys the supermartingale inequality $r(x0) + r(x1) \le 2r(x)$ (so the average of $r$ across any complete level below $x$ is at most $r(x)$).
+
+\begin{proof}
+Fix a computable nondecreasing rational approximation $r_s(x) \uparrow r(x)$. For each integer $i \ge 1$, group binary strings into blocks of length $k := 2i + 1$, giving an alphabet of $m := 2^k$ digits $\{0, 1, \dots, L\}$ with last digit $L := m - 1$, and set the \emph{local quota} $d_i := 5/m$.
+
+\paragraph{1. Depth-first search with a local quota.}
+Run a computable depth-first search on block-aligned nodes starting with the root $\emptyset$ open, visiting children $x0, x1, \dots, xL$ in increasing order. Each node is entered at most once; closing a node permanently ends all work in its subtree. Write $P_s(x)$ for the $\lambda$-measure of the union of all cylinders marked inside $[x]$ through stage $s$, $p_s(x) := P_s(x)/\lambda([x])$ for the marked fraction inside $[x]$, and $p(x) := \lim_{s\to\infty} p_s(x)$. At each stage $s$, perform one step:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item If any open node $x$ on the current stack satisfies $r_s(x) > 2 + p_s(x)$, close the shallowest such node and discard all stack frames strictly below it.
+  \item Otherwise, if the top open node has already visited all $m$ children, close it.
+  \item Otherwise, enter the next child $xa$ of the top open node. If $a = L$ (the last child) and $p_s(x) + 1/m \le d_i$, \emph{mark and immediately close} $xL$. Otherwise, enter $xa$ unmarked.
+\end{enumerate}
+Stop if the root closes. All marked cylinders are pairwise disjoint because a marked node is fresh and never explored.
+
+\paragraph{2. Quota invariant.}
+We verify that at every finite stage $s$ and every entered, unmarked node $x$, $p_s(x) \le d_i$ (even including spending inside discarded subtrees). Freeze stage $s$ and induct bottom-up on the finite tree of all entered nodes. If $x$'s last child $xL$ was marked upon entry, the explicit check in Step~3 guaranteed $p_s(x) \le d_i$ at that moment, and because $xL$ was the last child and immediately closed, no subsequent work can occur inside $x$. Otherwise, every entered child $xa$ of $x$ is unmarked and satisfies $p_s(xa) \le d_i$ by induction (and unvisited children have $p_s(xa) = 0$), so averaging over all $m$ children gives $p_s(x) = \frac{1}{m}\sum_{a=0}^{L} p_s(xa) \le d_i$. In particular, letting $D_i$ denote the open union of all cylinders marked by search $i$, we have $\lambda(D_i) \le d_i$.
+
+\paragraph{3. Universality selects a high-amplification scale.}
+Run the searches for all $i \ge 1$ independently in parallel using the given enumerator of $r$, and define the additive lower semicomputable semimeasure
+\begin{equation}
+  S(x) := \sum_{i=1}^\infty \frac{2^{-i}}{d_i}\,\lambda\bigl([x] \cap D_i\bigr).
+\end{equation}
+By the quota invariant, $S(\emptyset) \le \sum_{i=1}^\infty 2^{-i} = 1$. Since $S$ is uniformly lower semicomputable and constructed without knowing any domination constant, universality of $M$ yields a single constant $c > 0$ such that $M(x) \ge c\,S(x)$ for all $x \in \bits^*$. Fix an integer $i \ge 1$ large enough that
+\begin{equation}
+  \frac{c \cdot 2^{-i}}{d_i} = \frac{c \cdot 2^{i+1}}{5} > 3,
+\end{equation}
+and work exclusively with search $i$ (dropping the subscript on $k, m, d$). Every marked node $x$ satisfies $r(x) \ge (c \cdot 2^{-i}/d) > 3$.
+
+\paragraph{4. Conserved signed mass and closure certificate.}
+Define the limiting balance $B(x) := M(x) - 2\lambda([x]) - P(x)$, so $B(x) > 0 \iff r(x) > 2 + p(x)$. We prove by induction in chronological order of closure that \emph{every closed node $x$ satisfies $r(x) > 2 + p(x)$}:
+\begin{itemize}[leftmargin=*,nosep]
+  \item If $x$ was closed by marking, then $p(x) = 1$ and $r(x) > 3 = 2 + p(x)$.
+  \item If $x$ was closed by the direct test $r_s(x) > 2 + p_s(x)$, then all work inside $[x]$ stops upon closure, so $p(x) = p_s(x)$ and $r(x) \ge r_s(x) > 2 + p(x)$.
+  \item If $x$ was closed by exhausting all $m$ children, then all $m$ children $x0, \dots, xL$ were already closed earlier, so $B(xa) > 0$ for each $a$ by the induction hypothesis. By the supermartingale inequality for $M$ and additivity of $\lambda$ and $P$, $B(x) \ge \sum_{a=0}^{L} B(xa) > 0$.
+\end{itemize}
+Because $r(\emptyset) \le 1 < 2 + p(\emptyset)$, the root $\emptyset$ can never close.
+
+\paragraph{5. Left-c.e.\ Martin-L\"of random branch.}
+Every permanently open node eventually enters a permanently open child: it has $m$ children, and if all $m$ closed in finite time the parent would close by exhaustion. Following the unique permanently open child at each block level defines an infinite sequence $\alpha \in \bits^\N$. Because siblings are visited in increasing lexicographic order and every sibling strictly preceding a permanent child must close before that child is entered, the union of all closed cylinders equals $\{\beta \in \bits^\N : \beta <_{\mathrm{lex}} \alpha\}$. The measure of this effectively open union equals the binary real of $\alpha$, proving $\alpha$ is left-c.e.\ (formalized via dyadic truncations of entered words in \texttt{LeftCE.lean}).
+
+Moreover, at every block prefix $x = \pref{\alpha}{nk}$, we must have $r(x) \le 2 + p(x) \le 2 + d$; otherwise some stage $s$ would witness $r_s(x) > 2 + p_s(x)$ and close $x$ (or an ancestor). For any intermediate length $nk + j$ ($0 \le j < k$), the binary supermartingale inequality gives $r(\pref{\alpha}{(nk+j)}) \le 2^j r(\pref{\alpha}{nk}) \le m(2 + d)$. Because $M$ is universal, boundedness of $r(\pref{\alpha}{n}) = M(\pref{\alpha}{n})/\lambda([\pref{\alpha}{n}])$ implies $\alpha$ is Martin-L\"of random (\texttt{EffectiveTest.Random.passesTests}).
+
+\paragraph{6. Positive-density overshoot on recurring block pairs.}
+Suppose $\alpha$ steps from block prefix $x$ to $xL$. Because $xL$ is permanently open, it was left unmarked upon entry, which means Step~3's quota test failed: the already closed earlier siblings $x0, \dots, x(L-1)$ carried marked mass strictly exceeding $(d - 1/m)\lambda([x]) = \frac{4}{m}\lambda([x])$, i.e.\ $\sum_{a < L} p(xa) > 4$. Applying the closure certificate $r(xa) > 2 + p(xa)$ to each of these $m-1$ closed siblings and using the supermartingale inequality yields
+\begin{equation}
+  m\,r(x) \ge \sum_{a=0}^{L-1} r(xa) > 2(m-1) + \sum_{a=0}^{L-1} p(xa) > 2(m-1) + 4 = 2m + 2,
+\end{equation}
+hence $r(x) > 2 + 2/m$.
+
+In the opposite direction, suppose $\alpha$ steps from block prefix $z$ to $za$ with digit $a < m/4$. All marks inside $[z]$ lie strictly to the left of $\alpha$, hence within children $z0, \dots, za$. None of these $a+1$ children is the last child $zL$, so each is unmarked and satisfies $p(zb) \le d$ by the quota invariant. Therefore
+\begin{equation}
+  r(z) \le 2 + p(z) \le 2 + \frac{(a+1)d}{m} \le 2 + \frac{5}{4m}.
+\end{equation}
+Consider every occurrence in $\alpha$ of two consecutive $k$-bit digits $aL$ with $a < m/4$ immediately following block prefix $z$, and set $x = za$. Along the $k$ binary steps from $z$ to $x$, $r$ rises from at most $2 + 5/(4m)$ to strictly above $2 + 2/m$, a net increase exceeding $3/(4m)$. Stopping at the first binary prefix of $x$ where $r$ exceeds $2 + 2/m$, some single bit step $y \to yb$ within digit $a$ has $r(y) \le 2 + 2/m$ and $r(yb) - r(y) > 3/(4km)$. At that bit position,
+\begin{equation}
+  r_M(\alpha, |y|) = \frac{r(yb)}{2r(y)} = \frac{1}{2} + \frac{r(yb) - r(y)}{2r(y)}
+  > \frac{1}{2} + \frac{3/(4km)}{2(2 + 2/m)} = \frac{1}{2} + \frac{3}{16k(m+1)} =: \frac{1}{2} + \varepsilon.
+\end{equation}
+Since $q_M(\alpha, |y|) \ge r_M(\alpha, |y|)$, both raw and normalized forecasts exceed $\frac{1}{2} + \varepsilon$ at the same position $|y|$. Because $\alpha$ is Martin-L\"of random, Borel normality applied to disjoint digit pairs at both parities implies that the frequency of block indices starting a pair $aL$ ($a < m/4$) tends to $1/(4m)$; each occurrence supplies a distinct bit position inside its first digit $a$, yielding lower bit density at least $1/(4km) > 0$.
+\end{proof}
+
+\begin{remark}
+In the Lean~4 formalization (\texttt{Published.lean}, \texttt{Rise.lean}, and \texttt{PatternRecurrence.lean}), the final counting step tracks the single recurring digit pair $0L$ on disjoint block pairs rather than all $a < m/4$, obtaining a cleaner affine counting certificate $N \le B(|E_{M,\alpha,\varepsilon} \cap \{0,\dots,N-1\}| + K)$ that directly certifies strictly positive lower density (\texttt{Published.positive\_frequency}).
+\end{remark}
+
+\section{Question 2: Paid-Cut Rounds and Weak 2-Randomness}
+\label{sec:q2}
+
+The left-c.e.\ witness of Theorem~\ref{thm:q1} fails weak $2$-randomness because the singleton $\{\alpha\}$ is an effectively $\Pi^0_2$ null set. Answering Question~2 of~\cite[§7]{LattimoreHutter2014} requires an entirely different construction—one that never forces $\alpha$ to be left-c.e., instead building a closed positive-measure reservoir $H$ inside which we can fuse against all effectively $\Pi^0_2$ null classes (and, in Section~\ref{sec:schnorr}, all $0'$-Schnorr and limit tests).
+
+\begin{maintheorem}[Negative resolution of Question 2 for weak 2-randomness and $0'$-Schnorr randomness]
+\label{thm:q2}
+For every universal lower semicomputable binary semimeasure $M$ and every $\delta > 0$, there exists a fair-coin sequence $\alpha \in \bits^\N$ that is simultaneously weakly $2$-random, Schnorr random relative to $0'$, and passes every limit test (\texttt{PassLimits}), such that:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item At infinitely many common positions $n$, both the raw and normalized forecasts of the observed bit satisfy
+  \begin{equation}
+    r_M(\alpha, n) < \delta \qquad \text{and} \qquad q_M(\alpha, n) < \delta.
+  \end{equation}
+  \item Both lower limits lie strictly inside the open interval $(0, \delta)$:
+  \begin{equation}
+    0 < \liminf_{n \to \infty} r_M(\alpha, n) < \delta \qquad \text{and} \qquad
+    0 < \liminf_{n \to \infty} q_M(\alpha, n) < \delta.
+  \end{equation}
+\end{enumerate}
+In particular, even if the choice of raw versus normalized forecast is allowed to depend on $\alpha$, no universal lower semicomputable semimeasure converges on all weakly $2$-random (or all $0'$-Schnorr random) sequences.
+\end{maintheorem}
+
+We first present the clean weak-$2$ paid-cut construction (which isolates the core stake-transfer and child-reservation mechanism) and then describe the no-reset true-stage upgrade to $0'$-Schnorr randomness and computable Bernoulli sources in Section~\ref{sec:schnorr}.
+
+\subsection{Stakes, child reservations, and paid-cut rounds}
+
+Fix an integer $i \ge 1$, set $t := 2^{-2i}$ and $\rho := t/16$. We construct a lower semicomputable semimeasure $V_i$ by enumerating rational demands across a countable family of dovetailed \emph{rounds}. Each round operates on a root cylinder $[u]$ with rational scale $s > 0$ and budget $s\lambda([u])$, starting from the initial round $(\emptyset, 1)$.
+
+Whenever a round makes a \emph{paid cut} at a word $y \sqsupseteq u$, it permanently removes $[y]$ from further trials in the current round and spawns an independent child round rooted at $y1$ with scale $2(1-\rho)s$ (hence budget $(1-\rho)s\lambda([y])$). A cut at $y$ is certified when the current lower approximation to $M$ witnesses
+\begin{equation}
+  M(y0) > t\,s\,\lambda([y]).
+  \label{eq:pay-cert}
+\end{equation}
+Crucially, for every batch word $y$ we designate an \emph{early cell} $E_y := [y 0^{\log_2(1/\rho)}] \subset [y0]$ of mass $\rho\lambda([y])$, and arrange that every strictly deeper same-round demand issued inside $[y]$—other than a single proactive \emph{child reservation} of $s\lambda([y1])$ placed at $y1$ at installation—is confined to $E_y$.
+
+\paragraph{Local priority algorithm.}
+List all effectively closed classes $P_e$ ($e \ge 1$), repeating each infinitely often, with decreasing finite clopen approximations. Choose an integer $D$ such that $\sum_{j=1}^\infty 2^{-jD} < \rho/8$. Priority $e$ scans chunks $z \sqsupseteq u$ of length $|u| + De$ one at a time. Let $A$ denote the clopen subset of $[u]$ outside all paid cuts so far in this round and outside the active bans of higher priorities $e' < e$. While testing chunk $z$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Density monitoring:} If the current approximation yields $\lambda(P_e \cap A \mid [z]) < 1 - \rho/4$, abandon $z$, release $e$'s ban, and advance to the next chunk.
+  \item \emph{Batch installation:} Otherwise, if not yet installed, let $B := [z] \cap A$, choose a fresh depth $n$ strictly exceeding the stage, $|z|$, all boundary lengths of current cuts/bans, and every earlier batch depth plus $1$ in the round, so $B$ is a disjoint union of length-$n$ cylinders $[y]$. Issue demands $s\lambda([y])$ at each $y \in B$ and proactive reservations $s\lambda([y1])$ at each child $y1$ (before knowing whether $M$ will pay). Temporarily ban $B \setminus \bigcup_{y \in B} E_y$.
+  \item \emph{Paid cut:} If certified words $y \in B$ satisfying~\eqref{eq:pay-cert} accumulate mass at least $\lambda([z])/2$, cut precisely those certified words, spawn the independent rounds at their children $y1$, release $e$'s ban, and advance to the next chunk.
+\end{enumerate}
+Every installation, abandonment, or paid cut resets all lower priorities $e' > e$ (releasing their temporary bans). Paid cuts, issued demands, and spawned rounds are never canceled. By induction on $e$, each priority acts finitely often.
+
+\subsection{Funding invariant via a moving proof measure}
+
+Define $V_i(x)$ as the supremum of total demands over all finite prefix-free sets of words extending $x$ issued across all rounds of construction $i$. Then $V_i$ is uniformly lower semicomputable and satisfies the semimeasure inequality $V_i(x0) + V_i(x1) \le V_i(x)$ by joining prefix-free selections from the two children.
+
+\begin{lemma}[Funding invariant]
+\label{lem:funding}
+For every $i \ge 1$, $V_i(\emptyset) \le 1$.
+\end{lemma}
+
+\begin{proof}
+Maintain at every finite stage a probability measure $R$ on $\bits^\N$ (starting at $R = \lambda$) satisfying two invariants: (i)~the free regions of all started rounds ($[u]$ minus that round's paid cuts) are pairwise disjoint, and $R$ has constant density $s$ on each round's free region; (ii)~$R([w])$ dominates every demand ever issued at $w$ up to the current stage.
+
+At installation of a batch $B$ at fresh depth $n$, each $[y] \subseteq B$ lies wholly in the round's free region, so $R([y]) = s\lambda([y])$ and $R([y1]) = s\lambda([y1])$ hold with equality. When $y$ is later cut, any deeper demand issued inside $[y]$ between installation and payment belongs to a lower priority confined to $E_y$ (a higher action would have reset the trial); thus $[y] \setminus E_y$ remains completely free with $R$-mass $(1-\rho)s\lambda([y])$. Update $R$ by keeping $R$ unchanged outside $[y]$ and on $E_y$, and redistributing all mass from $[y] \setminus E_y$ uniformly onto $[y1]$. This gives the new round at $y1$ exact density $2(1-\rho)s$, leaves all demands in $E_y$ and outside $[y]$ untouched, increases the reservation at $y1$ (since $1 - \rho > 1/2$), and preserves the total mass at $y$ (covering shallower older demands). By finite induction over stages, every finite prefix-free bill is bounded by $R(\bits^\N) = 1$, whence $V_i(\emptyset) \le 1$.
+\end{proof}
+
+\subsection{Surviving round, fusion, and simultaneous undershoot}
+
+Form the combined lower semicomputable semimeasure $V(x) := \sum_{i=1}^\infty 2^{-i} V_i(x)$, so $V(\emptyset) \le 1$. Universality yields a single $c > 0$ with $M(x) \ge c\,V(x)$ for all $x \in \bits^*$. Given $\delta > 0$, choose $i \ge 1$ so large that
+\begin{equation}
+  \frac{2t}{c \cdot 2^{-i}} = \frac{2^{1-i}}{c} < \delta.
+  \label{eq:choose-i}
+\end{equation}
+
+\begin{lemma}[Positive surviving reservoir]
+\label{lem:surviving}
+For the chosen $i$, at least one started round $(u, s)$ has positive surviving closed set $H := [u] \setminus (\text{all paid cuts} \cup \text{final permanent bans})$, i.e.\ $\lambda(H) > 0$.
+\end{lemma}
+
+\begin{proof}
+Let $a := \inf_{(u,s)} \frac{M(u)}{s\lambda([u])}$ over all rounds started for index $i$; the initial round gives $a \in [0, 1]$. Choose a round $(u, s)$ with $M(u)/(s\lambda([u])) < a + t/2$. Suppose for contradiction that $\lambda(H) = 0$. The final permanent bans across all priorities have combined measure less than $\sum_{e \ge 1} 2^{-eD}\lambda([u]) < (\rho/8)\lambda([u])$. Hence the inclusion-maximal paid cut cylinders $[y]$ in this round (which are pairwise disjoint and cover all cuts because every word has finitely many ancestors) have total measure at least $(1 - \rho/8)\lambda([u])$. At each maximal cut $y$, the payment certificate~\eqref{eq:pay-cert} and the definition of $a$ applied to the child round at $y1$ yield
+\begin{equation}
+  M(y) \ge M(y0) + M(y1) > \bigl(t + (1 - \rho)a\bigr)\,s\,\lambda([y]).
+\end{equation}
+Summing over these prefix-free maximal cuts by the semimeasure inequality gives
+\begin{equation}
+  \frac{M(u)}{s\lambda([u])}
+  \ge \left(1 - \frac{\rho}{8}\right)\bigl(t + (1 - \rho)a\bigr)
+  \ge a + t - \rho - \frac{\rho}{8}(t + 1)
+  > a + \frac{t}{2}
+\end{equation}
+(using $a \le 1$, $t \le 1$, and $\rho = t/16$), contradicting the choice of $(u, s)$. Thus $\lambda(H) > 0$.
+\end{proof}
+
+\begin{proof}[Proof of weak-$2$ case of Theorem~\ref{thm:q2}]
+Fix a round $(u, s)$ with $\lambda(H) > 0$. We claim that for every effectively closed class $P$ with $\lambda(P \cap H) > 0$ and every depth $N$, there is a batch word $y$ of length $\ge N$ such that $\lambda(P \cap H \cap E_y) > 0$ and $M(y0) \le t s \lambda([y])$.
+
+Indeed, take a dyadic Lebesgue density point of $P \cap H$. For sufficiently large $e$ with $P_e = P$, its chunk $z$ around that density point satisfies $\lambda(P \cap H \mid [z]) > 1 - \rho/4$. After all higher priorities settle, $A$ always contains $H$, so $z$ can neither be abandoned in Step~1 nor paid in Step~3 (paying would remove at least half of $z$ from $H$). Thus priority $e$ must eventually install a permanent trial on some chunk $z'$. Its installed domain $B$ has relative measure at least $1 - \rho/4$, while the subset of $y \in B$ that satisfy $M(y0) > t s \lambda([y])$ in the limit has relative measure at most $1/2$ (otherwise the finite batch would eventually pay). The unpaid words $y \in B$ therefore provide early cells $E_y$ of combined relative measure at least $\rho(1/2 - \rho/4)$. By continuity from above of the Step~1 clopen monitoring test, the complement of $P$, higher permanent bans, and all cuts together lose at most $\rho/4$ relative measure in $z'$; lower permanent bans lose less than $\rho/8$; and $e$'s own ban spares every $E_y$. Because $\rho(1/2 - \rho/4) > \rho(1/4 + 1/8)$ (since $\rho \le 1/64$), positive $P \cap H$ measure survives inside some unpaid early cell $E_y$ of length $\ge N$.
+
+Now list non-effectively all effectively $\Pi^0_2$ null sets $\bigcap_j U_{k,j}$. Starting from $P_0 = \bits^\N$, at step $k$ pick a component $U_{k,j}$ whose closed complement $U_{k,j}^c$ preserves $\lambda(P_k \cap U_{k,j}^c \cap H) > 0$ (possible by countable subadditivity since $\lambda(\bigcap_j U_{k,j}) = 0$), and then intersect further with an unpaid early cell $E_{y_k}$ of length $\ge k$. Each $P_{k+1}$ is closed and nonempty; by compactness of $\bits^\N$, $\bigcap_k (P_k \cap H)$ contains a weakly $2$-random sequence $\alpha$ traversing infinitely many unpaid edges $y_k \to y_k 0$.
+
+At each such edge $y = y_k$, the proactive child reservation issued at installation guarantees $M(y1) \ge c \cdot 2^{-i} s \lambda([y1]) = c \cdot 2^{-i-1} s \lambda([y])$, whereas non-payment gives $M(y0) \le t s \lambda([y])$. Therefore, by~\eqref{eq:choose-i},
+\begin{equation}
+  r_M(\alpha, |y|) \le q_M(\alpha, |y|) = \frac{M(y0)}{M(y0) + M(y1)} \le \frac{M(y0)}{M(y1)} \le \frac{2t}{c \cdot 2^{-i}} < \delta.
+\end{equation}
+Finally, for any individual Martin-L\"of random sequence $\alpha$, universality of $M$ yields constants $c_\lambda > 0$ and $C_\alpha < \infty$ with $c_\lambda \lambda([\pref{\alpha}{n}]) \le M(\pref{\alpha}{n}) \le C_\alpha \lambda([\pref{\alpha}{n}])$ for all $n$, whence $q_M(\alpha, n) \ge r_M(\alpha, n) \ge c_\lambda / (2 C_\alpha) > 0$ for all $n$. Applying the construction with $\delta/2$ yields both lower limits strictly in $(0, \delta)$ (\texttt{WeakFinal.sharp}).
+\end{proof}
+
+\section{Upgrade to \texorpdfstring{$0'$}{0'}-Schnorr Randomness and Computable Bernoulli Sources}
+\label{sec:schnorr}
+
+The weak-$2$ construction above leaves a subtle gap relative to $0'$-Schnorr randomness: because each priority acts finitely often and settles to a limit code computable in $0'$, the union of permanent unpaid cells can be covered by a $0'$-Schnorr test. Eliminating that cover upgrades Theorem~\ref{thm:q2} to $0'$-Schnorr randomness and Demuth/limit tests simultaneously, and generalizes cleanly to every computable nondegenerate Bernoulli law.
+
+\subsection{True stages, no-reset masking, and \texorpdfstring{$0'$}{0'}-Schnorr avoidance}
+
+Following Nies and Shafer~\cite[Def.~5.1]{NiesShafer2018} (\texttt{SchnorrBridge.lean}), call a closed set $P \subseteq \bits^\N$ \emph{$0'$-approximable} (\texttt{KClosed}) if a $0'$-oracle program returns, on every rational tolerance $\varepsilon > 0$, a finite clopen set $Q$ with two-sided set-difference measure $\lambda(P \setminus Q) + \lambda(Q \setminus P) < \varepsilon$. These conditions are closed under finite intersection, include every effectively closed set, and include complements of components of every $0'$-Schnorr test (compute $\lambda(G_j)$ via $0'$, enumerate $G_j$ until a finite subunion $B$ captures $\lambda(G_j)$ within $\varepsilon$, and return $Q = B^c$).
+
+To defeat all $0'$-Schnorr tests without using $0'$ inside the semimeasure enumerator $V_i$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{True-stage simulation (\texttt{TrueStages.lean}).} Fix an injective computable enumeration $k_0, k_1, \dots$ of $0'$. At epoch $j$, simulate oracle requests using only enumerated oracle bits strictly below $k_j$, treating any out-of-range query or non-halting run as undefined. Every truly defined request eventually stabilizes permanently, while at infinitely many \emph{true stages} ($k_j = \min_{l \ge j} k_l$) all truly undefined requests are simultaneously idle.
+  \item \emph{No inter-priority resets and masked domains (\texttt{MaskedReplay.lean}).} Remove all resets of lower priorities. Instead, when an idle priority $e$ installs a batch on chunk $z$, it excludes all cuts, all higher active bans, and the \emph{entire installed domain} of every lower active trial. Thus overlapping active trials satisfy the exact same confinement property: newer lower-priority trials enter older trials only inside $E_y$, while newer higher-priority trials avoid older domains completely. Undefined priorities may act infinitely often but never hold a permanent trial, blocking any $0'$-Schnorr cover of the permanent unpaid cells.
+  \item \emph{Exact primitive-recursive mass racing (\texttt{MaskedMenu.lean}, \texttt{MaskedStable.lean}).} Acceptance thresholds at installation ($\le \rho/16$, guaranteeing $\le \rho/8$) and retention ($\le \rho/8$, guaranteeing $\le \rho/4$) are separated by a gap so each finite clopen comparison is total computable even for a slowly converging Bernoulli bias, while exact comparisons in the stability proof ensure no oscillating guard causes infinite late renewals of a settled slot.
+\end{enumerate}
+
+At a late true stage, all higher defined priorities have settled and all undefined priorities are idle, leaving positive surplus inside an unpaid early cell (\texttt{MaskedPositive.lean}). Fusion against all weak-$2$, $0'$-Schnorr, and limit tests (\texttt{Demuth.lean}, \texttt{SchnorrFinal.lean}) completes the full proof of Theorem~\ref{thm:q2}.
+
+\subsection{Extension to computable nondegenerate Bernoulli sources}
+
+Let $\mu_p$ be the i.i.d.\ Bernoulli product measure with $\mu_p(\alpha_n = 1) = p \in (0, 1)$, where both $p$ and $1-p$ are lower semicomputable. Write $s_n := \mu_p(\alpha_n \mid \alpha_{<n}) \in \{p, 1-p\}$.
+
+\begin{maintheorem}[Computable Bernoulli sources and sharp common undershoot]
+\label{thm:bernoulli}
+Let $0 < p < 1$ with both $p$ and $1-p$ lower semicomputable. For every universal lower semicomputable semimeasure $M$, every prescribed target bit $x \in \bits$, and every $\delta > 0$, there exists a sequence $\alpha$ that is $\mu_p$-weakly-$2$-random, $\mu_p$-$0'$-Schnorr random, and passes every $\mu_p$-limit test, on which infinitely many positions satisfy
+\begin{equation}
+  \alpha_n = x, \qquad r_M(\alpha, n) < \delta, \qquad q_M(\alpha, n) < \delta.
+\end{equation}
+Moreover, writing $\mathrm{Joint}(\mu_p)$ for this combined randomness class,
+\begin{equation}
+  \sup_{\alpha \in \mathrm{Joint}(\mu_p)} \limsup_{n \to \infty} \min\bigl(s_n - r_M(\alpha, n),\; s_n - q_M(\alpha, n)\bigr) = \max(p, 1 - p),
+  \label{eq:bernoulli-lub}
+\end{equation}
+and this supremum is unattained.
+\end{maintheorem}
+
+\begin{proof}[Proof overview (mechanized in \texttt{WeightedFinal.lean}, \texttt{WeightedExtrema.lean})]
+Take a paired early block consisting of $i + 3$ copies of $x$ followed by $i + 3$ copies of $1 - x$; its conditional $\mu_p$-mass is $\rho := (p(1-p))^{i+3} \le 4^{-(i+3)}$ independent of the orientation of $x$. Writing $b := \mu_p(1-x) > 0$, set the restart scale at depth $k$ to $R_k := ((1-\rho)/b)^k$ and certify a paid cut when $M(yx) > 16\rho R_k \mu_p([y])$. The funding identity $R_k \rho + R_{k+1} b = R_k$ (\texttt{MaskedFunding.lean}) preserves total budget across restarts, while spacing chunks by $\mu_p$-mass using an integer $L$ with $2^{-L} \le \min(p, 1-p)$ and $\max(p, 1-p)^L \le 1/2$ (\texttt{MaskedGeometry.lean}) leaves at least $15/32$ of the paired cell mass surviving (\texttt{MaskedPositive.lean}). On any individual $\mu_p$-random path, $0 < c \le M/\mu_p \le C$ enforces $q_M \ge r_M \ge (c/C)\min(p,1-p) > 0$, keeping $\limsup_n \min(s_n - r_M, s_n - q_M) < \max(p, 1-p)$ (\texttt{WeightedExtrema.gap\_upper}). Choosing $x$ to be the higher-probability bit and letting $\delta \downarrow 0$ approaches $\max(p, 1-p)$ arbitrarily closely (\texttt{WeightedFinal.bernoulli\_joint}).
+\end{proof}
+
+\section{The Sharp Positive Boundary: \texorpdfstring{$0'$}{0'}-Computable Randomness}
+\label{sec:positive}
+
+To confirm that Theorem~\ref{thm:q2} reaches the exact boundary along the standard hierarchy of relativized randomness notions, we establish the matching convergence theorem for $0'$-computable randomness~\cite[Prop.~6.1.3]{Kusum2025}, mechanized in \texttt{Hellinger.lean}, \texttt{JumpLimit.lean}, and \texttt{JumpForecast.lean}.
+
+\begin{maintheorem}[Convergence under $0'$-computable randomness]
+\label{thm:positive}
+Let $M$ be any universal lower semicomputable binary semimeasure, and write $p_b(x) := M(xb)/M(x)$ and $h_M(x) := \bigl(\sqrt{p_0(x)} - \sqrt{1/2}\bigr)^2 + \bigl(\sqrt{p_1(x)} - \sqrt{1/2}\bigr)^2$ for the one-step squared Hellinger loss against the fair coin. For every fair-coin sequence $\alpha \in \bits^\N$ that is computably random relative to $0'$ (\texttt{JumpRandom}),
+\begin{equation}
+  \sum_{n=0}^\infty h_M(\pref{\alpha}{n}) < \infty, \qquad
+  \sum_{n=0}^\infty \Bigl[\bigl(p_0(\pref{\alpha}{n}) - \tfrac{1}{2}\bigr)^2 + \bigl(p_1(\pref{\alpha}{n}) - \tfrac{1}{2}\bigr)^2\Bigr] < \infty,
+\end{equation}
+and both the raw and locally normalized forecasts converge: $\lim_{n\to\infty} r_M(\alpha, n) = \lim_{n\to\infty} q_M(\alpha, n) = 1/2$.
+\end{maintheorem}
+
+\begin{proof}
+Let $r(x) := M(x)/\lambda([x])$ and $A(x) := \sum_{z \sqsubset x} h_M(z)$ be the cumulative past Hellinger loss along strict prefixes of $x$. Define the capital process (\texttt{Hellinger.lean})
+\begin{equation}
+  S(x) := \sqrt{r(x)}\left(1 + \frac{A(x)}{2}\right).
+\end{equation}
+Notice that $S(\emptyset) = \sqrt{r(\emptyset)} \le 1$, and because $p_0(x) + p_1(x) \le 1$ implies
+\begin{equation}
+  \frac{\sqrt{p_0(x)} + \sqrt{p_1(x)}}{\sqrt{2}}
+  = \frac{1 + p_0(x) + p_1(x) - h_M(x)}{2} \le 1 - \frac{h_M(x)}{2},
+\end{equation}
+the fair child average of $S$ obeys
+\begin{equation}
+  \frac{S(x0) + S(x1)}{2}
+  = \sqrt{r(x)}\left(1 + \frac{A(x) + h_M(x)}{2}\right)\frac{\sqrt{p_0(x)} + \sqrt{p_1(x)}}{\sqrt{2}}
+  \le \sqrt{r(x)}\left(1 + \frac{A(x)}{2}\right) = S(x),
+\end{equation}
+using $(1 - h/2)(1 + (A+h)/2) = 1 + A/2 - h(A+h)/4 \le 1 + A/2$ for $A, h \ge 0$ (\texttt{Hellinger.super}).
+
+To obtain an \emph{exact} fair martingale (rather than a supermartingale), define the nonnegative one-step slack $\Delta(x) := S(x) - \frac{1}{2}(S(x0) + S(x1)) \ge 0$ and add all ancestral slacks:
+\begin{equation}
+  T(x) := S(x) + \sum_{z \sqsubset x} \Delta(z).
+  \label{eq:martingale-completion}
+\end{equation}
+Then $T(\emptyset) = S(\emptyset) \le 1$, $T(x) \ge S(x) \ge 0$, and $T(x0) + T(x1) = 2T(x)$ identically for every $x \in \bits^*$ (\texttt{Hellinger.completion}, \texttt{Hellinger.majorant}). (Equivalently, $T(xb) = S(xb) + T(x) - \frac{1}{2}(S(x0)+S(x1))$, which propagates the cumulative surplus $T(x)$ rather than $S(x)$.)
+
+Because $M$ is lower semicomputable and bounded in $[0,1]$ with strictly positive values, $M(x)$ is limit-computable via a primitive-recursive rational array, and $0'$ decides whether any later approximant departs by more than $1/(m+1)$ (\texttt{Oracle.LimitReal.computable}). Closure of limit-computable nonnegative reals under addition, bounded subtraction, multiplication, positive-denominator division, square roots, and prefix sums (\texttt{LimitArithmetic.lean}) yields a single $0'$-oracle program computing $T(x)$ to arbitrary rational precision (\texttt{Hellinger.effective}).
+
+Since $\alpha$ is $0'$-computably random, $\sup_n T(\pref{\alpha}{n}) \le C < \infty$. Because $M$ dominates $\lambda$, $r(\pref{\alpha}{n}) \ge c_\lambda > 0$ for all $n$, whence
+\begin{equation}
+  1 + \frac{A(\pref{\alpha}{n})}{2} \le \frac{S(\pref{\alpha}{n})}{\sqrt{c_\lambda}} \le \frac{T(\pref{\alpha}{n})}{\sqrt{c_\lambda}} \le \frac{C}{\sqrt{c_\lambda}}
+\end{equation}
+for all $n$. Thus $\sum_{n=0}^\infty h_M(\pref{\alpha}{n}) < \infty$. Since $|p_b - 1/2| = |\sqrt{p_b} - \sqrt{1/2}|(\sqrt{p_b} + \sqrt{1/2}) \le 2|\sqrt{p_b} - \sqrt{1/2}|$, we have $\sum_{n=0}^\infty [(p_0 - 1/2)^2 + (p_1 - 1/2)^2] \le 4\sum_{n=0}^\infty h_M < \infty$, forcing $p_0(\pref{\alpha}{n}) \to 1/2$ and $p_1(\pref{\alpha}{n}) \to 1/2$, hence both $r_M(\alpha, n) \to 1/2$ and $q_M(\alpha, n) \to 1/2$ (\texttt{JumpRandom.forecasts}).
+\end{proof}
+
+\section{Scope, Quantifier Structure, and Open Directions}
+\label{sec:scope}
+
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{Order of quantifiers.} In Theorems~\ref{thm:q2} and~\ref{thm:bernoulli}, the witness sequence $\alpha$ depends on both $M$ and $\delta$. Along any fixed random sequence $\alpha$, $M/\mu$ is bounded above and away from zero, forcing a strictly positive sequence-dependent floor on both $r_M(\alpha, n)$ and $q_M(\alpha, n)$. Driving the forecast arbitrarily close to zero therefore requires varying the witness with $\delta$.
+  \item \emph{Almost-sure vs.\ individual-history guarantees.} Solomonoff's probability-one convergence theorem and expected cumulative squared-error bound remain completely valid; the counterexamples of Theorems~\ref{thm:q1}--\ref{thm:bernoulli} form measure-zero sets. The distinction is material whenever a safety argument requires convergence on every individually admissible history passing effective randomness tests rather than with high probability.
+  \item \emph{Scope of the randomness boundary.} Theorems~\ref{thm:q2} and~\ref{thm:positive} locate the exact phase transition on the standard relativized hierarchy between $0'$-Schnorr randomness (failure for every universal $M$) and $0'$-computable randomness (convergence with finite squared error for every universal $M$). Intermediate non-standard classes—such as Oberwolfach randomness or strong density randomness~\cite[§8.2]{Kusum2025}—and more general non-i.i.d.\ computable sources (such as hidden Markov sources) lie naturally beyond the fair-coin and Bernoulli theorems mechanized in this standalone package.
+\end{itemize}
+
+\begin{thebibliography}{17}
+
+\bibitem{BauwensKuznetsov2026}
+B.~Bauwens and G.~Kuznetsov.
+\newblock Solomonoff induction of selected bits and online classification.
+\newblock arXiv:2610.18632, 2026.
+
+\bibitem{DowneyHirschfeldt2010}
+R.~G. Downey and D.~R. Hirschfeldt.
+\newblock \emph{Algorithmic Randomness and Complexity}.
+\newblock Springer, 2010.
+
+\bibitem{EbtekarHutter2026}
+A.~Ebtekar, M.~Hutter, and D.~J. Sutherland.
+\newblock Understanding generalization requires universal induction.
+\newblock arXiv:2609.34458, 2026.
+
+\bibitem{Hutter2005}
+M.~Hutter.
+\newblock \emph{Universal Artificial Intelligence: Sequential Decisions Based on Algorithmic Probability}.
+\newblock Springer, 2005.
+
+\bibitem{HutterMuchnik2007}
+M.~Hutter and A.~Muchnik.
+\newblock On semimeasures predicting {M}artin-{L}\"of random sequences.
+\newblock \emph{Theoretical Computer Science}, 382(3):247--261, 2007.
+\newblock arXiv:0708.2319.
+
+\bibitem{HWZ2025}
+S.~M. Huttegger, S.~Walsh, and F.~Zaffora~Blando.
+\newblock Algorithmic randomness and the weak merging of computable probability measures.
+\newblock arXiv:2504.00440, 2025.
+
+\bibitem{Kusum2025}
+D.~Kusum.
+\newblock \emph{Inductive Success of Semimeasures on Random Sequences}.
+\newblock PhD thesis, Carnegie Mellon University, July 2025.
+\newblock DOI:10.1184/r1/33879319.
+
+\bibitem{LattimoreHutter2011}
+T.~Lattimore and M.~Hutter.
+\newblock On {M}artin-{L}\"of convergence of {S}olomonoff's mixture.
+\newblock In \emph{Algorithmic Learning Theory (ALT 2011)}, LNCS 6925, pages 398--412. Springer, 2011.
+
+\bibitem{LattimoreHutter2014}
+T.~Lattimore and M.~Hutter.
+\newblock On {M}artin-{L}\"of (non-)convergence of {S}olomonoff's universal mixture.
+\newblock Journal manuscript, April 2014.
+\newblock \url{https://www.hutter1.net/publ/mnonconvx.pdf}.
+
+\bibitem{MartinLof1966}
+P.~Martin-L\"of.
+\newblock The definition of random sequences.
+\newblock \emph{Information and Control}, 9(6):602--619, 1966.
+
+\bibitem{Milovanov2020}
+A.~Milovanov.
+\newblock Predictions and algorithmic statistics for infinite sequence.
+\newblock arXiv:2005.03467, 2020.
+
+\bibitem{Miyabe2013}
+K.~Miyabe.
+\newblock Algorithmic randomness and optimal prediction.
+\newblock Preprint, 2013; see also \emph{AGI 2019}, pages 122--131.
+
+\bibitem{Nies2009}
+A.~Nies.
+\newblock \emph{Computability and Randomness}.
+\newblock Oxford University Press, 2009.
+
+\bibitem{NiesShafer2018}
+A.~Nies and P.~Shafer.
+\newblock Randomness notions and reverse mathematics.
+\newblock arXiv:1808.02746, 2018.
+
+\bibitem{Saarinen2025}
+A.~Saarinen.
+\newblock \emph{Limits of Solomonoff Induction}.
+\newblock MSc thesis, ILLC, University of Amsterdam, 2025.
+
+\bibitem{Schnorr1971}
+C.-P. Schnorr.
+\newblock \emph{Zuf\"alligkeit und Wahrscheinlichkeit}.
+\newblock Lecture Notes in Mathematics 218. Springer, 1971.
+
+\bibitem{Solomonoff1964}
+R.~J. Solomonoff.
+\newblock A formal theory of inductive inference, Part~I.
+\newblock \emph{Information and Control}, 7(1):1--22, 1964.
+
+\bibitem{Solomonoff1978}
+R.~J. Solomonoff.
+\newblock Complexity-based induction systems: Comparisons and convergence theorems.
+\newblock \emph{IEEE Transactions on Information Theory}, 24(4):422--432, 1978.
+
+\bibitem{Steifer2022}
+T.~Steifer.
+\newblock Note on the learning-theoretic characterizations of randomness and convergence.
+\newblock \emph{The Review of Symbolic Logic}, 15(3):705--720, 2022.
+
+\bibitem{WoodSunehagHutter2011}
+I.~Wood, P.~Sunehag, and M.~Hutter.
+\newblock (Non-)equivalence of universal priors.
+\newblock arXiv:1111.3854, 2011.
+
+\bibitem{ZvonkinLevin1970}
+A.~K. Zvonkin and L.~A. Levin.
+\newblock The complexity of finite objects and the development of the concepts of information and randomness by means of the theory of algorithms.
+\newblock \emph{Russian Mathematical Surveys}, 25(6):83--124, 1970.
+
+\end{thebibliography}
+
+\end{document}

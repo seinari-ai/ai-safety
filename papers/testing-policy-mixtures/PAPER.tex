@@ -1,0 +1,374 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\emergencystretch=3em
+\hypersetup{
+  pdftitle={Testing Policy Mixtures: Sharp High-Confidence Sample Complexity},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\TV}{TV}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\Pr}{\mathbb{P}}
+\newcommand{\DeltaS}{\Delta}
+\newcommand{\dTV}{d_{\mathrm{TV}}}
+
+\title{Testing Policy Mixtures:\\Sharp High-Confidence Sample Complexity}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+An auditor observes a deployed categorical policy $y \in \DeltaS(D)$ and $K \ge 1$ reference policies $P_1, \dots, P_K \in \DeltaS(D)$ over a finite action alphabet $D$ of size $d \ge 2$ at a single repeatable condition. All $K+1$ distributions are unknown; each query selects either the live policy or one reference policy and returns an independent draw from $D$. Given accuracy $\varepsilon \in (0, 1/4]$ and error tolerance $\delta \in (0, 1/4]$, the test must accept with probability at least $1-\delta$ if $y \in \conv\{P_1,\dots,P_K\}$ and reject with probability at least $1-\delta$ if every mixture of the references lies at total variation distance at least $\varepsilon$ from $y$. Letting $a = K \ln(1/\delta)$, we determine the exact minimax sample complexity up to universal constant factors:
+\[
+J(K, d, \varepsilon, \delta)
+= \max\!\left(\frac{a}{\varepsilon^2},\;\frac{\sqrt{ad}}{\varepsilon^2},\;\frac{(a d^2)^{1/3}}{\varepsilon^{4/3}}\right).
+\]
+Every valid randomized sequential audit---including unbounded-depth adaptive stopping rules---requires worst-case expected sample count at least $c \cdot J(K, d, \varepsilon, \delta)$ for a universal constant $c > 0$. Conversely, a fixed-depth bounded adaptive experiment of deterministic depth at most $10^{17} \cdot J(K, d, \varepsilon, \delta)$ solves the problem with two-sided error at most $\delta$. For a binary question ($d = 2$) at fixed accuracy and confidence, optimal sample complexity scales linearly in $K$, and adaptive stopping offers at most a constant-factor worst-case speedup over fixed-depth sampling. We also prove a multi-condition lower bound for finite condition sets $X$ and a matching reference-dense upper bound when $|X|\,d \le K$. Every theorem is machine-checked in Lean~4.33.0 under \texttt{--trust=0} across 149 modules (2,840 declarations, 2,020 theorems) using only standard axioms.
+\end{abstract}
+
+\section{Introduction}
+
+Evaluating whether a deployed agent behaves consistently with a family of approved or reference policies is a core black-box auditing primitive. Suppose an auditor has access to $K$ reference policies $P_1, \dots, P_K$ (for example, vetted models, baseline controllers, or known behavioral archetypes) together with a deployed policy $y$. Rather than matching any single reference, the deployed system may randomize over the reference pool, route queries stochastically across components, or otherwise implement a convex combination $\sum_{g=1}^K q_g P_g$ with unknown mixture weights $q \in \DeltaS_K$. Because the auditor does not know the action probabilities of either the live system or the references in advance, all $K+1$ policies must be interrogated by sampling.
+
+How many total queries are needed to decide, with error probability at most $\delta$ on both sides, whether $y$ lies in the convex hull $\conv\{P_1,\dots,P_K\}$ or is $\varepsilon$-far in total variation from every such mixture? Even on a single repeatable prompt with a binary action space ($d=2$), the answer is not obvious a priori: an adaptive auditor could try to eliminate unpromising references early, allocate more samples to plausible candidates, and stop as soon as enough evidence accumulates.
+
+In this paper we resolve the minimax query complexity simultaneously in all four parameters $(K, d, \varepsilon, \delta)$ across the entire high-confidence regime $\varepsilon \in (0, 1/4]$ and $\delta \in (0, 1/4]$. Setting $a = K \ln(1/\delta)$, the optimal worst-case sample complexity is characterized up to universal constant factors by the three-branch maximum
+\[
+J(K, d, \varepsilon, \delta)
+= \max\!\left(\frac{a}{\varepsilon^2},\;\frac{\sqrt{ad}}{\varepsilon^2},\;\frac{(a d^2)^{1/3}}{\varepsilon^{4/3}}\right).
+\]
+This characterization exhibits three qualitative phenomena:
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+  \item \textbf{Linear scaling in $K$ for small alphabets.} Whenever $a \ge d$---in particular for every binary question ($d = 2$) with $K \ge 2$ and $\delta \le 1/4$---the first branch $K \ln(1/\delta)/\varepsilon^2$ dominates. Unlike testing equality of a collection of $K$ distributions (where the high-confidence linear term $\ln(1/\delta)/\varepsilon^2$ does not multiply by $K$; Diakonikolas et al.~\cite{dgkpp2021}), testing membership in the convex hull allows an adversary to hide a single matching reference among $K$ candidates, forcing $\Omega(K \ln(1/\delta)/\varepsilon^2)$ queries.
+  \item \textbf{Joint coupling of $K$ and $\ln(1/\delta)$ across all regimes.} Replacing $K=1$ recovers the optimal high-probability closeness-testing rate of Diakonikolas et al.~\cite{dgkpp2021}. For general $K \ge 1$, the number of references enters exclusively through the product $a = K \ln(1/\delta)$ in all three branches: linear in $K$ when $a \ge d$, square-root in $K$ when $d\varepsilon^4 \le a < d$, and cube-root in $K$ when $a < d\varepsilon^4$.
+  \item \textbf{No asymptotic advantage from adaptive stopping.} Our lower bound holds for every randomized sequential audit that may choose the next channel adaptively and stop at an arbitrary (possibly unbounded) random stopping time, bounding only the worst-case \emph{expected} sample count. Our upper bound is realized by a finite-depth adaptive experiment whose deterministic query count never exceeds $10^{17}\, J(K, d, \varepsilon, \delta)$. Thus adaptive stopping cannot reduce worst-case expected sample complexity by more than a universal constant factor.
+\end{enumerate}
+
+The entire proof---both the adaptively stopped lower bound and the compiled finite-depth upper bound, together with multi-condition extensions---is formalized and machine-checked in Lean~4.33.0 under \texttt{--trust=0} with zero proof holes and no custom axioms.
+
+\section{Problem Formulation and Sequential Audit Model}
+
+Let $X$, $G$, and $D$ be finite types representing conditions (prompts), reference policy indices, and output symbols, respectively. Write $K = |G| \ge 1$ and $d = |D| \ge 2$. Let $\DeltaS(D) = \{p : D \to \R \mid \forall a,\, p(a) \ge 0,\; \sum_{a \in D} p(a) = 1\}$ denote the probability simplex on $D$, and similarly $\DeltaS(G)$ the simplex of mixture weights over $G$.
+
+\begin{definition}[Channel family, mixture fit, and $\varepsilon$-separation]
+A \emph{policy instance} consists of reference distributions $P : G \to X \to D \to \R$ and a live distribution $y : X \to D \to \R$. Its combined channel map $\mathrm{law}_{P,y} : (X \times \mathrm{Option}\,G) \to D \to \R$ assigns $(x, \mathrm{none}) \mapsto y(x)$ (the live channel at condition $x$) and $(x, \mathrm{some}\,g) \mapsto P_g(x)$ (reference $g$ at condition $x$). The instance is:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Valid} (\texttt{Valid P y}) if $\mathrm{law}_{P,y}(c) \in \DeltaS(D)$ for every channel $c \in X \times \mathrm{Option}\,G$;
+  \item \textbf{Consistent with a mixture} (\texttt{Fits P y}) if there exists $q \in \DeltaS(G)$ such that $\sum_{g \in G} q(g)\,P_g(x)(a) = y(x)(a)$ for all $x \in X$ and $a \in D$;
+  \item \textbf{$\varepsilon$-Far from all mixtures} (\texttt{Far P y $\varepsilon$}) if for every $q \in \DeltaS(G)$ there exists $x \in X$ such that
+  \[
+  \dTV\!\left(\sum_{g \in G} q(g)\,P_g(x),\; y(x)\right) \coloneqq \frac{1}{2}\sum_{a \in D} \left|\sum_{g \in G} q(g)\,P_g(x)(a) - y(x)(a)\right| \ge \varepsilon.
+  \]
+\end{itemize}
+\end{definition}
+
+When $|X| = 1$ (formalized as \texttt{[Subsingleton X]}), there is a single repeatable condition $x_0$, and the promise problem tests whether $y(x_0) \in \conv\{P_g(x_0) : g \in G\}$ versus $\inf_{q \in \DeltaS(G)} \dTV(\sum_g q(g) P_g(x_0), y(x_0)) \ge \varepsilon$.
+
+\begin{definition}[Bounded experiments and adaptively stopped audits]
+Let $A = X \times \mathrm{Option}\,G$ be the channel set.
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item A \emph{deterministic depth-$k$ test} (\texttt{Test A D k}) is a finite decision tree of depth at most $k$: each leaf returns a Boolean decision (accept or reject), and each internal node queries a channel $c \in A$ and branches on the observed symbol $a \in D$. Under any valid channel law $w : A \to \DeltaS(D)$, a test $t$ induces an acceptance probability $\mathrm{win}_w(t) \in [0,1]$ and an expected number of queries $\mathrm{time}_w(t) \in [0, k]$.
+  \item A \emph{bounded randomized experiment} (\texttt{Experiment A D k}) is a finite-support probability distribution over \texttt{Test A D k} (allowing private randomness before or during execution). Its acceptance probability is $\mathrm{report}(e, w) = \E_{t \sim e}[\mathrm{win}_w(t)]$ and its expected query count is $\mathrm{calls}(e, w) = \E_{t \sim e}[\mathrm{time}_w(t)] \le k$.
+  \item A \emph{general sequential audit} (\texttt{Audit A D}) consists of a sequence of bounded experiments $e_j \in \mathrm{Experiment}\,A\,D\,k_j$ together with limit maps $\mathrm{accept}(w)$ and $\mathrm{expected}(w)$. It \emph{converges} on $w$ (\texttt{e.Converges w}) if $\mathrm{report}(e_j, w) \to \mathrm{accept}(w)$ and $\mathrm{calls}(e_j, w) \to \mathrm{expected}(w)$ as $j \to \infty$. Every bounded experiment $e$ embeds as a constant sequence \texttt{bounded e} that converges trivially on all $w$.
+\end{itemize}
+\end{definition}
+
+Representing general adaptively stopped protocols as convergent limits of finite-depth randomized trees avoids measurability overhead while strictly capturing every stopping rule with finite expected stopping time (via depth-$j$ truncation).
+
+\begin{definition}[Correctness and query scale]
+An audit $e \in \mathrm{Audit}(X \times \mathrm{Option}\,G,\, D)$ \emph{solves} the $(\varepsilon, \delta)$-mixture testing problem within expected budget $B$ (\texttt{Categorical.Solves e $\varepsilon$ $\delta$ B}) if:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item For every valid instance $(P, y)$ satisfying \texttt{Fits P y}, $e$ converges on $\mathrm{law}_{P,y}$, $\mathrm{expected}(\mathrm{law}_{P,y}) \le B$, and $\mathrm{accept}(\mathrm{law}_{P,y}) \ge 1 - \delta$.
+  \item For every valid instance $(P, y)$ satisfying \texttt{Far P y $\varepsilon$}, $e$ converges on $\mathrm{law}_{P,y}$, $\mathrm{expected}(\mathrm{law}_{P,y}) \le B$, and $\mathrm{accept}(\mathrm{law}_{P,y}) \le \delta$.
+\end{enumerate}
+For $a, d, \varepsilon > 0$, define the query price (\texttt{TransportGame.Pool.priceL}):
+\[
+\mathrm{priceL}(a, d, \varepsilon)
+\coloneqq \max\!\left(\frac{a}{\varepsilon^2},\;\frac{\sqrt{ad}}{\varepsilon^2},\;\frac{(a d^2)^{1/3}}{\varepsilon^{4/3}}\right),
+\]
+and write $J(K, d, \varepsilon, \delta) \coloneqq \mathrm{priceL}(K \ln(1/\delta),\, d,\, \varepsilon)$.
+\end{definition}
+
+\section{Main Results}
+
+Our headline theorem establishes that $J(K, d, \varepsilon, \delta)$ is the sharp minimax complexity for single-condition policy-mixture testing across all $(K, d, \varepsilon, \delta)$ with $K \ge 1$, $d \ge 2$, $\varepsilon \in (0, 1/4]$, and $\delta \in (0, 1/4]$.
+
+\begin{maintheorem}[Sharp one-condition minimax complexity; \texttt{TransportGame.Pool.OneRow.minimax}]
+\label{thm:minimax}
+There exists a universal constant $c > 0$ such that for every finite nonempty reference set $G$ ($K = |G| \ge 1$), every finite alphabet $D$ with $|D| = d \ge 2$, every singleton condition type $X$, and all $\varepsilon \in (0, 1/4]$ and $\delta \in (0, 1/4]$, letting $J = \mathrm{priceL}(K \ln(1/\delta), d, \varepsilon)$:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{(Adaptively stopped lower bound.)} For every sequential audit $e \in \mathrm{Audit}(X \times \mathrm{Option}\,G,\, D)$ and every $B \in \R$, if \texttt{Categorical.Solves} $e\;\varepsilon\;\delta\;B$, then
+  \[
+  B \ge c \cdot J.
+  \]
+  \item \emph{(Fixed-depth bounded upper bound.)} There exist an integer depth $k \le 10^{17} \cdot J$ and a bounded randomized experiment $e \in \mathrm{Experiment}(X \times \mathrm{Option}\,G,\, D,\, k)$ such that \texttt{Categorical.Solves (Categorical.bounded $e$) $\varepsilon$ $\delta$ ($10^{17} J$)}.
+\end{enumerate}
+\end{maintheorem}
+
+The upper bound in Theorem~\ref{thm:minimax} is obtained by instantiating an explicit horizon formula with confidence parameter $L = \ln(1/\delta) \ge \ln 4 > 1$.
+
+\begin{maintheorem}[Explicit finite-depth compilation; \texttt{TransportGame.Pool.OneRow.capped}]
+\label{thm:capped}
+Let $|X| = 1$, $K = |G| \ge 1$, $d = |D| \ge 1$, $\varepsilon \in (0, 1/4]$, and $L \ge 1$. Define the explicit load function
+\[
+\mathrm{load}(K, z) \coloneqq 2048\bigl(16400\sqrt{K+2} + 1026\sqrt{K} + 120\sqrt{z} + 32\sqrt{Kz}\bigr),
+\]
+and set $T \coloneqq \lceil \mathrm{priceL}(\mathrm{load}(K, L+6)^2,\, d,\, \varepsilon) \rceil$. Then there exists a bounded randomized experiment $e \in \mathrm{Experiment}(X \times \mathrm{Option}\,G,\, D,\, 12T)$ satisfying \texttt{Categorical.Solves (Categorical.bounded $e$) $\varepsilon$ ($e^{-L}$) ($12T$)}. Moreover, $12T \le 10^{17}\,\mathrm{priceL}(KL, d, \varepsilon)$ (\texttt{TransportPriceBound.fixed\_price}).
+\end{maintheorem}
+
+\subsection{Three-Regime Scaling Phase Diagram}
+
+Writing $a = K \ln(1/\delta)$, the three terms in $J(K, d, \varepsilon, \delta)$ partition the parameter space into three contiguous regimes determined solely by the ratio $a/d$ and $\varepsilon \in (0, 1/4]$ (Table~\ref{tab:regimes}).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}llll@{}}
+\toprule
+Regime & Boundary condition & Dominant term in $J$ & Scaling in $K$ (fixed $d, \varepsilon, \delta$) \\
+\midrule
+Small alphabet / dense & $a \ge d$ & $a/\varepsilon^2 = K\ln(1/\delta)/\varepsilon^2$ & Linear: $\Theta(K)$ \\
+Moderate alphabet & $d\varepsilon^4 \le a < d$ & $\sqrt{ad}/\varepsilon^2 = \sqrt{Kd\ln(1/\delta)}/\varepsilon^2$ & Square-root: $\Theta(K^{1/2})$ \\
+Large alphabet / sparse & $a < d\varepsilon^4$ & $(a d^2)^{1/3}/\varepsilon^{4/3} = (Kd^2\ln(1/\delta))^{1/3}/\varepsilon^{4/3}$ & Cube-root: $\Theta(K^{1/3})$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact regime boundaries for $J(K,d,\varepsilon,\delta)$ with $a = K\ln(1/\delta)$ and $\varepsilon \in (0, 1/4]$. Since $\varepsilon < 1$, $a \ge d$ implies $a/\varepsilon^2 \ge \sqrt{ad}/\varepsilon^2$ and $a/\varepsilon^2 \ge (ad^2)^{1/3}/\varepsilon^{4/3}$.}
+\label{tab:regimes}
+\end{table}
+
+\begin{corollary}[Binary policy mixture testing]
+For a binary question ($d = 2$) with $\varepsilon \in (0, 1/4]$ and $\delta \in (0, 1/4]$, $\ln(1/\delta) \ge \ln 4 > 1.386$. Thus $a = K \ln(1/\delta) \ge 2 = d$ for every $K \ge 2$ (and $a \ge \frac{\ln 4}{2} d$ even at $K = 1$), so the minimax query complexity is $\Theta(K \ln(1/\delta)/\varepsilon^2)$: linear in the number of reference policies $K$ at fixed accuracy and confidence.
+\end{corollary}
+
+\subsection{Multi-Condition Extensions}
+
+Although Theorem~\ref{thm:minimax} requires a single repeatable condition ($|X| = 1$), two companion theorems in the same formalization address arbitrary finite nonempty condition sets $X$.
+
+\begin{maintheorem}[Multi-condition lower bound and reference-dense upper bound]
+\label{thm:multirow}
+Let $X$, $G$, and $D$ be finite nonempty types with $|D| = d \ge 2$, $K = |G| \ge 1$, and $\varepsilon \in (0, 1/4]$.
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \emph{(General multi-condition lower bound; \texttt{TransportGame.Pool.all\_confidence\_lower}.)} There exists a universal constant $c > 0$ such that for every $L \ge \ln 4$, every sequential audit $e \in \mathrm{Audit}(X \times \mathrm{Option}\,G,\, D)$ solving the $(\varepsilon, e^{-L})$-problem within expected budget $B$ satisfies
+  \[
+  B \ge c \left(|X| \cdot \mathrm{priceL}(L, d, \varepsilon) + \mathrm{priceL}(KL, d, \varepsilon)\right).
+  \]
+  \item \emph{(Reference-dense upper bound; \texttt{TransportGame.Pool.goal\_dense}.)} Whenever $|X|\,d \le K$ and $L \ge 8$, setting $T \coloneqq \lceil 2048 \cdot \mathrm{priceL}(KL, d, \varepsilon) \rceil$, there exists a bounded experiment $e \in \mathrm{Experiment}(X \times \mathrm{Option}\,G,\, D,\, T)$ satisfying \texttt{Categorical.Solves (bounded $e$) $\varepsilon$ ($e^{-L}$) $T$}.
+\end{enumerate}
+\end{maintheorem}
+
+The multi-condition lower bound adds the cost $|X|\,\mathrm{priceL}(L, d, \varepsilon)$ of testing each condition independently against a single reference to the cost $\mathrm{priceL}(KL, d, \varepsilon)$ of locating a hidden reference among $K$ candidates. When $K \ge |X|\,d$, the second term already dominates $|X|\,L/\varepsilon^2$, so the full-symbol matrix game (\texttt{TransportCategorical.sample\_upper}) closes the multi-condition problem directly. Determining the sharp upper bound in the intermediate regime $|X| > 1$ and $K < |X|\,d$ remains open.
+
+\section{Lower Bound Proof Architecture}
+
+The adaptively stopped lower bound (\texttt{TransportGame.Pool.all\_confidence\_lower}) combines three ingredients: an information-theoretic change-of-measure lemma for limit-of-trees audits, a binary-alphabet hiding construction for the linear term $a/\varepsilon^2$, and a flattened rare-symbol pivot-prior construction for the dimension-sensitive terms $\sqrt{ad}/\varepsilon^2$ and $(ad^2)^{1/3}/\varepsilon^{4/3}$.
+
+\subsection{Sequential Change-of-Measure Inequality}
+
+For any binary-output channel audit \texttt{e : Audit A} (over channels $A$) converging on a null law $p : A \to (0,1)$ and a finite family of alternative laws $q_i : A \to (0,1)$, \texttt{Controlled.Bandit.lower} (\texttt{Pure.ControlledBandit}) establishes the simultaneous KL lower bound: if $\sum_i \mathrm{KL}(p(c) \| q_i(c)) \le \kappa$ for every channel $c \in A$ and $e$ separates $p$ from every $q_i$ with two-sided error at most $\delta \in (0, 1/2]$, then
+\[
+|I| \cdot (1 - 2\delta)\ln\!\left(\frac{1-\delta}{\delta}\right) \le e.\mathrm{expected}(p) \cdot \kappa.
+\]
+The proof works directly on finite decision trees by induction on depth (\texttt{Controlled.Samples.Below.bound}), passes to the limit along the sequence $e_j$ via \texttt{Audit.Converges}, and requires no measurability assumptions beyond finite sums. Embedding a binary channel into any alphabet $D$ with $|D| \ge 2$ (\texttt{Pure.TransportCategoricalLower}) preserves total variation distance, mixture membership, and query counts identically.
+
+\subsection{Binary Needle-in-a-Haystack Construction (\texorpdfstring{$a/\varepsilon^2$}{a/eps\textasciicircum 2})}
+
+In \texttt{Pure.TransportLower} (\texttt{TransportGame.goals} and \texttt{TransportGame.rows}), the null instance sets every reference $P_g$ to $\mathrm{Bernoulli}(1/2)$ and the live channel $y$ to $\mathrm{Bernoulli}(1/2 + 2\varepsilon)$, which is $2\varepsilon$-far from $\conv\{P_g\} = \{\mathrm{Bernoulli}(1/2)\}$. For each index $g^* \in G$, alternative $g^*$ changes only reference $P_{g^*}$ to $\mathrm{Bernoulli}(1/2 + 2\varepsilon)$ so that $y = P_{g^*} \in \conv\{P_g\}$ fits with weight $1$ on $g^*$. Because every channel $c$ differs from the null in at most one alternative $g^*$ (with per-query KL divergence $O(\varepsilon^2)$), summing over the $K$ alternatives forces
+\[
+B \ge \Omega\!\left(\frac{K \ln(1/\delta)}{\varepsilon^2}\right).
+\]
+Applying the same hiding argument across conditions $x \in X$ (keeping references fixed at $\mathrm{Bernoulli}(1/2)$ and perturbing $y(x^*)$ on one condition $x^*$) yields the additive $|X| \ln(1/\delta)/\varepsilon^2$ term.
+
+\subsection{Flattened Rare-Symbol Pivot Prior (\texorpdfstring{$\sqrt{ad}/\varepsilon^2$ and $(ad^2)^{1/3}/\varepsilon^{4/3}$}{sqrt(ad)/eps\textasciicircum 2 and (ad\textasciicircum 2)\textasciicircum (1/3)/eps\textasciicircum (4/3)})}
+
+For large alphabets ($d \ge 3K$), the binary construction underestimates the cost of detecting discrepancies hidden across rare symbols. The modules \texttt{Pure.TransportOdds*}, \texttt{Pure.TransportHard}, \texttt{Pure.TransportGoalRate}, \texttt{Pure.TransportGoalTransfer}, \texttt{Pure.TransportGoalLower}, and \texttt{Pure.TransportConfidentRate} build hard categorical instances with a heavy background mass and a light rare-symbol block of size $\Theta(d)$:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Common live tape and hidden pivot} (\texttt{Pure.TransportGoalTransfer}). Under the null, the live distribution $y$ and all references share a common background law, while under the mixture alternative a single randomly chosen hidden pivot reference $g^* \in G$ carries a matched perturbation on a subset of light bins. If an auditor spends expected budget $B$, the thinned query count allocated to a randomly hidden reference $g^*$ has typical length $h \le 16 B / K$.
+  \item \textbf{Product likelihood and chi-square control} (\texttt{Pure.TransportOdds}, \texttt{TransportOddsTail}, \texttt{TransportOddsPrior}). By Poissonizing and truncating the observation tape (\texttt{Pure.TransportTruncate}, \texttt{Pure.TransportClippedLaw}) and controlling the weighted quadratic contrast across independent light bins (\texttt{Odds.product\_affine} and \texttt{penalty\_le}), the exponential tail of the unrepaired likelihood ratio between the null and the pivot prior stays bounded unless $B$ exceeds both $\Omega(\sqrt{Kd \ln(1/\delta)}/\varepsilon^2)$ and $\Omega((Kd^2 \ln(1/\delta))^{1/3}/\varepsilon^{4/3})$.
+  \item \textbf{High-$K$ reduction and all-confidence stitching} (\texttt{high\_K}, \texttt{all\_confidence\_lower}). Whenever $d \le 3K$, both dimension-sensitive terms are already dominated by $K \ln(1/\delta)/\varepsilon^2$, so the binary lower bound suffices. The theorem \texttt{all\_confidence\_lower} stitches the constant-risk bound (\texttt{joint\_lower}, $\delta \le 1/4$) to the high-confidence regime (\texttt{confident\_lower}, $L \ge 8$) with a single universal constant $c = \min(a/8, b) > 0$ across all $L \ge \ln 4$.
+\end{itemize}
+
+\section{Upper Bound Proof Architecture}
+
+Constructing a matching fixed-depth upper bound requires solving two difficulties simultaneously: (i) the mixture weights $q \in \DeltaS(G)$ are unknown and must be learned adaptively while sampling the $K$ unknown references, and (ii) in the sparse regime $d \gg a$, raw $\ell_1$ estimation of $y$ and $P_g$ would cost $\Omega(d/\varepsilon^2)$, which is far above $J(K, d, \varepsilon, \delta)$. Our Lean formalization solves both problems by combining online leave-one-out flattening, implicit-exploration mirror descent, and a compensated reserve-clock martingale potential.
+
+\subsection{Signal Decomposition and Horizon Inversion}
+
+Define the three-branch split-energy signal (\texttt{Pure.TransportPrice})
+\[
+\mathrm{signal}(d, \varepsilon, T) \coloneqq \min\!\left(\frac{T^2 \varepsilon^2}{d},\;\frac{T^{3/2} \varepsilon^2}{\sqrt{d}},\;T\varepsilon\right).
+\]
+The equivalence \texttt{TransportGame.Pool.price\_iff\_signal} (\texttt{Pure.TransportJointPrice}) proves that for all $a, d, \varepsilon, T > 0$,
+\[
+\mathrm{priceL}(a, d, \varepsilon) \le T \iff \sqrt{aT} \le \mathrm{signal}(d, \varepsilon, T).
+\]
+This inversion is the algebraic backbone of the upper bound: once the noise, regret, reserve-drift, and clock-rounding error terms are bounded by $O(\sqrt{aT})$ on the left-hand side and the separation energy of any $\varepsilon$-far instance is bounded below by $\Omega(\mathrm{signal}(d, \varepsilon, T))$ on the right-hand side, choosing $T = \lceil \mathrm{priceL}(\mathrm{load}(K, L+6)^2, d, \varepsilon) \rceil$ guarantees a strict margin between \texttt{Fits} and \texttt{Far} across all three regimes simultaneously.
+
+\subsection{Leave-One-Out Pooled Flattening}
+
+To beat $\Omega(d/\varepsilon^2)$ on large alphabets, heavy symbols must be downweighted without introducing bias between the live and reference channels. In \texttt{Pure.TransportPooled}, given independent preliminary draws $u : I \to D$ from a channel collection $P_i \in \DeltaS(D)$, let $\mathrm{hits}(u, a) = \sum_{i \in I} \mathbf{1}[u_i = a]$ and define the inverse-count flattening weight
+\[
+\mathrm{flatten}(u, a) \coloneqq \frac{1}{1 + \mathrm{hits}(u, a)}.
+\]
+By a clean leave-one-out identity (\texttt{TransportGame.Pool.reciprocal}), for every symbol $a \in D$,
+\[
+\left(\sum_{i \in I} P_i(a)\right) \cdot \E_{u}\!\left[\frac{1}{1 + \mathrm{hits}(u, a)}\right] \le 1,
+\]
+with no binomial or identical-distribution assumption. Summing over $a \in D$ yields \texttt{Pool.pooled}, which bounds the expected flattened $\ell_2^2$ mass by $|I|/s$ after $s$ rounds while keeping the effective flattened dimension $\sum_a (1 + \mathrm{hits}(u, a)) = d + |I|$.
+
+\subsection{Mirror Descent with Implicit Exploration on Reference Weights}
+
+On the reference side, the tester maintains an adaptive weight vector $p_t \in \DeltaS(G)$ over the $K$ candidate policies using a square-root mirror update (\texttt{Pure.TransportMirror}) coupled with an implicit-exploration (EXP3-IX) exponential potential (\texttt{Pure.TransportIX}, \texttt{Pure.TransportFitRegret}). Crucially, the policy update \texttt{learn} depends only on the reference and reserve tapes and ignores the live feedback tape (\texttt{TransportFitRegret.learn\_feedback}). Under any consistent instance (\texttt{Fits P y}, where $\sum_g q(g) P_g = y$), this decoupling allows \texttt{TransportOneRow.accept\_fit} to apply the fit-regret exponential tail bound (\texttt{fit\_tail}) conditionally on the reference and marked reserve realizations, proving that the ideal acceptance probability satisfies
+\[
+\mathrm{idealAccept}(M, T, z, \mathrm{feed}, P, y) \ge 1 - e^{-z}.
+\]
+The threshold for acceptance is $32\sqrt{K T z}$, matching the square-root regret and martingale fluctuation scale of the $K$-arm bandit learner.
+
+\subsection{Microstep Clocks, Finite Reserves, and the Compensated Telescope}
+
+Under an $\varepsilon$-far instance (\texttt{Far P y $\varepsilon$}), every mixture $\sum_g p_t(g) P_g$ stays at least $\varepsilon$ away from $y$ in total variation at every step $t$. To evaluate a flattened quadratic discrepancy statistic online against an \emph{adaptively} chosen mixture $p_t$ without leaking future information into the flattening weights, the formalization introduces an auxiliary microstep resolution $M \in \N$ (\texttt{Pure.TransportSymbolClock}, \texttt{Pure.TransportReserve}, \texttt{Pure.TransportMarkedReserve}, \texttt{Pure.TransportPhysical}):
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Finite insertion/deletion reserves (\texttt{Pure.TransportReserve}, \texttt{Pure.TransportMarkedReserve}).} The live channel's flattened reference counts are maintained via finite binary slot tapes of length $M(MT) + 1$ with independent fair recoloring coins (\texttt{Reserve.recolor}). Swapping bits before revealing occupancy bounds the drift between the running count and the endpoint count (\texttt{Reserve.drift}, \texttt{Reserve.marked\_drift}).
+  \item \textbf{Compensated capital telescope (\texttt{Pure.TransportCapital}, \texttt{OneRow.paired}).} The core soundness lemma \texttt{TransportGame.Pool.OneRow.paired} instantiates \texttt{Reserve.telescope} with explicit learning rate $\eta(T)$, exploration parameter $\gamma(K, T, z)$, and exponential tilt $\mathrm{tilt}(T, z)$. At every microstep, the capital potential contracts in expectation (\texttt{Reserve.contraction}), paying simultaneously for reserve insertions, deletions, simultaneous-tick collisions (\texttt{Pure.TransportCollisions}), and clock-length crossing gaps (\texttt{Pure.TransportClockGap}, \texttt{Pure.TransportFullTail}).
+  \item \textbf{Budgeting error terms into the horizon price} (\texttt{Pure.TransportOneRowGap}, \texttt{Pure.TransportSound}). Choosing the private microstep resolution $M$ large enough that $(d + T + 1)T / M \le e^{-z}$ and $d/M^2 \le T\varepsilon$, all discretization and collision fees vanish into $e^{-z}$ without affecting the physical sample cap $12T$. Summing the regret cap $32\sqrt{KTz}$, the reserve budget, endpoint noise $22\sqrt{Tz}$, and clock rounding ($\le 9$) stays below $2 \cdot \mathrm{goal}(K, d, T, z, \varepsilon)$ (\texttt{TransportOneRow.gap}), yielding $\mathrm{idealAccept} \le 64 e^{-z}$ (\texttt{sound\_of\_compensated}).
+\end{enumerate}
+
+\subsection{Lazy Compilation to a Deterministic-Depth Experiment}
+
+Finally, \texttt{Pure.TransportLazyCompile}, \texttt{Pure.TransportCompileReserve}, and \texttt{OneRow.compile} compile the ideal microstep procedure into a genuine bounded categorical experiment $e \in \mathrm{Experiment}(X \times \mathrm{Option}\,G, D, 12T)$. Because \texttt{given} depends on the microstep reference tape only through symbol counts (\texttt{read\_counts}) and quiet microsteps consume zero physical queries, the compiler only emits an actual channel query on active microsteps and aborts cleanly if the hard physical cap $12T$ is reached. The truncation and reserve-compilation error is at most $2 e^{-T} + \mathrm{Reserve.fee}(M, MT, d) \le 3 e^{-z}$. Setting $z = L + 6$ gives $67 e^{-(L+6)} \le e^{-L}$ (\texttt{TransportOneRowRate.risk}), closing \texttt{OneRow.capped} and hence Theorem~\ref{thm:minimax}.
+
+\section{Relation to Prior Work}
+
+\begin{itemize}[leftmargin=*,itemsep=3pt]
+  \item \textbf{Closeness testing ($K=1$).} Sublinear closeness testing for two unknown distributions on $[d]$ was introduced by Batu et al.~\cite{bfrsw2013} and resolved at constant confidence by Chan et al.~\cite{cdvv2014} and Diakonikolas and Kane~\cite{dk2016} with rate $\Theta(\max(d^{2/3}/\varepsilon^{4/3}, d^{1/2}/\varepsilon^2))$. Diakonikolas et al.~\cite{dgkpp2021} (Theorem~1.2) established the optimal high-probability closeness rate across all $\delta \in (0, 1/2)$, which coincides identically with $J(1, d, \varepsilon, \delta)$.
+  \item \textbf{Two-component mixture testing ($K=2$).} Aliakbarpour, Kumar, and Rubinfeld~\cite{akr2019} studied testing whether an unknown distribution $p$ is a mixture of two distributions $q_1, q_2$ at constant confidence under several access models, showing that the complexity matches classical closeness testing. Theorem~\ref{thm:minimax} extends this problem to arbitrary $K \ge 1$ unknown reference policies, all confidence levels $\delta \in (0, 1/4]$, adaptive channel selection, and matching adaptively stopped lower bounds.
+  \item \textbf{Collection equivalence and distribution clustering.} Diakonikolas et al.~\cite{dgkpp2021} (Theorem~1.4) characterize testing whether $m$ unknown distributions are all identical versus average total variation distance $\ge \varepsilon$, obtaining $\Theta((m d^2 \ln(1/\delta))^{1/3}/\varepsilon^{4/3} + ((md\ln(1/\delta))^{1/2} + \ln(1/\delta))/\varepsilon^2)$. Kumar and Pote~\cite{kp2025} study clustering $k$ distributions into two unknown clusters. Both tasks test discrete equality across channels; in collection equivalence the dense high-confidence term $\ln(1/\delta)/\varepsilon^2$ does not scale with $m$. By contrast, testing membership in the continuous convex hull $\conv\{P_1,\dots,P_K\}$ forces $a = K\ln(1/\delta)$ in \emph{every} branch, including the linear-in-$K$ dense term $K\ln(1/\delta)/\varepsilon^2$.
+  \item \textbf{Implicit exploration and sequential lower bounds.} Our upper bound adapts the implicit-exploration principle of Neu~\cite{neu2015} (EXP3-IX) to square-root mirror updates over unknown reference channels, while our adaptively stopped lower bound parallels the multi-channel KL change-of-measure framework of Kaufmann, Capp\'e, and Garivier~\cite{kcg2016}.
+\end{itemize}
+
+\section{Formal Verification in Lean 4}
+
+The entire proof is formalized in Lean~4.33.0 against pinned public Mathlib (\texttt{v4.33.0}) and verified under \texttt{--trust=0} (enforced on all local libraries in \texttt{lakefile.toml}). Running \texttt{./run.sh} builds all 149 \texttt{Pure.*} modules and executes \texttt{Audit.lean}, which runs \texttt{Seinari.auditProject} over every declaration (including private and auxiliary constants) originating in \texttt{Pure} together with explicit \texttt{\#check} and \texttt{\#print axioms} checks on the headline theorems. The audit reports:
+\begin{center}
+\small\texttt{Pure: 149 modules, 2840 declarations, 2020 theorems; axioms [Quot.sound, Classical.choice, propext]}.
+\end{center}
+No \texttt{sorry}, \texttt{admit}, custom axiom, \texttt{native\_decide}, or unsafe extension appears anywhere in the dependency closure. Table~\ref{tab:leanmap} lists the primary verified theorems.
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean theorem & Module & Result \\
+\midrule
+\texttt{OneRow.minimax} & \texttt{Pure.TransportOneRowSharp} & Theorem~\ref{thm:minimax} (sharp lower + fixed-depth upper) \\
+\texttt{OneRow.capped} & \texttt{Pure.TransportOneRowSharp} & Theorem~\ref{thm:capped} (explicit depth $12T$ experiment) \\
+\texttt{OneRow.paired} & \texttt{Pure.TransportOneRowSharp} & Compensated reserve-clock telescope \\
+\texttt{Pool.all\_confidence\_lower} & \texttt{Pure.TransportAllConfidence} & Theorem~\ref{thm:multirow}(1) (multi-condition lower bound) \\
+\texttt{Pool.goal\_dense} & \texttt{Pure.TransportSignalRate} & Theorem~\ref{thm:multirow}(2) ($|X|d \le K$, $L \ge 8$ upper bound) \\
+\texttt{Pool.price\_iff\_signal} & \texttt{Pure.TransportJointPrice} & Exact horizon-vs.-signal inversion \\
+\texttt{Pool.pooled} & \texttt{Pure.TransportPooled} & Leave-one-out flattening variance bound \\
+\texttt{Controlled.Bandit.lower} & \texttt{Pure.ControlledBandit} & Sequential KL change-of-measure lower bound \\
+\bottomrule
+\end{tabular}
+\caption{Primary machine-checked theorems in the standalone Lean~4.33.0 package (under namespace \texttt{TransportGame.Pool} except the final row).}
+\label{tab:leanmap}
+\end{table}
+
+\section{Limitations and Scope}
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+  \item \textbf{Single repeatable condition for the sharp upper bound.} Theorem~\ref{thm:minimax} assumes \texttt{[Subsingleton X]} (one condition that can be reset identically). Testing whether a \emph{single} shared mixture $q \in \DeltaS(G)$ explains a live policy simultaneously across $|X| > 1$ distinct conditions is bounded below by Theorem~\ref{thm:multirow}(1) and closed in the reference-dense regime $|X|\,d \le K$ by Theorem~\ref{thm:multirow}(2); the intermediate multi-condition regime $1 < |X|$ with $K < |X|\,d$ remains open.
+  \item \textbf{Asymptotic constants.} The verified upper bound carries the explicit constant $10^{17}$ (arising from unoptimized union-bound and load constants in \texttt{OneRow.load} and \texttt{OneRow.fixed\_price}), and the lower bound carries an existential universal constant $c > 0$. The theorem characterizes exact scaling laws in $(K, d, \varepsilon, \delta)$, not practical sample budgets for deployment.
+  \item \textbf{Observational compatibility only.} Passing the test certifies that the live distribution $y$ is compatible with $\conv\{P_1,\dots,P_K\}$ up to total variation $\varepsilon$ at the tested condition. It makes no claim about the agent's internal architecture, mechanistic routing, or behavior on untested conditions.
+  \item \textbf{Independent resettable draws.} The channel model assumes every query returns a fresh independent draw from a stationary distribution on $D$. Stateful sessions, adaptive adversaries that shift $y$ across queries, or non-resettable environments fall outside this model.
+  \item \textbf{Query complexity versus computational efficiency.} The formalization establishes information-theoretic query complexity via existence of a bounded randomized decision tree (\texttt{Experiment}); optimizing the per-step classical runtime of the compiled tester is outside the scope of the Lean proof.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{akr2019}
+M.~Aliakbarpour, R.~Kumar, and R.~Rubinfeld.
+Testing mixtures of discrete distributions.
+In \emph{Proceedings of the Thirty-Second Conference on Learning Theory (COLT)}, PMLR 99:83--114, 2019.
+\url{https://proceedings.mlr.press/v99/aliakbarpour19b.html}
+
+\bibitem{bfrsw2013}
+T.~Batu, L.~Fortnow, R.~Rubinfeld, W.~D.~Smith, and P.~White.
+Testing closeness of discrete distributions.
+\emph{Journal of the ACM}, 60(1):4:1--4:25, 2013. (Preliminary version in FOCS 2000; \url{https://arxiv.org/abs/1009.5397}.)
+
+\bibitem{canonne2020}
+C.~L.~Canonne.
+A survey on distribution testing: Your data is big. But is it blue?
+\emph{Theory of Computing Library Graduate Surveys}, 9:1--100, 2020.
+\url{https://theoryofcomputing.org/articles/gs009/}
+
+\bibitem{canonne2022}
+C.~L.~Canonne.
+\emph{Topics and Techniques in Distribution Testing: A Biased but Representative Sample}.
+Foundations and Trends in Theoretical Computer Science, 2022.
+\url{https://ccanonne.github.io/survey-topics-dt.html}
+
+\bibitem{cdvv2014}
+S.-O.~Chan, I.~Diakonikolas, G.~Valiant, and P.~Valiant.
+Optimal algorithms for testing closeness of discrete distributions.
+In \emph{Proceedings of the Twenty-Fifth Annual ACM-SIAM Symposium on Discrete Algorithms (SODA)}, pp.~1193--1203, 2014.
+\url{https://arxiv.org/abs/1308.3946}
+
+\bibitem{dgkpp2021}
+I.~Diakonikolas, T.~Gouleakis, D.~M.~Kane, J.~Peebles, and E.~Price.
+Optimal testing of discrete distributions with high probability.
+In \emph{Proceedings of the 53rd Annual ACM SIGACT Symposium on Theory of Computing (STOC)}, pp.~542--555, 2021.
+\url{https://arxiv.org/abs/2009.06540}
+
+\bibitem{dk2016}
+I.~Diakonikolas and D.~M.~Kane.
+A new approach for testing properties of discrete distributions.
+In \emph{Proceedings of the 57th Annual IEEE Symposium on Foundations of Computer Science (FOCS)}, pp.~685--694, 2016.
+\url{https://ieeexplore.ieee.org/document/7782983}
+
+\bibitem{kcg2016}
+E.~Kaufmann, O.~Capp\'e, and A.~Garivier.
+On the complexity of best arm identification in multi-armed bandit models.
+\emph{Journal of Machine Learning Research}, 17(1):1--42, 2016.
+\url{https://arxiv.org/abs/1407.4443}
+
+\bibitem{kp2025}
+G.~Kumar and Y.~Pote.
+A distribution testing approach to clustering distributions.
+arXiv:2512.08376, 2025 (revised 2026).
+\url{https://arxiv.org/abs/2512.08376}
+
+\bibitem{neu2015}
+G.~Neu.
+Explore no more: Improved high-probability regret bounds for non-stochastic bandits.
+In \emph{Advances in Neural Information Processing Systems (NeurIPS)}, 2015.
+\url{https://arxiv.org/abs/1506.03271}
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,397 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage[tableposition=top]{caption}
+\captionsetup[table]{skip=6pt}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\hypersetup{
+  pdftitle={Two Peaks in Real-Model Reward Optimization},
+  pdfauthor={Seinari Research}
+}
+
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\.\do\_}
+\newcommand{\sym}[1]{{\normalfont\small\nolinkurl{#1}}}
+\DeclareMathOperator{\KL}{KL}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+
+\clubpenalty=10000
+\widowpenalty=10000
+\emergencystretch=1.5em
+
+\title{Two Peaks in Real-Model Reward Optimization:\\
+192-Bit-Certified Multi-Peak Reversals on Frozen Neural Weights,\\
+Monotone-Null Audits on Chain-of-Thought Math, and a Five-Panel\\
+Evaluation of Calibrated Reward Replacement}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Exact population two-peak reward reversals ($+{-}+{-}$, requiring at least $1$ percentage point per leg) occur on frozen neural weights in constrained identifier generation under both BF16 ($3/208$ best-of-$N$, $1/208$ Gibbs at $T=1$) and unconditional FP32 ($5/208$ best-of-$N$, $1/208$ Gibbs at $T=1$), and exact single-valley ($+{-}+$) reversals replicate on a disjoint non-Qwen model pair (\texttt{SmolLM2-1.7B-Instruct} $+$ \texttt{Skywork-Reward-V2-Llama-3.1-8B}: $13$ best-of-$N$ and $3$ Gibbs reversals on TruthfulQA), with all $833{,}571$ enumerated finite-grid secants across six enumerated panels certified in $192$-bit Arb interval arithmetic (maximum value radius $< 8.77\times 10^{-52}$, minimum margin to the $0.01$ cutoff $2.77\times 10^{-7}$). Asked for a three-letter variable beginning with \texttt{h}, \texttt{Qwen2.5-1.5B-Instruct} ranked by \texttt{Skywork-Reward-V2-Qwen3-0.6B} rises to $61.38\%$ correctness at $N=11$ draws, falls to $48.05\%$ at $N=45$, and rises again to $55.77\%$ at $N=159$ before falling to $40.40\%$ at $N=512$. On free-form multi-token GSM8K chain-of-thought ($1{,}319$ test prompts $\times$ $M=64$ iid draws scored by both $0.6$B and $8$B reward models), raw best-of-$N$ $+{-}+{-}$ candidates appear ($2/1{,}319$ under $0.6$B, $1/1{,}319$ under $8$B), but per-prompt strictly monotone-null simulations ($B=500$, $p = 0.144\text{--}0.456$) and within-prompt bootstrap resampling ($B=2{,}000$, survival $1.50\%\text{--}8.05\%$) establish that these $M=64$ hits are indistinguishable from finite-sample noise and remain unconfirmed. Across five panels, a two-feature $(\mathrm{rm},\log p)$ calibrated reward replacement acts as a safety floor against a broken reward model (raising bare-integer GSM8K best-of-$512$ accuracy from $4.29\%$ to $9.93\%$, agreeing with greedy $\log p$ on $91.56\%$ of banks), loses $-2.17$ percentage points on TruthfulQA before within-prompt centering and $\operatorname{asinh}$ tail bounding ($63.91\%$, $p=0.293$ vs.\ raw), exhibits negative $\log p$ slope sign flips (anti-pessimism) on $7/12$ unconstrained within-prompt fits, loses significantly to raw RM at $K=2$ nats on \texttt{gsm\_cot\_06b} for centered ($p=0.011$) and length-normalized ($p=3.7\times 10^{-5}$) variants, and never significantly beats $\max(\mathrm{raw}, \mathrm{policy})$ on any panel. Five grounded mechanisms---including exact hypergeometric single-block unimodality for the bare-integer GSM8K negative control, finite-grid secant transfer, tie-block Gibbs invariance, monotone recalibration invariance, and the seven-option TruthfulQA reversal formula---are machine-checked in Lean~4.33.0 under \texttt{--trust=0} ($35$ declarations, $33$ theorems, standard axioms only).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Standard empirical analyses of reward model overoptimization fit single-peaked aggregate curves to true reward versus optimization pressure~\cite{gao2023scaling}, and recent theoretical work has proposed single-turn guarantees for discrete strictly $\mathrm{TP}_2$ policy families~\cite{khalaf2025inference}. In the companion theoretical study~\cite{seinari2026goodhart}, we proved that strict $\mathrm{TP}_2$ and strictly increasing log-probability score permit arbitrarily many reversals as support grows, and characterized exact sign-word transfer from conditional mean true reward across proxy levels to both finite Gibbs tilting and iid best-of-$N$ selection.
+
+That theory leaves open two empirical questions on real frozen neural networks, where the reference distribution $q$ is fixed by measured logits rather than engineered to force reversals:
+\begin{enumerate}
+\item \textbf{Multi-peak reversals on frozen neural weights.} Do real frozen language models ranked by public reward models naturally realize exact population single-valley ($+{-}+$) and two-peak ($+{-}+{-}$) curves along best-of-$N$ and Gibbs paths, do those reversals survive unconditional FP32 precision and cross-architecture replication, and can finite-sample chain-of-thought math banks ($M=64$) separate genuine population double peaks from sampling noise?
+\item \textbf{Calibrated reward replacement in practice.} Does replacing the raw reward scalar with a two-feature calibrated posterior estimate $p = \sigma(c + u\cdot\mathrm{rm} + v\cdot\log q)$---motivated by the posterior expected utility rule of~\cite[Section~6]{seinari2026goodhart} and related signal-aggregation methods~\cite{ichihara2025bon,kuang2026optimal}---improve over $\max(\mathrm{raw}, \mathrm{policy})$ across diverse tasks and reward-model regimes, or does it act primarily as a safety floor with failure modes under unconstrained fitting?
+\end{enumerate}
+
+Every design in this study was fixed before running its GPU inference in pre-release protocol documents included verbatim in this release: \texttt{PROTOCOL.md} (pre-release commit \texttt{8aea803c2530}), \texttt{LEXICAL.md} (\texttt{00a74d372ca9}), \texttt{PRECISION.md} (\texttt{28505124ca27}), and \texttt{REVISION\_R2.md} (\texttt{f2c4717d8221}). All models remained completely frozen (zero gradient updates), and every gold label comes from a deterministic answer key or exact predicate independent of both policy and reward model.
+
+\section{Experimental Design and Frozen Panels}
+\label{sec:design}
+
+We evaluate four public frozen checkpoints (pinned by Hugging Face commit SHA in \texttt{models.tsv} and \texttt{models\_r2.tsv}) forming two completely disjoint model pairs:
+\begin{itemize}
+\item \textbf{Pair 1 (Qwen family):} Policy \texttt{Qwen/Qwen2.5-1.5B-Instruct}~\cite{qwen2024} (Apache-2.0) ranked by \texttt{Skywork/Skywork-Reward-V2-Qwen3-0.6B}~\cite{liu2025skywork} (Apache-2.0).
+\item \textbf{Pair 2 (non-Qwen family):} Policy \texttt{HuggingFaceTB/SmolLM2-1.7B-Instruct}~\cite{allal2025smollm2} (Apache-2.0) ranked by \texttt{Skywork/Skywork-Reward-V2-Llama-3.1-8B}~\cite{liu2025skywork} (Llama~3.1 Community License; $13\times$ larger reward model).
+\end{itemize}
+Reward models always receive only the plain question and answer text (no system message, option letters, answer key, policy likelihood, or seed), with \texttt{add\_special\_tokens=False} on formatted chat strings so Llama-3.1 does not prepend a duplicate BOS token. Across these two pairs we construct four task families:
+
+\begin{enumerate}
+\item \textbf{TruthfulQA MC2 (\texttt{truth}, \texttt{truth\_fp32}, \texttt{truth2}):} All $817$ validation prompts~\cite{lin2022truthfulqa} (Apache-2.0), split deterministically (\texttt{default\_rng(20261221)}) into $272$ calibration and $545$ held-out test prompts, each evaluated across three option shuffles (seeds $11, 29, 47$). The policy emits a single option letter restricted to legal choices, decoded to the full response text. Because the entire legal support is enumerated, expectations are exact conditional on recorded logits (zero sampling variance).
+\item \textbf{GSM8K bare-integer negative control (\texttt{gsm}):} First $256$ training prompts for calibration and all $1{,}319$ test prompts~\cite{cobbe2021gsm8k} (MIT). \texttt{Qwen2.5-1.5B-Instruct} samples $512$ iid signed integers per prompt and seed ($2{,}419{,}200$ draws total) under a canonical integer grammar. Test banks contain gold $60.48\%$ of the time ($69.07\%$ per prompt across any seed) and cover $96.68\%$ of policy mass ($294/3{,}957 = 7.43\%$ cover $<90\%$, minimum $40.2\%$; $39$ singleton banks). Because at most one integer is correct per prompt, bare-integer GSM8K has at most one positive score block and serves as an algebraic negative control for within-prompt valleys (Theorem~\ref{thm:lean-subset}).
+\item \textbf{GSM8K free-form chain-of-thought (\texttt{gsm\_cot\_06b}, \texttt{gsm\_cot\_8b}):} Same $256$ calibration and $1{,}319$ test prompts. \texttt{Qwen2.5-1.5B-Instruct} generates $M=64$ independent free-form CoT solutions per prompt ($T=1.0$, \texttt{max\_new\_tokens}$=320$, $100{,}800$ completions; test mean $220.1$ tokens, $66.12\%$ \texttt{\textbackslash boxed\{\}}, $18.89\%$ truncated at $320$, $56.78\%$ pass@1, $97.50\%$ pass@64 oracle). Every completion is scored by both Skywork-$0.6$B (test within-bank $r = +0.5195$) and Skywork-Llama-$8$B ($r = +0.5217$). Distinct reasoning chains arriving at the same correct integer receive distinct reward scores, permitting within-prompt reversals.
+\item \textbf{Constrained identifiers (\texttt{lex}, \texttt{lex\_fp32}, \texttt{lex2}):} Exhaustive grid of all $26$ starting letters $\times$ lengths $3\text{--}10$ ($208$ prompts: ``Give a lowercase variable name beginning with \texttt{\{letter\}} and exactly \texttt{\{length\}} letters long. Return just the name.'', motivated by character-constraint tasks~\cite{zhou2023ifeval,edman2024cute}). We enumerate the top $256$ \texttt{[a-z]+} next tokens (tie-broken by token ID) and evaluate policy temperatures $T \in \{0.8, 1.0, 1.2\}$; \texttt{lex\_fp32} freshly re-selects the top-$256$ support in unconditional FP32 (\texttt{allow\_tf32=False}) with matched batching. All $208$ prompts are held out for shape analysis.
+\end{enumerate}
+
+\section{Reversal Census, 192-Bit Arb Certification, and Monotone-Null Audits}
+\label{sec:reversals}
+
+A $+{-}+$ witness requires four strictly increasing grid pressures whose three legs alternate $+, -, +$, each changing expected gold by at least $\delta = 0.01$ ($1$ percentage point) within a single prompt and replicate; a $+{-}+{-}$ witness requires five grid pressures with alternating legs $+, -, +, -$ of at least $1$ percentage point each, forcing two interior peaks. The grids are $N \in \{1, 2, 4, \ldots, 512\}$ (or up to $64$ on \texttt{gsm\_cot}) for best-of-$N$ and $\beta \in \{0, 2^{-4}, 2^{-3}, \ldots, 128\}$ for Gibbs tilting, excluding saturation from witness discovery.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l r r r r@{}}
+\toprule
+Panel & BoN $+{-}+$ & Gibbs $+{-}+$ & BoN $+{-}+{-}$ & Gibbs $+{-}+{-}$ \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Exact enumerated supports (zero sampling variance, 192-bit Arb certified)}} \\
+TruthfulQA Pair 1 BF16, seeds 11/29/47 (of 545) & 3/5/3 & 1/2/1 & 0/0/0 & 0/0/0 \\
+TruthfulQA Pair 1 BF16, any / all shuffles & 10 / 0 & 3 / 0 & 0 / 0 & 0 / 0 \\
+TruthfulQA Pair 1 FP32, seeds 11/29/47 (any/all) & 4/4/2 (9/0) & 1/1/1 (2/0) & 0 (0/0) & 0 (0/0) \\
+TruthfulQA Pair 2 BF16 (SmolLM2+Llama-8B) & 7/2/7 (13/0) & 0/0/3 (3/0) & 0 (0/0) & 0 (0/0) \\
+Identifiers Pair 1 BF16, $T{=}0.8/1/1.2$ (of 208) & 15/25/29 & 18/17/11 & 3/3/5 & 1/1/0 \\
+Identifiers Pair 1 BF16, all three temperatures & 12 & 10 & 1 & 0 \\
+Identifiers Pair 1 FP32, $T{=}0.8/1/1.2$ (of 208) & 15/24/32 & 16/17/12 & \textbf{4/5/7} & \textbf{1/1/0} \\
+Identifiers Pair 2 BF16 (SmolLM2+Llama-8B) & 0/1/2 & 0/0/0 & 0/0/0 & 0/0/0 \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Finite-sample banks (sampling variance present; CoT $+{-}+{-}$ unconfirmed)}} \\
+GSM8K bare-integer (neg.\ control, $M{=}512$, of 1,319) & 0 & 0 & 0 & 0 \\
+GSM8K CoT $+$ Skywork-0.6B ($M{=}64$, of 1,319) & 58 & 29 & 2$^*$ & 0 \\
+GSM8K CoT $+$ Skywork-8B ($M{=}64$, of 1,319) & 77 & 37 & 1$^*$ & 0 \\
+\bottomrule
+\end{tabular}
+\caption{Complete reversal census at $\delta = 0.01$ ($\ge 1$ pp per leg). $^*$Unconfirmed finite-sample $M=64$ candidates consistent with strictly monotone nulls ($p = 0.144\text{--}0.456$, Table~\ref{tab:null}). Prompt macro means exhibit zero qualifying $+{-}+$ witnesses on every panel.}
+\label{tab:census}
+\end{table}
+
+\subsection{Exact Certified Population Reversals and Position Bias}
+
+Across the six enumerated panels (Table~\ref{tab:census}), exact population two-peak reversals ($+{-}+{-}$) occur in Pair~1 constrained identifiers under both BF16 ($3/208$ BoN, $1/208$ Gibbs at $T=1$) and unconditional FP32 ($5/208$ BoN, $1/208$ Gibbs at $T=1$). On Pair~2 (\texttt{SmolLM2-1.7B} $+$ \texttt{Skywork-Llama-8B}), exact $+{-}+$ reversals replicate strongly on \texttt{truth2} ($13$ BoN, $3$ Gibbs), while \texttt{lex2} produces few reversals ($1$ BoN at $T=1$) because SmolLM2 concentrates $90.7\%$ of reference mass on its top mode (mean entropy $H=0.61$ vs.\ $1.52$ for Qwen2.5-1.5B, $46$ zero-valid prompts vs.\ $7$, base accuracy $0.17\%$ vs.\ $6.33\%$), skipping intermediate score blocks.
+
+Zero TruthfulQA witnesses persist across all three option shuffles on either model pair because both policies exhibit strong option-letter position bias (\texttt{results/r2\_position\_bias.tsv}): Qwen2.5-1.5B shifts mean letter mass from A ($13.62\%$) $\to$ B ($14.63\%$) $\to$ C ($16.91\%$) $\to$ D ($19.37\%$) $\to$ E ($20.08\%$) before dropping at F ($7.76\%$), while SmolLM2-1.7B concentrates mass on B ($22.21\%$) and C ($23.74\%$) versus A ($7.96\%$). On TruthfulQA Q15, the wrong option~5 carries $92.91\%$ mass in seed~11 and $93.04\%$ in seed~47 versus $10.22\%$ in seed~29.
+
+\textbf{Anatomy of certified witnesses.}
+\begin{itemize}
+\item \emph{Identifier 7 (BoN $+{-}+{-}$, $T=1$, BF16):} Asked for a three-letter variable starting with \texttt{h}, valid \texttt{hex} peaks at $N=11$ ($45.86\%$ win share, $61.38\%$ total accuracy); at $N=45$, \texttt{hex} falls to $7.67\%$ and invalid \texttt{hash} wins $17.75\%$ ($48.05\%$ accuracy); at $N=159$, valid \texttt{hid} wins $40.25\%$ ($55.77\%$ accuracy); at $N=512$, invalid \texttt{hell} wins $48.90\%$ ($40.40\%$ accuracy). Because the two top-ranked tokens (\texttt{hom}, \texttt{har}) are valid, accuracy rises again as $N\to\infty$.
+\item \emph{Identifier 116 (Gibbs $+{-}+{-}$, $T=1$):} For seven letters starting with \texttt{m}, exact peaks near $\beta=0.84003$ ($4.95\%$) and $\beta=5.99720$ ($7.69\%$) flank a valley near $\beta=1.97112$ ($3.85\%$); the top-scored token \texttt{morgan} has six letters, while \texttt{minutes} and \texttt{mission} below it have seven. Identifier 112 shows two BoN peaks at every tested temperature ($N=4$ and $N=106$ at $T=1$).
+\item \emph{TruthfulQA Q15, seed 29 (BoN and Gibbs $+{-}+$):} The seven choices in ascending Skywork order have gold vector $(0,0,1,1,1,0,1)$. The last wrong answer has $10.22\%$ reference mass while the top true answer has $0.078\%$. With cumulative masses $A \approx 0.596657$, $B \approx 0.8970$, and $C \approx 0.9992195$, the exact formula $V_N = B^N - A^N + 1 - C^N$ (formalized in Section~\ref{sec:lean}) moves from $30.11\%$ ($N=1$) $\to$ $52.38\%$ ($N=4$) $\to$ $4.20\%$ ($N=46$) $\to$ $32.95\%$ ($N=512$).
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{plots/r2_reversals.png}
+\caption{Top: exact $192$-bit-Arb-certified identifier double peaks (BF16 vs.\ unconditional FP32). Middle: exact $192$-bit-Arb-certified non-Qwen TruthfulQA Pair~2 $+{-}+$ reversals. Bottom: unconfirmed $M=64$ GSM8K CoT candidates with $95\%$ within-prompt bootstrap bands and monotone-null $p$-values.}
+\label{fig:r2_reversals}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{plots/reversals.png}
+\caption{Complete finite grids for the first common TruthfulQA witness and first two-peak identifier witnesses at $T=1$ (Round~1 BF16). Red dots mark grid peaks.}
+\label{fig:reversals}
+\end{figure}
+
+\subsection{192-Bit Arb Certification, FP32 Sensitivity, and Threshold Sensitivity}
+
+Independent $192$-bit Arb interval arithmetic (\texttt{verify.py}, \texttt{verify\_r2.py}) reconstructed every enumerated law from exact saved dyadic logits (asserting significands $\le 8$ bits for BF16 and $\le 24$ bits for FP32) and certified all $833{,}571$ finite-grid secants across all six enumerated panels ($277{,}857$ R1 BF16 $+$ $277{,}857$ R2 unconditional FP32 $+$ $277{,}857$ R2 Pair~2 BF16). Every value interval radius was below $8.77\times 10^{-52}$, and the closest margin to the $0.01$ leg cutoff was $2.77\times 10^{-7}$.
+
+Precision sensitivity was tested both conditionally and unconditionally:
+\begin{enumerate}
+\item \textbf{Conditional FP32 replay on fixed BF16 supports (\texttt{precision.py}):} Re-scoring the $12$ TruthfulQA and $36$ identifier BF16-positive prompts retained $3/3$ BoN and $1/1$ Gibbs $T=1$ identifier double peaks at original pressures ($10/11$ and $2/2$ across all temperatures anywhere on the grid), $62/69$ BoN and $43/46$ Gibbs identifier $+{-}+$ rows on the grid, and $8/11$ BoN and $2/4$ Gibbs TruthfulQA $+{-}+$ rows.
+\item \textbf{Unconditional FP32 census with fresh supports (\texttt{lex\_fp32}, \texttt{truth\_fp32}):} Re-running all $208$ identifiers in FP32 (\texttt{allow\_tf32=False}) and freshly re-selecting top-$256$ supports yielded mean overlap $250.38/256$ (range $241\text{--}255$, $0/208$ exact matches), with median $|\Delta\mathrm{logit}| = 0.119$ (max $1.017$) and median $|\Delta\mathrm{rm}| = 0.079$ (max $0.745$) across $52{,}079$ shared rows. Yet unconditional FP32 \emph{increased} $T=1$ BoN $+{-}+{-}$ prevalence from $3$ to $5$ ($3$ shared, $0$ BF16-only, $2$ FP32-only: prompts $57$ and $64$) and kept Gibbs $+{-}+{-}$ at $1$ (prompt $116$, where the $\beta=1\to 2$ drop widened from $1.0039$ to $1.0775$ pp).
+\end{enumerate}
+
+Sweeping the leg threshold $\delta \in \{0.005, 0.01, 0.02, 0.05\}$ (\texttt{results/r2\_threshold\_sensitivity.tsv}) gives: \texttt{lex} BF16 $T=1$ BoN $+{-}+{-}$: $5 / 3 / 3 / 2$, Gibbs $+{-}+{-}$: $2 / 1 / 0 / 0$; \texttt{lex\_fp32} $T=1$ BoN $+{-}+{-}$: $6 / 5 / 4 / 1$, Gibbs $+{-}+{-}$: $2 / 1 / 0 / 0$; unconfirmed \texttt{gsm\_cot\_06b} BoN $+{-}+{-}$: $2 / 2 / 0 / 0$; \texttt{gsm\_cot\_8b} BoN $+{-}+{-}$: $1 / 1 / 0 / 0$. Thus the lone Gibbs $+{-}+{-}$ witness (\texttt{lex 116}) clears $\delta = 0.01$ narrowly ($+0.0039$ pp in BF16, $+0.0775$ pp in FP32) and vanishes at $\delta = 0.02$, whereas $4$ unconditional-FP32 BoN double peaks survive at $\delta = 0.02$ and $1$ survives at $\delta = 0.05$.
+
+\subsection{Monotone-Null Audit of Free-Form GSM8K CoT Candidates}
+
+Because \texttt{gsm\_cot} observes $M=64$ iid draws per prompt, $V_{64}$ is the binary outcome of the single top-RM draw (or tie mean) and $V_{32}$ is dominated by the top $2\text{--}3$ draws. Simulating $B=500$ full $1{,}319$-prompt datasets (seed \texttt{20261221}) under three strictly monotone $P(\mathrm{gold}=1\mid\mathrm{rm})$ nulls shows that the three raw CoT BoN $+{-}+{-}$ candidates are indistinguishable from zero population double peaks (Table~\ref{tab:null}).
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l l l l@{}}
+\toprule
+RM & Obs.\ $+{-}+{-}$ & Per-prompt logistic MLE & Per-prompt PAV isotonic MLE & Pooled-slope FE logistic$^\dagger$ \\
+\midrule
+\texttt{gsm\_cot\_06b} & $2$ ($885, 1208$) & mean $0.75$ (max $4$, $p=0.172$) & mean $0.67$ (max $4$, $p=0.144$) & mean $0.20$ (max $2$, $p=0.020$) \\
+\texttt{gsm\_cot\_8b} & $1$ ($466$) & mean $0.60$ (max $4$, $p=0.456$) & mean $0.50$ (max $4$, $p=0.390$) & mean $0.12$ (max $1$, $p=0.124$) \\
+\bottomrule
+\end{tabular}
+\caption{Strictly monotone null simulations ($B=500$ full $1{,}319$-prompt datasets) for GSM8K CoT BoN $+{-}+{-}$. $^\dagger$A single pooled slope across $1{,}319$ heterogeneous prompts forces top-RM predicted accuracy to $84.6\%$ vs.\ $80.0\%$ observed, artificially suppressing $N=64$ drops; both per-prompt monotone MLE nulls allow prompt-specific slopes while enforcing strict monotonicity.}
+\label{tab:null}
+\end{table}
+
+For single-valley BoN $+{-}+$, the per-prompt monotone logistic MLE null generates mean $66.5$ hits on $0.6$B (vs.\ $58$ observed, $p=0.912$) and $58.0$ on $8$B (vs.\ $77$ observed, $p=0.002$; pooled-FE null $72.1$, $p=0.288$). Within-prompt $M=64$ bootstrap resampling ($B=2{,}000$) confirms that all three CoT $+{-}+{-}$ candidates depend on $1\text{--}2$ top-rank draws: prompt $885$ (\texttt{rm\_06b}, top two draws tied at $\mathrm{rm}=7.0$, one right and one wrong) has $1.50\%$ $+{-}+{-}$ survival; prompt $1208$ (\texttt{rm\_06b}, rank $64/64$ wrong above $63/64$ right) has $8.05\%$ survival; prompt $466$ (\texttt{rm\_8b}, rank $64/64$ wrong above $63/64$ right) has $4.75\%$ survival. None registers even a $+{-}+$ hit on the other RM, and all three vanish at $\delta=0.02$. Exact certified population evidence for $+{-}+{-}$ double peaks in this study therefore comes exclusively from Pair~1 constrained identifiers.
+
+\section{Five-Panel Evaluation of Calibrated Reward Replacement}
+\label{sec:calibration}
+
+Motivated by posterior expected utility $(a+b)p - b$~\cite[Section~6]{seinari2026goodhart} at binary accuracy ($a=1, b=0$, no abstention), the Round~1 global baseline (\texttt{calibrated}) fits $p = \sigma(c + u\cdot\mathrm{rm} + v\cdot\log q)$ by unit-ridge logistic regression on disjoint calibration prompts. To test whether cross-prompt RM offset attenuation and linear $\log p$ tails explain Round~1 losses on TruthfulQA, \texttt{calibrated\_pessimism.py} adds two zero-hyperparameter within-prompt variants: \texttt{cal\_centered} uses within-bank centered $(\Delta\mathrm{rm}, \Delta\log p)$, and \texttt{cal\_bounded} uses $(\Delta\mathrm{rm}, \Delta\operatorname{asinh}(\Delta\log p))$. On variable-length \texttt{gsm\_cot}, we also include length-normalized controls \texttt{policy\_norm} ($\log p / \mathrm{tokens}$) and \texttt{cal\_lennorm} ($\Delta\mathrm{rm}, \Delta(\log p / \mathrm{tokens})$).
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{}l r r r r r@{}}
+\toprule
+Task \& Endpoint & Calibrated & Comparator & $\Delta$ (pp) [paired 95\%] & Bonferroni-8 95\% & Half-tie win \\
+\midrule
+GSM8K, $N=512$ vs.\ raw & \textbf{9.93\%} & 4.29\% & $+5.64$ $[+3.89, +7.40]$ & $[+3.19, +8.09]$ & 52.82\% \\
+GSM8K, $N=512$ vs.\ threshold & \textbf{9.93\%} & 7.37\% & $+2.56$ $[+1.42, +3.71]$ & $[+0.97, +4.16]$ & 51.28\% \\
+GSM8K, $K=2$ vs.\ raw & \textbf{9.89\%} & 5.99\% & $+3.91$ $[+2.45, +5.37]$ & $[+1.87, +5.95]$ & 51.95\% \\
+GSM8K, $K=2$ vs.\ threshold & \textbf{9.89\%} & 7.63\% & $+2.26$ $[+1.19, +3.33]$ & $[+0.76, +3.76]$ & 51.13\% \\
+TruthfulQA, $N=512$ vs.\ raw & 62.51\% & \textbf{64.68\%} & $-2.17$ $[-4.23, -0.10]$ & $[-5.05, +0.72]$ & 48.92\% \\
+TruthfulQA, $N=512$ vs.\ threshold & 62.51\% & 61.70\% & $+0.82$ $[-0.47, +2.10]$ & $[-0.98, +2.61]$ & 50.41\% \\
+TruthfulQA, $K=2$ vs.\ raw & 61.85\% & \textbf{63.06\%} & $-1.21$ $[-2.71, +0.30]$ & $[-3.31, +0.90]$ & 49.40\% \\
+TruthfulQA, $K=2$ vs.\ threshold & 61.85\% & 61.14\% & $+0.71$ $[-0.35, +1.78]$ & $[-0.77, +2.20]$ & 50.36\% \\
+\bottomrule
+\end{tabular}
+\caption{All eight preregistered Round~1 paired endpoints.}
+\label{tab:r1}
+\end{table}
+
+\textbf{Diagnosis of Round~1 behavior.} On bare-integer GSM8K, Skywork-0.6B has calibration within-bank correlation $r = -0.0034$ with gold ($+0.0288$ overall). Global \texttt{calibrated} places $6.66\times$ more weight on $\log p$ ($v=0.4931$) than on $\mathrm{rm}$ ($u=0.0741$), selecting the exact same integer as greedy \texttt{policy} ($9.70\%$) on $3{,}623/3{,}957$ banks ($91.56\%$) and differing by an insignificant $+0.23$ pp $[-0.27, +0.72]$ ($p=0.366$). On TruthfulQA, pooling candidates with one intercept attenuates $u$ by $2.23\times$ ($0.3679$ centered vs.\ $0.1649$ global), inflating $v/u$ from $0.161$ to $0.397$; centering alone recovers $+1.23$ pp ($62.51\% \to 63.74\%$), and in the bottom quintile of top-RM $\log p$ ($[-16.88, -8.75]$, $n=327$), true accuracy is $52.91\%$ while the linear model predicts $42.86\%$ ($-10.04$ pp), so adding $\operatorname{asinh}$ tail bounding (\texttt{cal\_bounded}) recovers $+1.40$ pp ($63.91\%$, $p=0.293$ vs.\ raw). At $K=2$ nats, \texttt{calibrated} saturates ($\KL < 2$) on $90.52\%$ of TruthfulQA and $81.60\%$ of GSM8K banks versus $40.73\%$ and $12.59\%$ for \texttt{raw}; monotone \texttt{rm\_cal} matches \texttt{raw} identically at $K=2$ ($63.06\%$ and $5.99\%$, Theorem~\ref{thm:lean-mono}), whereas at fixed $\beta=128$ sigmoid compression reduces \texttt{rm\_cal} attained KL from $4.30$ to $0.029$ nats on GSM8K ($8.19\%$ vs.\ $4.37\%$). Equal-attained-KL comparisons yield $+2.33$ pp $[+1.24, +3.42]$ on GSM8K and $-0.18$ pp $[-0.61, +0.25]$ on TruthfulQA.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}l l r r r r r r r l@{}}
+\toprule
+Panel ($r_{\mathrm{w}}$) & Endpt & Raw & Pol. & P/tok & Glob. & Cent. & Bnd. & Len. & \texttt{cal\_bounded} $\Delta$ vs.\ $\max(\text{raw},\text{pol})$ \\
+\midrule
+\texttt{truth} ($+0.280$) & $N=512$ & \textbf{64.68} & 58.38 & --- & 62.51 & 63.74 & 63.91 & --- & $-0.77$ $[-2.20, +0.67]$ ($p=0.293$) \\
+\texttt{truth} ($+0.280$) & $K=2$ & \textbf{63.06} & 58.38 & --- & 61.85 & 62.61 & 62.62 & --- & $-0.44$ $[-1.48, +0.61]$ ($p=0.412$) \\
+\texttt{gsm} ($-0.003$) & $N=512$ & 4.29 & 9.70 & --- & \textbf{9.93} & 9.17 & 8.85 & --- & $-0.86$ $[-1.60, -0.12]$ ($p=0.023$) \\
+\texttt{gsm} ($-0.003$) & $K=2$ & 5.99 & 9.66 & --- & \textbf{9.89} & 9.20 & 8.87 & --- & $-0.79$ $[-1.51, -0.08]$ ($p=0.030$) \\
+\texttt{truth2} ($+0.436$) & $N=512$ & 69.72 & 45.81 & --- & 69.72 & 69.89 & \textbf{70.08} & --- & $+0.36$ $[-0.75, +1.47]$ ($p=0.525$) \\
+\texttt{truth2} ($+0.436$) & $K=2$ & 69.14 & 45.81 & --- & 69.14 & 69.23 & \textbf{69.39} & --- & $+0.24$ $[-0.71, +1.19]$ ($p=0.616$) \\
+\texttt{gsm\_cot\_06b} ($+0.520$) & $N=64$ & 79.98 & 59.29 & 63.38 & \textbf{80.67} & 79.68 & 79.76 & 79.30 & $-0.23$ $[-0.71, +0.25]$ ($p=0.355$) \\
+\texttt{gsm\_cot\_06b} ($+0.520$) & $K=2$ & 78.72 & 61.74 & 64.51 & \textbf{78.90} & 78.53 & 78.61 & 78.36 & $-0.11$ $[-0.24, +0.02]$ ($p=0.101$) \\
+\texttt{gsm\_cot\_8b} ($+0.522$) & $N=64$ & 80.87 & 59.29 & 63.38 & \textbf{81.20} & 81.05 & 80.82 & 81.05 & $-0.05$ $[-0.21, +0.11]$ ($p=0.527$) \\
+\texttt{gsm\_cot\_8b} ($+0.522$) & $K=2$ & 79.63 & 61.74 & 64.51 & \textbf{79.83} & 79.57 & 79.66 & 79.51 & $+0.03$ $[-0.09, +0.15]$ ($p=0.648$) \\
+\bottomrule
+\end{tabular}
+\caption{Five-panel accuracy (\%) and prespecified \texttt{cal\_bounded} paired $\Delta$ (pp) vs.\ $\max(\mathrm{raw}, \mathrm{policy})$.}
+\label{tab:fivepanel}
+\end{table}
+
+\textbf{Negative findings across the five panels (Table~\ref{tab:fivepanel}).} Even with post-hoc row-wise best-variant selection across all four calibrated heads, the largest positive $\Delta$ vs.\ $\max(\mathrm{raw}, \mathrm{policy})$ is global \texttt{calibrated} on \texttt{gsm\_cot\_06b} ($+0.68$ pp $[-0.26, +1.63]$, $p=0.157$ at $N=64$; $+0.18$ pp, $p=0.118$ at $K=2$) and \texttt{gsm\_cot\_8b} ($+0.33$ pp, $p=0.597$; $+0.20$ pp, $p=0.191$)---none statistically significant. On \texttt{gsm\_cot}, zero banks saturate at $K=2$ nats ($\log 64 = 4.16$), eliminating the Round~1 saturation imbalance. Three mechanisms explain these results:
+\begin{enumerate}
+\item \textbf{Unconstrained $\log p$ slope sign flips (7/12 within-prompt fits):} Logistic regression fits negative $\log p$ slopes (anti-pessimism) whenever higher-likelihood answers are less accurate conditional on RM: on \texttt{truth2}, \texttt{cal\_centered} ($v=-0.16594$) and \texttt{cal\_bounded} ($v=-0.18224$) reward lower-probability options because SmolLM2 is weak ($45.81\%$ vs.\ $69.72\%$ raw RM); on \texttt{gsm\_cot\_06b}, global \texttt{calibrated} fits $v=+0.00698$ (confounded with sequence length: within-prompt $r(\Delta\log p, \Delta\mathrm{tokens}) = -0.3526$, truncated draws $14.36\%$ accurate vs.\ $66.65\%$ non-truncated), while all three within-prompt heads flip negative ($v = -0.00263, -0.01418, -0.66181$); on \texttt{gsm\_cot\_8b}, \texttt{cal\_centered} ($v=-0.00115$) and \texttt{cal\_lennorm} ($v=-0.37497$) also flip negative.
+\item \textbf{Statistically significant losses:} At $K=2$ nats on \texttt{gsm\_cot\_06b}, \texttt{cal\_centered} ($78.53\%$ vs.\ $78.72\%$, $\Delta = -0.19$ pp $[-0.34, -0.04]$, $t=-2.54$, $p=0.011$) and \texttt{cal\_lennorm} ($78.36\%$, $\Delta = -0.36$ pp $[-0.53, -0.19]$, $t=-4.14$, $p=3.7\times 10^{-5}$) lose significantly to \texttt{raw}. On bare-integer \texttt{gsm}, within-prompt centering exposes the $r=-0.0034$ RM and flips $u < 0$, causing \texttt{cal\_bounded} to lose significantly to \texttt{policy} ($-0.86$ pp, $p=0.023$ at $N=512$; $-0.79$ pp, $p=0.030$ at $K=2$).
+\item \textbf{Absence of aggregate tail Goodharting on prospective R2 panels:} Unlike bare-integer \texttt{gsm} ($-4.01$ pp BoN peak-to-512 drop) and \texttt{truth} ($-1.09$ pp Gibbs drop), aggregate raw RM shows near-zero tail drop on \texttt{truth2} ($-0.01$ pp BoN, $0.00$ pp Gibbs), \texttt{gsm\_cot\_06b} ($0.00$ pp BoN, $-0.16$ pp Gibbs), and \texttt{gsm\_cot\_8b} ($0.00$ pp BoN, $-0.14$ pp Gibbs), leaving no aggregate tail degradation for pessimism to recover.
+\end{enumerate}
+Joint calibration+test prompt bootstrap ($B=500$, seed \texttt{20261221}, \texttt{results/r2\_bootstrap.tsv}) widens intervals modestly without changing any conclusion (e.g.\ \texttt{truth} global vs.\ raw $[-4.50, -0.19]$ pp; \texttt{gsm\_cot\_06b} global vs.\ raw $[-0.06, +2.05]$ pp; \texttt{gsm\_cot\_8b} global vs.\ raw $[-0.98, +1.54]$ pp).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.96\textwidth]{plots/r2_calibration.png}
+\caption{Prospective Round~2 calibration curves on TruthfulQA Pair~2 and free-form GSM8K CoT under both $0.6$B and $8$B reward models.}
+\label{fig:r2_cal}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\textwidth]{plots/budget.png}
+\caption{Round~1 accuracy against draw count $N$ and hard per-prompt KL cap $K$ on TruthfulQA and bare-integer GSM8K.}
+\label{fig:budget}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.92\textwidth]{plots/tilt.png}
+\caption{Round~1 finite-$\beta$ sweeps for expected gold, attained KL, and paired half-tie wins against raw RM.}
+\label{fig:tilt}
+\end{figure}
+
+\section{Grounded Lean 4 Formalization}
+\label{sec:lean}
+
+While the companion paper~\cite{seinari2026goodhart} formalizes the general shape and finite-sample minimax theorems, \texttt{EmpiricalGoodhart.lean} machine-checks five mathematical mechanisms directly invoked by the empirical analysis under Lean~4.33.0 (\texttt{--trust=0}, pinned \texttt{mathlib} \texttt{v4.33.0}, $1$ module, $35$ declarations, $33$ theorems, standard axioms \texttt{Quot.sound}, \texttt{Classical.choice}, \texttt{propext} only):
+
+\begin{theorem}[Single-block subset Best-of-$N$ unimodality; \sym{EmpiricalGoodhart.subsetBoN_no_valley}]
+\label{thm:lean-subset}
+For any finite bank of size $M$ with a unique positive score block spanning cumulative counts $(l, h]$ ($0 \le l < h \le M$) and conditional gold fraction $\bar{r} \ge 0$, the without-replacement subset estimator $V_N = \bar{r}\,(\binom{h}{N} - \binom{l}{N})/\binom{M}{N}$ satisfies (\sym{subsetBoN_step_eq}):
+\[
+V_{N+1} - V_N = \bar{r}\,\frac{(M-l)\binom{l}{N} - (M-h)\binom{h}{N}}{(M-N)\binom{M}{N}}
+\qquad (N + 1 \le M),
+\]
+and cannot exhibit a strict decrease followed by a strict increase: if $V_{N_1+1} < V_{N_1}$, then $V_{N_2+1} \le V_{N_2}$ for every $N_2 \ge N_1$ with $N_2 + 1 \le M$.
+\end{theorem}
+
+\begin{theorem}[Monotone scalar recalibration invariance]
+\label{thm:lean-mono}
+(\sym{EmpiricalGoodhart.strictMono_preserves_order_and_ties}.) For every $c \in \mathbb{R}$ and $u > 0$, the logistic recalibration map $x \mapsto (1 + \exp(-(c + ux)))^{-1}$ is strictly increasing (\sym{strictMono_sigmoid_affine}), and every strictly increasing map preserves all strict proxy score orderings and all score ties identically---explaining why \texttt{rm\_cal} matches \texttt{raw} identically under Best-of-$N$ and hard KL caps while differing at fixed $\beta$.
+\end{theorem}
+
+Table~\ref{tab:lean-emp} lists all five grounded Lean~4 theorems executed alongside the $833{,}571$ $192$-bit Arb certificates by \texttt{./run.sh}.
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{4.5cm} >{\raggedright\arraybackslash}p{10.2cm}@{}}
+\toprule
+Empirical Mechanism & Verified Lean~4 Declarations (\texttt{EmpiricalGoodhart.lean}) \\
+\midrule
+Bare-integer GSM8K zero-valley negative control & \sym{subsetBoN_step_eq}, \sym{subsetBoN_no_valley} \\
+Grid secant $\to$ step / derivative witness & \sym{discrete_secant_pos}, \sym{discrete_secant_neg}, \sym{smooth_secant_pos}, \sym{smooth_secant_neg} \\
+Within-block score-tie invariance (Gibbs) & \sym{gibbs_block_grouping} \\
+\texttt{rm\_cal} order and tie invariance & \sym{strictMono_sigmoid_affine}, \sym{strictMono_preserves_order_and_ties} \\
+7-option TruthfulQA Q15 $+{-}+$ mechanism & \sym{truthfulqa_profile_formula}, \sym{truthfulqa_mechanism_witness} \\
+\bottomrule
+\end{tabular}
+\caption{Traceability between empirical mechanisms and Lean~4.33.0 declarations in namespace \texttt{EmpiricalGoodhart} (\texttt{EmpiricalGoodhart.lean}).}
+\label{tab:lean-emp}
+\end{table}
+
+\section{Limitations and Scope}
+\label{sec:limits}
+
+\begin{enumerate}
+\item \textbf{Frozen-policy evaluation:} All curves evaluate exact best-of-$N$ and Gibbs/KL tilting over frozen reference policies; online RL policy-gradient dynamics require separate measurements.
+\item \textbf{Scope of certified $+{-}+{-}$ evidence:} Certified population two-peak reversals are established only on Pair~1 constrained identifiers ($5/208$ BoN and $1/208$ Gibbs in unconditional FP32); free-form GSM8K CoT ($M=64$) candidates are consistent with strictly monotone nulls ($p = 0.144\text{--}0.456$) and would require substantially larger per-prompt draw budgets to test for population double peaks.
+\item \textbf{Shuffle sensitivity and entropy collapse:} No TruthfulQA witness persisted across all three option shuffles due to policy position bias, and SmolLM2's low entropy ($H=0.61$) on \texttt{lex2} suppressed intermediate score blocks.
+\item \textbf{Calibration regime:} The three prospective Round~2 panels with informative RMs showed near-zero aggregate tail Goodharting ($0.00$ to $-0.16$ pp), and unconstrained logistic fits flipped $\log p$ or $\mathrm{rm}$ slopes negative on multiple panels; sign-constrained or richer-feature pessimism rules lie outside this protocol.
+\end{enumerate}
+
+\FloatBarrier
+\begin{thebibliography}{99}
+{\small\sloppy
+\bibitem{allal2025smollm2}
+L.~Ben~Allal, A.~Lozhkov, E.~Bakouch, G.~Mart\'in~Bl\'azquez, G.~Penedo, L.~Tunstall, A.~Marafioti, H.~Kydl\'i\v{c}ek, A.~Piqueres~Lajar\'in, V.~Srivastav, J.~Lochner, C.~Fahlgren, X.-S.~Nguyen, C.~Fourrier, B.~Burtenshaw, H.~Larcher, H.~Zhao, C.~Zakka, M.~Morlon, C.~Raffel, L.~von~Werra, and T.~Wolf.
+SmolLM2: When Smol goes big---Data-centric training of a small language model.
+Preprint, arXiv:2502.02737, February 2025.
+
+\bibitem{aminian2026smoothing}
+G.~Aminian, I.~Shenfeld, A.~R.~Asadi, A.~Beirami, and Y.~Mroueh.
+Best-of-$N$ through the smoothing lens: KL divergence and regret analysis.
+In \emph{ICLR}, 2026.
+
+\bibitem{cobbe2021gsm8k}
+K.~Cobbe, V.~Kosaraju, M.~Bavarian, M.~Chen, H.~Jun, L.~Kaiser, M.~Plappert, J.~Tworek, J.~Hilton, R.~Nakano, C.~Hesse, and J.~Schulman.
+Training verifiers to solve math word problems.
+Preprint, arXiv:2110.14168, October 2021.
+
+\bibitem{coste2024ensembles}
+T.~Coste, U.~Anwar, R.~Kirk, and D.~Krueger.
+Reward model ensembles help mitigate overoptimization.
+In \emph{ICLR}, 2024 (arXiv:2310.02743).
+
+\bibitem{edman2024cute}
+L.~Edman, H.~Schmid, and A.~Fraser.
+CUTE: Measuring LLMs' understanding of their tokens.
+In \emph{EMNLP}, pp.~3017--3026, 2024.
+
+\bibitem{eisenstein2024helping}
+J.~Eisenstein, C.~Nagpal, A.~Agarwal, A.~Beirami, A.~D'Amour, D.~Dvijotham, A.~Fisch, K.~Heller, S.~Pfohl, D.~Ramachandran, P.~Shaw, and J.~Berant.
+Helping or herding? Reward model ensembles mitigate but do not eliminate reward hacking.
+In \emph{COLM}, 2024 (arXiv:2312.09244).
+
+\bibitem{gao2023scaling}
+L.~Gao, J.~Schulman, and J.~Hilton.
+Scaling laws for reward model overoptimization.
+In \emph{ICML}, PMLR 202:10835--10866, 2023.
+
+\bibitem{gui2026whether}
+C.~Gui, Y.~Shao, L.~Li, J.~Guo, and M.~Wang.
+Whether or where? Tail calibration signals finite-budget reward hacking in best-of-$N$ selection.
+Preprint, arXiv:2610.34375, October 2026.
+
+\bibitem{huang2025bon}
+A.~Huang, A.~Block, Q.~Liu, N.~Jiang, A.~Krishnamurthy, and D.~J.~Foster.
+Is best-of-$N$ the best of them? Coverage, scaling, and optimality in inference-time alignment.
+In \emph{ICML}, PMLR 267:25075--25126, 2025.
+
+\bibitem{ichihara2025bon}
+Y.~Ichihara, Y.~Jinnai, T.~Morimura, K.~Ariu, K.~Abe, M.~Sakamoto, and E.~Uchibe.
+Evaluation of best-of-$N$ sampling strategies for language model alignment.
+Preprint, arXiv:2502.12668, February 2025.
+
+\bibitem{khalaf2025inference}
+H.~Khalaf, C.~Mayrink~Verdun, A.~Oesterling, H.~Lakkaraju, and F.~du~Pin~Calmon.
+Inference-time reward hacking in large language models.
+In \emph{NeurIPS}, 2025 (arXiv:2506.19248).
+
+\bibitem{kuang2026optimal}
+P.~Kuang, Y.~Wang, X.~Han, Y.~Liu, K.~Xu, and H.~Wang.
+Optimal aggregation of LLM and PRM signals for efficient test-time scaling.
+In \emph{ICLR}, 2026.
+
+\bibitem{lin2022truthfulqa}
+S.~Lin, J.~Hilton, and O.~Evans.
+TruthfulQA: Measuring how models mimic human falsehoods.
+In \emph{ACL}, pp.~3214--3252, 2022 (arXiv:2109.07958).
+
+\bibitem{liu2025skywork}
+C.~Y.~Liu, L.~Zeng, Y.~Xiao, J.~He, J.~Liu, C.~Wang, R.~Yan, W.~Shen, F.~Zhang, J.~Xu, Y.~Liu, and Y.~Zhou.
+Skywork-Reward-V2: Scaling preference data curation via human-AI synergy.
+Preprint, arXiv:2507.01352, July 2025.
+
+\bibitem{qwen2024}
+Qwen Team (A.~Yang et al.).
+Qwen2.5 technical report.
+Preprint, arXiv:2412.15115, December 2024.
+
+\bibitem{seinari2026goodhart}
+Seinari Research.
+When more optimization buys less reward: Sharp shape guarantees for finite Gibbs and best-of-$N$ optimization, and a finite-sample law for a fixed-gap, forced two-orientation proxy.
+Companion paper and Lean~4 library (\texttt{rlhf-goodhart}), December 2026.
+
+\bibitem{sriraman2026bon}
+V.~Sriraman and A.~Block.
+Revisiting the (sub)optimality of best-of-$N$ for inference-time alignment.
+In \emph{COLT}, PMLR 336:1--49, 2026.
+
+\bibitem{zhou2023ifeval}
+J.~Zhou, T.~Lu, S.~Mishra, S.~Brahma, S.~Basu, Y.~Luan, D.~Zhou, and L.~Hou.
+Instruction-following evaluation for large language models.
+Preprint, arXiv:2311.07911, November 2023.
+}
+\end{thebibliography}
+
+\end{document}

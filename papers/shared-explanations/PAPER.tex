@@ -1,0 +1,584 @@
+\documentclass[10pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Can a Random Label Explain Three Bits Better Than Any Label Recoverable From Two? Zero-Redundancy Obstructions and Support-Geometry Prices for Natural Latents},
+  pdfauthor={Seinari Research}
+}
+
+\theoremstyle{plain}
+\newtheorem{maintheorem}{Theorem}
+\renewcommand{\themaintheorem}{\Alph{maintheorem}}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\TC}{TC}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\Var}{Var}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prb}{\mathbb{P}}
+\newcommand{\KL}{D}
+\newcommand{\rsto}{r^m_{\mathrm{sto}}}
+\newcommand{\rdet}{r^m_{\mathrm{det}}}
+\newcommand{\Rsto}{R^m_{\mathrm{sto}}}
+\newcommand{\Rdet}{R^m_{\mathrm{det}}}
+
+\title{Can a Random Label Explain Three Bits Better Than Any Label Recoverable From Two?\\Zero-Redundancy Obstructions and Support-Geometry Prices for Natural Latents}
+\author{Seinari Research}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Given a finite random vector $X=(X_1,\dots,X_n)$ and a deletion budget $1\le m<n$, a finite auxiliary label $W$ is evaluated by its conditional total correlation $\TC(X\mid W)=\sum_{i=1}^n H(X_i\mid W)-H(X\mid W)$ (separation error) together with one of two redundancy costs over subsets $D$ of size $m$: the \emph{stochastic redundancy} $\rsto(Y)=\max_{|D|=m} I(Y;X_D\mid X_{-D})$ and the \emph{deterministic} (or \emph{reproduction}) \emph{redundancy} $\rdet(Z)=\max_{|D|=m} H(Z\mid X_{-D})$. Holding separation error at most $\varepsilon$, let $\Rsto(\varepsilon)$ and $\Rdet(\varepsilon)$ denote the respective infima over all finite output alphabets and all randomized couplings. The natural-latent conjecture of Benson (MAIS Issue~\#18) asks whether a constant $C=C(n,m)<\infty$, independent of the law and alphabet sizes, satisfies $\Rdet(\varepsilon+C\Rsto(\varepsilon))\le C\Rsto(\varepsilon)$ for every $\varepsilon\ge 0$. We refute this conjecture---even with a law-dependent multiplier $C$---for $n=3$ and $m=1$ using an explicit five-string distribution on $\{0,1\}^3$ and a binary randomized label $W^*$ that achieves $\rsto(W^*)=0$ at separation budget $\varepsilon^*=\TC(X\mid W^*)\approx 0.052270\text{ nats}$, while every finite coupling achieving $\TC(X\mid Z)\le\varepsilon^*$ incurs strictly positive reproduction cost $\rdet(Z)\ge\delta>0$ (quantitatively $\Rdet(\varepsilon^*)>10^{-5}\text{ nats}$). The five-state counterexample, single-column compactness reduction, and refutation for every $C\in\R$ are completely mechanized in Lean~4.33.0 under \texttt{--trust=0} using only standard axioms. Beyond the counterexample, we establish the full support-geometry picture: five support atoms are minimal, the zero-redundancy obstruction extends to every deletion budget $1\le m<n-1$, and equality of zero-cost optima still does not guarantee a finite price. For an arbitrary finite law $P$, a dilution theorem identifies the exact infimal price $C(P)=\sup_Y (F-\TC(X\mid Y))/\rsto(Y)$ via a fixed G\'acs--K\"orner component partition, proves invariance under independent repetition $C(P^s)=C(P)$, and yields an auxiliary-free relative-entropy convexity test. When connected components are visible from single-site readouts, $C(P)$ is finite and governed by relative-entropy factorization; for two variables ($n=2,m=1$), $C(P)=1/(M-1)-1$ exactly, where $M$ is the maximal sum of exponents in the common hypercontractivity ribbon. Finally, we evaluate the exact quantitative scaling on the $2N$-edge alternating cycle and on small-noise binary sources.
+\end{abstract}
+
+\section{Introduction}
+
+Suppose three observers each inspect two of the same three binary variables $X=(X_1,X_2,X_3)$. They seek a shared explanation $W$ that renders the three bits as close to conditionally independent as possible---minimizing the conditional total correlation $\TC(X\mid W)$---while ensuring that each observer can agree on $W$ without seeing the missing third bit. There are two fundamentally different operational meanings of agreement:
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Stochastic agreement} ($\rsto(Y)=\max_{|D|=m} I(Y;X_D\mid X_{-D})$): seeing the missing coordinates $X_D$ reveals little additional information about the conditional distribution of $Y$ beyond what $X_{-D}$ already determines.
+\item \textbf{Deterministic reproduction} ($\rdet(Z)=\max_{|D|=m} H(Z\mid X_{-D})$): each observer viewing $X_{-D}$ can actually reproduce the realized value of $Z$ with low residual uncertainty.
+\end{itemize}
+Because $H(Z\mid X_{-D})=I(Z;X_D\mid X_{-D})+H(Z\mid X)$, deterministic reproduction strictly dominates stochastic agreement whenever $Z$ uses private randomness after seeing $X$.
+
+In the natural-latents program \cite{wentworth2025bounty,lorell2025redux,benson2026repo}, a central question is whether any good stochastic natural latent can be replaced by a deterministic natural latent with only a constant-factor blowup in error independent of alphabet sizes. When separation and redundancy are combined into a single sum $\TC(X\mid W)+r(W)$, positive alphabet-free bounds hold for $n=2$ \cite{lorell2025redux} and for all $n\ge 3$ and $1\le m\le n-1$ \cite{benson2026repo}. However, in MAIS Issue~\#18 \cite{benson2026issue18}, Benson posed the sharper \emph{proportional-slack} conjecture: holding the separation cap $\varepsilon\ge 0$ fixed, does there exist $C=C(n,m)<\infty$ such that
+\begin{equation}\label{eq:conjecture}
+\Rdet\bigl(\varepsilon + C\,\Rsto(\varepsilon)\bigr) \;\le\; C\,\Rsto(\varepsilon)
+\end{equation}
+for every finite law $P$ and every $\varepsilon\ge 0$? Here both $\Rsto(\varepsilon)$ and $\Rdet(\varepsilon)$ optimize over all finite output alphabets and arbitrary randomized couplings with $X$.
+
+\paragraph{Intuition for the obstruction.}
+At zero stochastic cost ($\rsto(Y)=0$), the conditional law $P(Y\mid x)$ must be constant across every pair of strings $x,x'\in\supp(P)$ that agree on some surviving view $X_{-D}$, i.e., within each connected component $K$ of the Hamming-ball-$m$ support graph. A zero-reproduction label ($\rdet(Z)=0$) must be a deterministic function $L=f(K)$ of that component label. A zero-stochastic-cost label, by contrast, may be any \emph{randomized channel} $Y\leftarrow K$ driven by private randomness.
+
+Take five binary strings on $\{0,1\}^3$: put probability $1/2$ on $000$, probability $1/4$ on $111$, and probability $1/12$ on each of $011,101,110$. Under single-bit deletion ($m=1$), $A=\{000\}$ is isolated while $B=\{011,101,110,111\}$ forms one connected component (every pair $(011,111)$, $(101,111)$, $(110,111)$ agrees on two coordinates). Starting from the deterministic component label $K\in\{A,B\}$, flip $A$ to $B$ with tiny probability $\delta=1/256$ using a private coin to form $W^*$. Because $W^*$ depends only on $K$ and private randomness, every two-bit observer knows the exact conditional distribution of $W^*$, so $\rsto(W^*)=0$. Yet remarkably, this rare corruption \emph{strictly decreases} conditional total correlation:
+\[
+\TC(X\mid W^*) \;\approx\; 0.052270\text{ nats} \;<\; \TC(X\mid K) \;\approx\; 0.054615\text{ nats}.
+\]
+The mechanism is transparent: injecting $000$ into group $B$ introduces a \emph{novel joint string} into $B$---boosting $H(X\mid W^*=B)$ by a steep $(\delta/2)\log(1/\delta)$ term---whereas each individual bit already takes both values $0$ and $1$ inside $B$, so each marginal entropy $H(X_i\mid W^*=B)$ increases by only $O(\delta)$. Since $\TC(X\mid W)=\sum_i H(X_i\mid W)-H(X\mid W)$, total correlation drops. Conversely, any label $Z$ with near-zero reproduction cost must assign almost constant modal labels across every surviving two-bit view, forcing $Z$ close to either $K$ or a constant; both exceed $\varepsilon^*=\TC(X\mid W^*)$, leaving a uniform strictly positive gap $\Rdet(\varepsilon^*)>0$. At $\varepsilon=\varepsilon^*$, the right side of \eqref{eq:conjecture} is $0$ for every finite $C$, refuting the conjecture even for law-dependent constants.
+
+\paragraph{Summary of contributions and formalization boundary.}
+Our main contributions are organized into three theorems and two propositions:
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Theorem~\ref{thm:five-state} (Five-state refutation at zero stochastic cost; mechanized in Lean~4.33.0).} On the five-string law for $n=3,m=1$, $\Rsto(\varepsilon^*)=0$ while $\Rdet(\varepsilon^*)>0$ over all finite output alphabets and randomized couplings. Every real constant $C$ fails \eqref{eq:conjecture} at $\varepsilon=\varepsilon^*$. Quantitatively, $\Rdet(\varepsilon^*)>10^{-5}\text{ nats}$.
+\item \textbf{Proposition~\ref{prop:minimality} (Minimality, arbitrary $m<n-1$, and equal zero-cost optima).} Every law on at most four support atoms has visible components and finite price; for every $1\le m<n-1$, an explicit $(m+3)$-atom binary law gives the same zero-cost refutation; and an eight-atom law shows that equality of zero-cost optima does not imply a finite price.
+\item \textbf{Theorem~\ref{thm:dilution} (Exact law-dependent price, dilution, tensorization, and KL-convexity test).} For any finite law $P$, the infimal multiplier $C(P)$ in \eqref{eq:conjecture} equals $\sup_Y (F-\TC(X\mid Y))/\rsto(Y)$ (realized by a single zero-cost partition $L=f(K)$), satisfies $C(P^s)=C(P)$ under independent repetition, and holds at level $c$ iff a single probability vector $w$ on deletions certifies a relative-entropy inequality across all distributions $Q$ on $\supp(P)$.
+\item \textbf{Theorem~\ref{thm:visible} (Visible components, entropy expansion, and two-variable hypercontractivity ribbon).} When components are visible in single-site readouts, $C(P)$ is finite and controlled by the relative-entropy factorization constant $\alpha$ of the random fibre-resampling chain. For $n=2,m=1$, $C(P)=1/(M-1)-1$ exactly, where $M$ is the maximal exponent sum in the intersection of component hypercontractivity ribbons, yielding $C=(1-2p)/p$ on the balanced binary bit-flip channel.
+\item \textbf{Proposition~\ref{prop:asymptotics} (Sharp cycle and small-noise asymptotics).} On the $2N$-edge alternating cycle at fixed limiting gain $0<d<\log 2$, $R_{\mathrm{det}}(d_N)=(\log 2)/N$ while $R_{\mathrm{sto}}(d_N)\sim A(d)/(8N^2)$, with ratio $\sim (8\log 2/A(d))N$ ($\approx 4.29758\,N$ at the cosine-witness gain $d\approx 0.064638$) and simultaneous price $C_N=4N^2/\pi^2+O(\log N)$. On the binary bit-flip source with $d_p\sim ap$ as $p\downarrow 0$, $R_{\mathrm{sto}}(d_p)\sim ap^2$ while $R_{\mathrm{det}}(d_p)\sim \min(a/\log 2,1/2)\,p\log(1/p)$.
+\end{enumerate}
+
+Table~\ref{tab:proof-map} states the exact formalization boundary between the Lean~4.33.0 artifact and the manuscript derivations.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{3.8cm}>{\raggedright\arraybackslash}p{5.6cm}@{}}
+\toprule
+Result & Artifact / Section & Verification Status \\
+\midrule
+Entropy helpers \& convexity (\texttt{k\_nonneg}, \texttt{merge}, \texttt{bin\_merge}, \texttt{tc\_nonneg}, \texttt{soft\_nonneg}) & \texttt{LatentWitness.lean} & Mechanized in Lean~4.33.0 (\texttt{--trust=0}), standard axioms only \\
+Five-state witness \& exact integer gaps (\texttt{witness\_soft}, \texttt{budget}, \texttt{split\_gap}, \texttt{const\_gap}) & \texttt{LatentWitness.lean}, \texttt{verify\_numbers.py} & Mechanized in Lean~4.33.0 (\texttt{--trust=0}); integers independently checked in Python \\
+Single-column compactness \& Theorem~\ref{thm:five-state} (\texttt{heavy\_pos}, \texttt{heavy\_min}, \texttt{light\_lb}, \texttt{uniform}, \texttt{five\_state}, \texttt{refute}) & \texttt{LatentWitness.lean} & Mechanized in Lean~4.33.0 (\texttt{--trust=0}), 1 module, 88 decls, 53 theorems \\
+Quantitative bound $\Rdet(\varepsilon^*)>10^{-5}$ & Section~\ref{sec:five-state}, \texttt{verify\_numbers.py} & Manuscript proof + 50-digit \texttt{Decimal} check \\
+Proposition~\ref{prop:minimality} (minimality, $m<n-1$, 8-atom law) & Section~\ref{sec:minimality}, \texttt{verify\_numbers.py} & Manuscript proof; $m=1\dots 5$ checked in Python \\
+Theorem~\ref{thm:dilution} (dilution, $C(P^s)=C(P)$, KL test) & Section~\ref{sec:dilution} & Manuscript proof \\
+Theorem~\ref{thm:visible} (visible components, entropy expansion, ribbon) & Section~\ref{sec:visible} & Manuscript proof \\
+Proposition~\ref{prop:asymptotics} (cycle ODE, quadrature, small-noise binary) & Section~\ref{sec:asymptotics}, \texttt{verify\_numbers.py} & Manuscript proof; quadrature checked in Python \\
+\bottomrule
+\end{tabular}
+\caption{Formalization boundary and proof map for all results in this paper.}
+\label{tab:proof-map}
+\end{table}
+
+\section{Problem Formulation and Zero-Cost Support Geometry}\label{sec:setup}
+
+Throughout this paper all logarithms are natural (information is measured in nats), with the convention $0\log 0=0$. Let $X=(X_1,\dots,X_n)$ be a random vector taking values in a finite product alphabet $\mathcal{X}_1\times\dots\times\mathcal{X}_n$ with joint law $P$ and support $\supp(P)=\{x:P(x)>0\}$. Fix an integer deletion budget $1\le m<n$. For each subset $D\subseteq\{1,\dots,n\}$ of cardinality $|D|=m$, write $X_D=(X_i)_{i\in D}$ for the deleted coordinates and $V_D=X_{-D}=(X_i)_{i\notin D}$ for the surviving view.
+
+\begin{definition}[Separation and redundancy costs]
+For any finite random variable $W$ jointly distributed with $X$ (with arbitrary coupling and arbitrary finite output alphabet $\mathcal{W}$), define its \emph{separation error} (conditional total correlation \cite{watanabe1960}), \emph{stochastic redundancy}, and \emph{deterministic redundancy} by
+\begin{align*}
+T(W) &\;:=\; \TC(X\mid W) \;=\; \sum_{i=1}^n H(X_i\mid W) - H(X\mid W) \;\ge\; 0, \\
+\rsto(W) &\;:=\; \max_{|D|=m} I(W;X_D\mid X_{-D}), \\
+\rdet(W) &\;:=\; \max_{|D|=m} H(W\mid X_{-D}).
+\end{align*}
+For every separation budget $\varepsilon\ge 0$, define the optimal rate curves
+\[
+\Rsto(\varepsilon) \;:=\; \inf\bigl\{\rsto(Y): T(Y)\le\varepsilon\bigr\}, \qquad
+\Rdet(\varepsilon) \;:=\; \inf\bigl\{\rdet(Z): T(Z)\le\varepsilon\bigr\},
+\]
+where both infima range over all finite alphabets $\mathcal{W}$ and all joint distributions on $(X,W)$ with marginal $P$.
+\end{definition}
+
+Since $H(W\mid X_{-D}) = I(W;X_D\mid X_{-D}) + H(W\mid X) \ge I(W;X_D\mid X_{-D})$, we always have $0\le \Rsto(\varepsilon)\le \Rdet(\varepsilon)$. Define the \emph{conversion price} of a law $P$ to be
+\[
+C(P) \;:=\; \inf\Bigl\{C\ge 0 : \Rdet\bigl(\varepsilon+C\Rsto(\varepsilon)\bigr)\le C\Rsto(\varepsilon)\text{ for all }\varepsilon\ge 0\Bigr\} \in [0,\infty].
+\]
+
+\paragraph{Zero-cost support graph.}
+Form an undirected graph on $\supp(P)$ by joining two support atoms $x,x'\in\supp(P)$ whenever they agree on some surviving view $V_D$ ($|D|=m$), equivalently whenever their Hamming distance satisfies $d_H(x,x')\le m$. Let $K=K(X)$ denote the connected-component label of $X$ in this graph. This generalizes the G\'acs--K\"orner--Witsenhausen common part \cite{gacskorner1973,witsenhausen1975} from $n=2,m=1$ to general $(n,m)$:
+\begin{itemize}[leftmargin=1.5em]
+\item $\rdet(Z)=0$ if and only if $Z$ is almost surely a deterministic function of $V_D$ for every $|D|=m$, i.e., $Z$ is constant on every connected component ($Z=f(K)$).
+\item $\rsto(Y)=0$ if and only if $I(Y;X_D\mid V_D)=0$ for every $|D|=m$, meaning the conditional distribution $P(Y\mid x)$ is constant on each fibre of every $V_D$, hence constant on each connected component ($Y\leftarrow K$, i.e., $Y\perp X\mid K$).
+\end{itemize}
+Let
+\[
+F \;:=\; \min_{L=f(K)} T(L)
+\]
+be the minimum separation error over the finitely many deterministic partitions of the component label $K$. For any zero-stochastic-cost channel $Y\leftarrow K$, the chain rule yields the exact identity
+\begin{equation}\label{eq:zero-cost-id}
+T(K) - T(Y) \;=\; H(K\mid Y) - \sum_{i=1}^n I(K;X_i\mid Y) \qquad (Y\leftarrow K).
+\end{equation}
+Indeed, since $Y\perp X\mid K$, we have $H(X\mid Y)=H(X,K\mid Y)-H(K\mid X,Y)=H(X\mid K)+H(K\mid Y)$ (as $K$ is a function of $X$), while $H(X_i\mid Y)=H(X_i\mid K)+I(K;X_i\mid Y)$ because $X_i\perp Y\mid K$. Subtracting the two gives \eqref{eq:zero-cost-id}. Notice that if a randomized channel $Y\leftarrow K$ makes $H(K\mid Y)$ strictly exceed $\sum_i I(K;X_i\mid Y)$, then $T(Y)<T(K)$ even while $\rsto(Y)=0$.
+
+\section{Five-State Refutation at Zero Stochastic Cost}\label{sec:five-state}
+
+We now construct the five-state counterexample for $n=3,m=1$ and prove Theorem~\ref{thm:five-state} following the exact structure mechanized in \texttt{LatentWitness.lean}.
+
+\subsection{Matrix representation and column functionals}
+
+Fix $n=3,m=1$ and define the five-string law $P$ on $\{0,1\}^3$ in units of $1/1536$, ordered as $000$, $011$, $101$, $110$, $111$:
+\[
+\mathrm{law} \;=\; (768,128,128,128,384), \qquad
+P(000)=\frac{1}{2},\quad P(011)=P(101)=P(110)=\frac{1}{12},\quad P(111)=\frac{1}{4}.
+\]
+Any finite coupling $J$ of $X$ with a finite label $W\in\{1,\dots,N\}$ is specified by $N$ nonnegative column vectors $w_z=(a_z,b_z,c_z,d_z,e_z)\in\R_{\ge 0}^5$ summing to $\sum_{z=1}^N w_z = \mathrm{law}$.
+
+Define the unnormalized fibre-entropy kernel $k(s,x):=x\log s - x\log x$ (with $k(s,0)=0$) and unnormalized binary entropy $\mathrm{bin}(x,y):=k(x+y,x)+k(x+y,y)$. Elementary calculus gives three properties (\texttt{k\_nonneg}, \texttt{endpoints}, \texttt{merge}, \texttt{bin\_merge} in \texttt{LatentWitness.lean}):
+\begin{enumerate}[leftmargin=1.5em]
+\item For $0\le x\le s$, $k(s,x)\ge 0$, with equality iff $x=0$ or $x=s$.
+\item For $s,t>0$ and $x,y\ge 0$, $k(s,x)+k(t,y)\le k(s+t,x+y)$ (proved by applying $\log u\le u-1$ at $r=(s+t)/(x+y)$).
+\item Consequently, $\mathrm{bin}(a,b)+\mathrm{bin}(c,d)\le\mathrm{bin}(a+c,b+d)$ for all $a,b,c,d\ge 0$.
+\end{enumerate}
+
+For a column $v=(a,b,c,d,e)$ with mass $m=a+b+c+d+e$, its unnormalized total-correlation contribution is
+\[
+\mathrm{tc}(v) \;:=\; \mathrm{bin}(a+b,c+d+e)+\mathrm{bin}(a+c,b+d+e)+\mathrm{bin}(a+d,b+c+e) - \sum_{u\in\{a,b,c,d,e\}} k(m,u).
+\]
+Expanding the joint entropy by bit~1 cancels $\mathrm{bin}(a+b,c+d+e)$, giving the identity
+\[
+\mathrm{tc}(a,b,c,d,e) \;=\; \mathrm{bin}(a+c,b+d+e)+\mathrm{bin}(a+d,b+c+e) - \bigl(\mathrm{bin}(a,b)+\mathrm{bin}(c,d+e)+\mathrm{bin}(d,e)\bigr),
+\]
+whence $\mathrm{tc}(v)\ge 0$ for all $v\ge 0$ by two applications of \texttt{bin\_merge} (\texttt{tc\_nonneg}).
+
+Each surviving two-bit view $V_i$ (deleting bit $i$) merges $111$ with its unique Hamming-distance-1 neighbour in $\{011,101,110\}$ into a fibre of mass $128+384=512$, while $000$ (mass $768$) and the remaining two neighbours (mass $128$ each) form singleton fibres. Thus the unnormalized conditional entropy $1536\,H(W\mid V_i)$ equals $\sum_z v_i(w_z)$, where
+\begin{align*}
+\mathrm{view}(a,b,c,d,e) &\;:=\; k(768,a)+k(512,b+e)+k(128,c)+k(128,d), \\
+v_1(v) &\;:=\; \mathrm{view}(a,b,c,d,e),\quad v_2(v):=\mathrm{view}(a,c,b,d,e),\quad v_3(v):=\mathrm{view}(a,d,b,c,e),
+\end{align*}
+and $1536\,H(W\mid X)=\sum_z \mathrm{full}(w_z)$ with $\mathrm{full}(v):=k(768,a)+k(128,b)+k(128,c)+k(128,d)+k(384,e)$. Putting $\mathrm{peak}(J):=\max_{i\in\{1,2,3\}}\sum_z v_i(w_z)$, the three exact functionals for any coupling $J$ are
+\[
+T(J)=\frac{1}{1536}\sum_z\mathrm{tc}(w_z),\qquad
+r^1_{\mathrm{det}}(J)=\frac{\mathrm{peak}(J)}{1536},\qquad
+r^1_{\mathrm{sto}}(J)=\frac{\mathrm{peak}(J)-\sum_z\mathrm{full}(w_z)}{1536}.
+\]
+Nonnegativity $r^1_{\mathrm{sto}}(J)\ge 0$ follows immediately from \texttt{merge} applied to $k(128,b)+k(384,e)\le k(512,b+e)$ (\texttt{soft\_nonneg}).
+
+\subsection{The witness channel and exact integer-power gaps}
+
+Define the two-column witness coupling $W^*$ (\texttt{witness} in \texttt{LatentWitness.lean}) with columns
+\[
+w_0^* = (765,0,0,0,0), \qquad w_1^* = (3,128,128,128,384).
+\]
+Equivalently, $W^*$ outputs $0$ on $000$ with probability $765/768=255/256$ and outputs $1$ on $000$ with probability $3/768=1/256$, while always outputting $1$ on $B=\{011,101,110,111\}$.
+
+\begin{lemma}[Zero stochastic cost and strict separation gaps; Lean \texttt{witness\_soft}, \texttt{split\_gap}, \texttt{const\_gap}]\label{lem:gaps}
+The witness $W^*$ satisfies $r^1_{\mathrm{sto}}(W^*)=0$, $1536\,T(W^*)=\mathrm{tc}(3,128,128,128,384)$, and
+\begin{equation}\label{eq:strict-chain}
+\mathrm{tc}(3,128,128,128,384) \;<\; \mathrm{tc}(0,128,128,128,384) \;<\; \mathrm{tc}(768,128,128,128,384).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For $w_0^*=(765,0,0,0,0)$, $b=c=d=e=0$, so $v_i(w_0^*)=\mathrm{full}(w_0^*)=k(768,765)$. For $w_1^*=(3,128,128,128,384)$, $b+e=512$ and $b=128,e=384$ fill their fibres completely, so $k(512,512)=k(128,128)=k(384,384)=0$ and $v_i(w_1^*)=\mathrm{full}(w_1^*)=k(768,3)$. Hence $\mathrm{peak}(W^*)=\sum_z\mathrm{full}(w_z)$ and $r^1_{\mathrm{sto}}(W^*)=0$. Also $\mathrm{tc}(765,0,0,0,0)=0$, giving $1536\,T(W^*)=\mathrm{tc}(w_1^*)$.
+
+To prove the two strict inequalities in \eqref{eq:strict-chain} without floating-point approximation, expand every term as an integer linear combination of natural logarithms and exponentiate:
+\begin{align*}
+\mathrm{tc}(3,128,128,128,384) < \mathrm{tc}(0,128,128,128,384)
+&\iff 771^{514}\cdot 128^{128}\cdot 3 \;<\; 768^{512}\cdot 131^{131}, \\
+\mathrm{tc}(0,128,128,128,384) < \mathrm{tc}(768,128,128,128,384)
+&\iff 768^{2}\cdot 896^{7} \;<\; 1536^{8}\cdot 128.
+\end{align*}
+Both inequalities between exact positive integers are certified directly by kernel reduction (\texttt{decide +kernel}) in \texttt{LatentWitness.lean} and independently verified in \texttt{verify\_numbers.py}.
+\end{proof}
+
+Table~\ref{tab:five-state} compares the constant label, the component partition $K$, and the witness $W^*$ on this five-state law.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Label $W$ & $\TC(X\mid W)$ (nats) & $r^1_{\mathrm{sto}}(W)$ (nats) & $r^1_{\mathrm{det}}(W)$ (nats) \\
+\midrule
+Constant label (1 column: $\mathrm{law}$) & $0.723205954968$ & $0$ & $0$ \\
+Component label $K$ (columns $A,B$) & $0.054615150852$ & $0$ & $0$ \\
+Randomized witness $W^*$ ($\delta=1/256$) & $0.052269676968$ & $0$ & $0.012779730022$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact separation and redundancy values on the five-state law $P=(768,\allowbreak 128,\allowbreak 128,\allowbreak 128,\allowbreak 384)/1536$, computed to 50 digits and verified in \texttt{verify\_numbers.py}.}
+\label{tab:five-state}
+\end{table}
+
+\subsection{Single-column compactness and uniform lower bound}
+
+The main challenge in proving $R^1_{\mathrm{det}}(\varepsilon^*)>0$ is that the infimum ranges over \emph{all} finite label counts $N\ge 1$ and arbitrary couplings, so compactness on a fixed simplex does not directly apply. The key idea in \texttt{LatentWitness.lean} is to reduce the global coupling bound to a \emph{single-column} inequality charged against the $111$-mass $e=\mathrm{last}(v)$ of each column.
+
+Define the total view charge of a column $v=(a,b,c,d,e)$ by $\mathrm{charge}(v):=v_1(v)+v_2(v)+v_3(v)$. Dropping nonnegative singleton terms gives
+\begin{equation}\label{eq:charge-lb}
+k(768,a)+k(512,b+e)+k(512,c+e)+k(512,d+e) \;\le\; \mathrm{charge}(v)
+\end{equation}
+for all $0\le v\le\mathrm{law}$. Split every column of a feasible coupling $W$ (with $T(W)\le T(W^*)$) into two regimes according to its $111$-mass $e\in[0,384]$:
+\begin{itemize}[leftmargin=1.5em]
+\item \textbf{Heavy columns ($e\ge 192$):} Because $\mathrm{tc}(w_z)\ge 0$ for every column, feasibility $T(W)\le T(W^*)$ implies $\mathrm{tc}(v)\le 1536\,T(W^*)=\mathrm{tc}(w_1^*)$. On the compact set
+\[
+\mathcal{K} \;:=\; \bigl\{v\in\R^5 : 0\le v\le\mathrm{law},\; e\ge 192,\; \mathrm{tc}(v)\le\mathrm{tc}(w_1^*)\bigr\},
+\]
+which is nonempty (since $w_1^*\in\mathcal{K}$), suppose $\mathrm{charge}(v)=0$. By \eqref{eq:charge-lb} and \texttt{endpoints}, $k(512,b+e)=0$ forces $b+e\in\{0,512\}$; since $e\ge 192>0$ and $b\le 128,e\le 384$, we must have $b=128$ and $e=384$. Identically $c=128$ and $d=128$. Finally $k(768,a)=0$ forces $a\in\{0,768\}$, so $v$ is either $(0,128,128,128,384)$ or $\mathrm{law}$, both of which violate $\mathrm{tc}(v)\le\mathrm{tc}(w_1^*)$ by Lemma~\ref{lem:gaps}. By continuity of $\mathrm{charge}$ on the compact set $\mathcal{K}$, there exists $u>0$ such that $\mathrm{charge}(v)\ge u$ for all $v\in\mathcal{K}$ (\texttt{heavy\_min}).
+\item \textbf{Light columns ($e\le 192$):} Here $b+e\le 128+192=320$, so $512/(b+e)\ge 8/5$ and hence $\log(512/(b+e))\ge 1 - (b+e)/512 \ge 3/8 > 1/4$. Therefore
+\[
+\mathrm{charge}(v) \;\ge\; k(512,b+e) \;=\; (b+e)\log\frac{512}{b+e} \;\ge\; \frac{b+e}{4} \;\ge\; \frac{e}{4}
+\]
+(\texttt{light\_lb}).
+\end{itemize}
+
+Setting $c:=\min(u/384,1/4)>0$, every column $v$ of any coupling $W$ with $T(W)\le T(W^*)$ satisfies $\mathrm{charge}(v)\ge c\cdot\mathrm{last}(v)$. Summing over all $z\in\{1,\dots,N\}$ and using the marginal constraint $\sum_z \mathrm{last}(w_z)=384$ yields
+\[
+3\,\mathrm{peak}(W) \;\ge\; \sum_{z=1}^N \mathrm{charge}(w_z) \;\ge\; 384\,c,
+\qquad\text{so}\qquad
+r^1_{\mathrm{det}}(W) \;=\; \frac{\mathrm{peak}(W)}{1536} \;\ge\; \frac{c}{12} \;>\; 0,
+\]
+independently of the number of labels $N$ (\texttt{uniform}). This immediately yields our first main theorem.
+
+\begin{maintheorem}[Five-state zero-redundancy refutation; Lean \texttt{five\_state}, \texttt{refute}]\label{thm:five-state}
+For the five-state law $P=(768,128,128,128,384)/1536$ on $\{0,1\}^3$ with deletion budget $m=1$, let $\varepsilon^*=T(W^*)\approx 0.052270\text{ nats}$. Then:
+\begin{enumerate}[leftmargin=1.5em]
+\item $\varepsilon^*\ge 0$, $R^1_{\mathrm{sto}}(\varepsilon^*)=0$, and $R^1_{\mathrm{det}}(\varepsilon^*)>0$.
+\item For every real constant $C\in\R$, the inequality $R^1_{\mathrm{det}}(\varepsilon + C R^1_{\mathrm{sto}}(\varepsilon))\le C R^1_{\mathrm{sto}}(\varepsilon)$ fails at $\varepsilon=\varepsilon^*$.
+\end{enumerate}
+\end{maintheorem}
+
+\subsection{Explicit quantitative lower bound}\label{sec:quant-lb}
+
+The analytical identity \eqref{eq:zero-cost-id} also supplies an explicit numerical lower bound on $R^1_{\mathrm{det}}(\varepsilon^*)$ without invoking compactness. On $W^*$, the mislabeled mass $P(000,W^*=B)=\delta/2$ with $\delta=1/256$ contributes at least $(\delta/2)\log(1/\delta)$ to $H(K\mid W^*)$, while for each bit $i$, replacing the mixture $P(X_i\mid W^*=B)$ by the reference law $P(X_i\mid K=B)$ (which assigns probability $1/6$ to $0$ and $5/6$ to $1$) upper bounds $I(K;X_i\mid W^*)$ by $(\delta/2)\log 6$. Hence
+\[
+T(K) - T(W^*) \;\ge\; \frac{\delta}{2}\bigl(\log(1/\delta) - 3\log 6\bigr) \;=\; \frac{\log(256/216)}{512} \;\approx\; 3.3183\times 10^{-4}\text{ nats}.
+\]
+(The exact gap is $2.3455\times 10^{-3}\text{ nats}$.) By the Small-Cost Lemma proved in Section~\ref{sec:dilution}, any coupling $Z$ with $r^1_{\mathrm{det}}(Z)\le u=10^{-5}<\min_x P(x)/2=1/24$ induces a unique modal partition $L=f(K)$ with disagreement probability $q=\Prb(Z\neq L)\le u$ and satisfies
+\[
+F - T(Z) \;\le\; 2u(1+\log 12) + h(u) + u\log 5 \;\approx\; 2.1092\times 10^{-4}\text{ nats} \;<\; \frac{\log(256/216)}{512},
+\]
+where $h(q)=-q\log q-(1-q)\log(1-q)$ is binary entropy. Therefore $R^1_{\mathrm{det}}(\varepsilon^*)>10^{-5}\text{ nats}$.
+
+\section{Minimality, General Deletion Budgets, and Equal Zero-Cost Optima}\label{sec:minimality}
+
+To delineate the exact boundary of zero-redundancy obstructions, call the connected components of $\supp(P)$ \emph{visible} if there exist single-site functions $U_i=u_i(X_i)$, each constant within every component, whose tuple $(U_1,\dots,U_n)$ determines $K$. Under visibility, every coupling satisfies
+\[
+\sum_{i=1}^n I(K;X_i\mid Y) \;\ge\; \sum_{i=1}^n H(U_i\mid Y) \;\ge\; H(K\mid Y),
+\]
+so \eqref{eq:zero-cost-id} gives $T(Y)\ge T(K)$ for all $Y\leftarrow K$, and Theorem~\ref{thm:visible} below shows that $C(P)<\infty$. Visibility always holds when $\supp(P)$ is connected or when $m=n-1$ (since any two atoms sharing a single coordinate lie in the same component, so each site's symbol set is disjoint across components).
+
+\begin{proposition}[Support minimality, general $m<n-1$, and equal zero-cost optima]\label{prop:minimality}
+\leavevmode
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Five support atoms are minimal.} Every finite law $P$ with $|\supp(P)|\le 4$ has visible connected components for every deletion budget $1\le m<n$, hence $C(P)<\infty$.
+\item \textbf{Extension to every $1\le m<n-1$.} For every $n\ge 3$ and $1\le m<n-1$, put $k=m+2\le n$, pad $n-k$ coordinates by constants, and assign on $\{0,1\}^k$ mass $1/2$ to $0^k$, mass $1/4$ to $1^k$, and mass $1/(4k)$ to each of the $k$ weight-$(k-1)$ neighbours of $1^k$. Flipping $0^k\mapsto B$ with any $0<\delta<(2k)^{-k}$ yields a binary witness $W^*$ with $\rsto(W^*)=0$, $T(W^*)<T(K)=F$, and $\Rdet(T(W^*))>0$, so $C(P)=\infty$.
+\item \textbf{Equal zero-cost optima do not force a finite price.} For $n=3,m=1$, take $B=\{011,\allowbreak 101,\allowbreak 110,\allowbreak 111\}$ and $A=\{000,\allowbreak 002,\allowbreak 022,\allowbreak 222\}$, each with conditional masses $(1/6, 1/6, 1/6, 1/2)$ and total component mass $1/2$. Then $\inf_{\rsto(Y)=0} T(Y)=\inf_{\rdet(Z)=0} T(Z)=T(K)$, yet $C(P)=\infty$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) If $K=X$ (all singletons), use all sites $u_i(x_i)=x_i$; if there is one component, use no sites. With one pair and remaining singletons, discard the at most $m$ coordinates where the pair differs; no cross-component pair can agree on all remaining sites (else their Hamming distance would be $\le m$), so the remaining sites distinguish all components. With two pairs, some site must have disjoint symbol sets between the pairs: otherwise, drawing one atom uniformly from each pair yields expected Hamming distance at most half the sum of their internal distances (a coordinate varying in one pair mismatches with probability $1/2$, and one varying in both with probability $\le 1$), which is at most $m$, forcing a cross-component edge. Finally, with a triple and a singleton $s$, choose a centre $x_0$ of the triple adjacent to both other triple members $x_1,x_2$. Let $d=d_H(x_0,s)>m$. If $x_1$ matches $s$ on $a$ of those $d$ coordinates, then $d_H(x_1,s)\le (d-a)+(m-a)=d+m-2a$; since $d_H(x_1,s)>m$, we have $2a<d$. The same holds for $x_2$, so $x_1$ and $x_2$ together match $s$ on strictly fewer than $d$ of the $d$ coordinates, leaving a site whose value on $s$ never occurs in the triple.
+
+(2) The cross-component Hamming distance between $0^k$ and every string in $B$ is at least $k-1=m+1>m$, while every weight-$(k-1)$ string is at distance $1\le m$ from $1^k$. Under $K=A$ each active bit has bias $0$; under $K=B$ each active bit has bias $1-1/(2k)$. By Pinsker's inequality, $\sum_{i=1}^k I(K;X_i)\ge 2k\bigl(\frac{1}{2}(1-\frac{1}{2k})\bigr)^2 > \log 2$ for all $k\ge 3$, so $F=T(K)<T(\text{const})$. Flipping $0^k\mapsto B$ with probability $\delta<(2k)^{-k}$ yields $\rsto(W^*)=0$ and, by the same reference-law bound as Section~\ref{sec:quant-lb}, $T(K)-T(W^*)\ge (\delta/2)\bigl(\log(1/\delta)-k\log(2k)\bigr)>0$. Applying the Small-Cost Lemma of Section~\ref{sec:dilution} gives $\Rdet(T(W^*))>0$.
+
+(3) On the eight-atom law, $A$ and $B$ are connected internally (consecutive path steps differ in one bit) and at cross-component Hamming distance $\ge 2>1$. Each coordinate $X_i$ takes value $2$ only in $A$ and value $1$ only in $B$, each with conditional probability $\ge 1/2$ inside its component. Hence for any $Y\leftarrow K$, thinning each site's nonzero readout to an independent $1/2$-erasure channel on $K$ yields $I(K;X_i\mid Y)\ge \frac{1}{2}H(K\mid Y)$ for each $i=1,2,3$. By \eqref{eq:zero-cost-id}, $T(K)-T(Y)\le -\frac{1}{2}H(K\mid Y)\le 0$, so the zero-cost stochastic and deterministic optima coincide at $T(K)=F$. Now define $Y_\delta$ by reporting $K$ except flipping $000\mapsto B$ with probability $\delta>0$, moving mass $q=\delta/12$. Because $000$ is distinguishable from $B$ only through $K$ and shares views inside $A$, we have
+\[
+r^1_{\mathrm{sto}}(Y_\delta) \;\le\; I(X;Y_\delta\mid K) \;=\; \frac{1}{2}h(\delta/6)-\frac{1}{12}h(\delta) \;=\; O(q).
+\]
+Meanwhile,
+\[
+T(K)-T(Y_\delta) \;=\; H(K\mid Y_\delta)-\sum_{i=1}^3 I(K;X_i\mid Y_\delta) + \sum_{i=1}^3 I(X_i;Y_\delta\mid K) - I(X;Y_\delta\mid K).
+\]
+The first term is at least $q\log(1/(2q))$ while each subtracted $I(K;X_i\mid Y_\delta)$ is at most $q\log 6$ and $I(X;Y_\delta\mid K)=O(q)$, giving $T(K)-T(Y_\delta)\ge q\log(1/q)-O(q)$. Sending $\delta\downarrow 0$ makes $(F-T(Y_\delta))/r^1_{\mathrm{sto}}(Y_\delta)\to\infty$, so $C(P)=\infty$ by Theorem~\ref{thm:dilution}.
+\end{proof}
+
+\section{Exact Law-Dependent Price, Dilution, Tensorization, and KL-Convexity}\label{sec:dilution}
+
+We now characterize the exact price $C(P)\in[0,\infty]$ for an arbitrary finite law $P$.
+
+\begin{lemma}[Small-Cost Lemma]\label{lem:small-cost}
+Fix a finite law $P$ and deletion budget $1\le m<n$. Uniformly over all finite output alphabets, as $u\downarrow 0$, every coupling $Z$ with $\rdet(Z)\le u$ satisfies $\rsto(Z)=o_P(u)$ and $F-T(Z)\le u+o_P(u)$.
+\end{lemma}
+
+\begin{proof}
+Let $p=\min_{x\in\supp(P)} P(x)>0$. If $\rdet(Z)\le u$, then for every deletion $D$ and every positive-probability view $v$ of $V_D$, $H(Z\mid V_D=v)\le u/P(v)$. Writing $e_v=1-\max_z P(z\mid V_D=v)$, the elementary bound $e_v\le H(Z\mid V_D=v)$ (since $-\log(1-e_v)\ge e_v$) gives $e_v\le u/P(v)$. On each constituent atom $x\in\supp(P)$ with $V_D(x)=v$, the modal label of $v$ has conditional error at most $u/P(x)\le u/p$. For $u<p/2$, this modal label is the unique mode on $x$ and therefore agrees across every edge of the support graph, defining a deterministic partition $L=f(K)$ of the components.
+
+Let $q=\Prb(Z\neq L)$. Averaging $e_v\le H(Z\mid V_D=v)$ over any one view gives $q\le u$. Conditioning on $X$, every atom $x$ has error $q_x=\Prb(Z\neq L(x)\mid X=x)\le q/p$, so for $q<p/e$,
+\[
+u \;\ge\; H(Z\mid X) \;\ge\; \sum_x P(x) q_x \log(1/q_x) \;\ge\; q\log(p/q),
+\]
+forcing $q=o_P(u)$. Next bound $I(X;Z\mid L)$: nonmodal outputs ($Z\neq L$) contribute at most $q\log(1/p)$ via the reference-law divergence bound against $P(X\mid L)$; at each modal output $Z=l$ inside $L=l$, the posterior density ratio $P(x\mid L=l,Z=l)/P(x\mid L=l)$ is at most $1/P(Z=l\mid L=l)$, contributing at most $\sum_l P(L=l) P(Z\neq l\mid L=l)=q$. Since $L$ is determined by every surviving view $V_D$,
+\[
+\rsto(Z) \;=\; \max_{|D|=m} I(Z;X_D\mid V_D) \;\le\; I(X;Z\mid L) \;\le\; q\bigl(1+\log(1/p)\bigr) \;=\; o_P(u).
+\]
+By Fano's inequality (decoding $L$ as $Z$ when no error occurs), $H(L\mid Z)\le h(q)+q\log|\supp(P)|\le u+O_P(q)$. Expanding conditional entropies and using $I(X_i;Z\mid L)\le I(X;Z\mid L)$ yields
+\[
+F - T(Z) \;\le\; T(L) - T(Z) \;=\; \sum_{i=1}^n I(X_i;Z\mid L) - I(X;Z\mid L) + H(L\mid Z) \;\le\; (n-1)I(X;Z\mid L) + H(L\mid Z),
+\]
+which is at most $u+o_P(u)$ (and explicitly at most $2u(1+\log 12)+h(u)+u\log 5$ for $n=3,p=1/12,|\supp(P)|=5$ since $q\le u$, confirming Section~\ref{sec:quant-lb}).
+\end{proof}
+
+\begin{maintheorem}[Exact price, dilution, tensorization, and KL-convexity certificate]\label{thm:dilution}
+Let $P$ be any finite law on $X=(X_1,\dots,X_n)$ and $1\le m<n$. Let $L$ be any zero-cost partition of $K$ attaining $F=\min_{L'=f(K)} T(L')$.
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Dilution identity.} The infimal multiplier $C(P)\in[0,\infty]$ satisfies
+\begin{equation}\label{eq:exact-price}
+C(P) \;=\; \inf\bigl\{S\ge 0 : F - T(Y) \le S\,\rsto(Y)\text{ for all finite couplings }Y\bigr\}.
+\end{equation}
+Whenever $C(P)<\infty$, the single fixed zero-cost partition $L$ itself certifies \eqref{eq:conjecture} at $C=C(P)$ for every $\varepsilon\ge 0$.
+\item \textbf{Tensorization.} For any integer $s\ge 1$, let $P^s$ be the law of $s$ independent copies $(X^1,\dots,X^s)$ grouped coordinatewise (so deleting $D$ removes $X_D^1,\dots,X_D^s$). Then $C(P^s)=C(P)$, including when both sides are $\infty$.
+\item \textbf{Auxiliary-free KL-convexity test.} For each $x$ in block $l$ of $L$, write $P_l=P(\cdot\mid L=l)$,
+\[
+v(x) \;:=\; \log\frac{P_l(x)}{\prod_{i=1}^n P_{l,i}(x_i)}, \qquad d_D(Q) \;:=\; \KL(Q\|P) - \KL(Q_{V_D}\|P_{V_D}).
+\]
+Then $C(P)\le c<\infty$ if and only if there exists a probability vector $w=(w_D)_{|D|=m}$ on deletions such that
+\begin{equation}\label{eq:kl-test}
+\E_Q[v] - \TC(Q) \;\le\; c \sum_{|D|=m} w_D\, d_D(Q) \qquad\text{for every probability law }Q\text{ on }\supp(P).
+\end{equation}
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}
+(1) If $F-T(Y)\le S\rsto(Y)$ for all $Y$, then for any $\varepsilon\ge 0$ and any $Y$ with $T(Y)\le\varepsilon$, the fixed label $L$ has $\rdet(L)=0\le S\rsto(Y)$ and $T(L)=F\le \varepsilon+S\rsto(Y)$; taking the infimum over feasible $Y$ yields $C(P)\le S$. Conversely, suppose $C<\infty$ satisfies \eqref{eq:conjecture} for all $\varepsilon\ge 0$. Given any coupling $Y$ and any $t\in(0,1)$, form the diluted coupling $Y_t$ that selects $Y$ with independent probability $t$ and $L$ with probability $1-t$, appending the branch bit to the label. Then $T(Y_t)=F-t(F-T(Y))$ and $\rsto(Y_t)=t\rsto(Y)$. By \eqref{eq:conjecture} at $\varepsilon=T(Y_t)$ and monotonicity, there exists a coupling $Z_t$ with
+\[
+\rdet(Z_t) \;\le\; C t\rsto(Y) + t^2, \qquad T(Z_t) \;\le\; F - t\bigl(F-T(Y)\bigr) + C t\rsto(Y).
+\]
+Applying Lemma~\ref{lem:small-cost} to $Z_t$ gives $F-T(Z_t)\le C t\rsto(Y)+t^2+o_P(t)$ and $\rsto(Z_t)=o_P(t)$. Combining the two inequalities yields $t(F-T(Y))\le 2C t\rsto(Y)+o_P(t)$, so dividing by $t$ and sending $t\downarrow 0$ gives the universal bound $F-T(Y)\le 2C\rsto(Y)$ for every $Y$ (including $\rsto(Y)=0$). Applying this universal bound back to $Z_t$ sharpens $F-T(Z_t)\le 2C\rsto(Z_t)=o_P(t)$. Substituting into $T(Z_t)\le F-t(F-T(Y))+C t\rsto(Y)$ and dividing by $t\downarrow 0$ yields $F-T(Y)\le C\rsto(Y)$.
+
+(2) Write $T_s,r_s,F_s$ for the grouped $s$-copy quantities. Given any grouped coupling $Y$, let $J\sim\mathrm{Unif}\{1,\dots,s\}$ independently and define the single-copy label $U=(J,Y,X^{<J})$ for $X^J$. By the chain rule and conditioning singleton entropies on all past coordinates rather than only their own past, $s T(U)\le T_s(Y)$. For each deletion $D$, expanding $I(Y;X_D^1,\dots,X_D^s\mid V_D^1,\dots,V_D^s)=\sum_{j=1}^s I(X_D^j;Y\mid X_D^{<j},V_D^1,\dots,V_D^s)$ and moving independent future views into the message gives $s\rsto(U)\le r_s(Y)$. Let $G=\inf_{\rsto(Y)=0} T(Y)$. The grouped zero-cost stochastic optimum equals $sG$. For any grouped zero-cost partition $L_s$, each chain term conditioned on the past is at least $G$, and the final term is at least $F$ (fixing $X^{<s}$ makes $L_s$ a partition of the last component), so $F_s\ge (s-1)G+F$. Thus $G<F$ forces $C(P)=C(P^s)=\infty$. Otherwise $G=F$, product partitions give $F_s=sF$, and the single-copy inequalities transfer any finite $C(P)$ to $C(P^s)\le C(P)$. Conversely, pairing one arbitrary coupling on copy~1 with $s-1$ independent copies of $L$ gives $C(P^s)\ge C(P)$.
+
+(3) Averaging \eqref{eq:kl-test} over posteriors $Q=P(\cdot\mid Y=y)$ uses $\E_P[v]=F$, $\E_Y[\TC(P(\cdot\mid Y))]=T(Y)$, and $\E_Y[d_D(P(\cdot\mid Y))]=I(Y;X_D\mid V_D)$ to give $F-T(Y)\le c\sum_D w_D I(Y;X_D\mid V_D)\le c\rsto(Y)$, proving sufficiency. Conversely, if $C(P)\le c$, the set of attainable vectors $\bigl(F-T(Y)-c I(Y;X_D\mid V_D)\bigr)_{|D|=m}$ is convex (by time-sharing) and disjoint from the strictly positive orthant. Separating hyperplane gives nonnegative weights $w_D$ summing to $1$ such that $\E_Y[g(P(\cdot\mid Y))]\ge F$ for every posterior decomposition of $P$, where $g(Q):=\TC(Q)+c\sum_D w_D d_D(Q)$. Thus the lower convex envelope of $g$ at $P$ equals $F$ (attained by the mixture of block laws $P_l$). Because $P$ lies in the relative interior of the simplex on $\supp(P)$, $g$ admits a supporting affine minorant $\E_Q[a]\le g(Q)$ touching $P$ (hence touching every $P_l$). On the face supported on block $l$, every $d_D(Q)$ has minimum zero at $P_l$, while $\TC(Q)$ has directional derivative $\E_{\Delta Q}[v]$ at $P_l$. Therefore $a-v$ is constant on each block $l$, and $\E_{P_l}[a]=\TC(P_l)=\E_{P_l}[v]$ sets that constant to zero, proving \eqref{eq:kl-test}.
+\end{proof}
+
+\section{Visible Components, Entropy Expansion, and Two-Variable Ribbons}\label{sec:visible}
+
+When connected components are visible from single-site readouts, appending $K$ to any coupling $Y$ preserves $\rsto$ and weakly lowers $T(Y)$, since $T(Y)-T(Y,K)=\sum_i I(K;X_i\mid Y)-H(K\mid Y)\ge 0$. Thus $F=T(K)$, and \eqref{eq:kl-test} decouples across components $k$ with a single weight vector $w$: writing $D=\KL(Q\|P_k)$, $D_i=\KL(Q_i\|P_{k,i})$, and $D_{V_J}=\KL(Q_{V_J}\|P_{k,V_J})$ for any $Q$ supported on component $k$, the exact condition $C(P)\le c$ reads
+\begin{equation}\label{eq:visible-test}
+\sum_{i=1}^n D_i - D \;\le\; c \sum_{|J|=m} w_J (D - D_{V_J}) \qquad\text{for all components }k\text{ and }Q\ll P_k.
+\end{equation}
+Define the component \emph{relative-entropy factorization constant} (cf.\ \cite{caputoparisi2021})
+\[
+\alpha \;:=\; \inf_{k:\,|\mathrm{comp}(k)|>1}\;\inf_{Q\ll P_k,\,Q\neq P_k} \frac{\mathrm{avg}_{|J|=m} (D - D_{V_J})}{D},
+\]
+and the smallest component \emph{spectral gap} $\gamma$ of the random fibre-resampling chain:
+\[
+\gamma \;:=\; \inf_{k:\,|\mathrm{comp}(k)|>1}\;\inf_{\Var_{P_k}(f)>0} \frac{\mathrm{avg}_{|J|=m}\,\E_{P_k}\bigl[\Var_{P_k}(f\mid V_J)\bigr]}{\Var_{P_k}(f)}.
+\]
+
+\begin{maintheorem}[Visible components, entropy expansion, and two-variable ribbon]\label{thm:visible}
+Suppose $P$ has visible connected components and at least one nonsingleton component (if all components are singletons, $C(P)=0$). Let $p_*=\min_{k,x\in k} P_k(x)>0$.
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{Entropy factorization bounds.} $\alpha>0$, and $C(P)\le (n-1)/\alpha<\infty$. When $m=n-1$,
+\[
+\frac{n-1}{n\alpha} - 1 \;\le\; C(P) \;\le\; \frac{n-1}{\alpha} - n,
+\]
+with the upper bound exact whenever $P$ is invariant under a transitive permutation group on $\{1,\dots,n\}$.
+\item \textbf{Spectral comparison.} $\alpha$ and $\gamma$ satisfy
+\[
+\frac{\gamma}{2\bigl(2+\log(1/p_*)\bigr)} \;\le\; \alpha \;\le\; \gamma.
+\]
+The logarithmic factor in $1/p_*$ is necessary: on two bits with $A\sim\mathrm{Bern}(s)$ and $B$ copying $A$ except refreshing independently from $\mathrm{Bern}(s)$ with probability $a$ ($0<s\le a\le 1/2$), $\gamma=a/2$ is fixed as $s\downarrow 0$, yet $C(P)\ge \frac{\log(1/s)}{-\log(1-a+as)}-1=\Theta(\log(1/p_*)/\gamma)$.
+\item \textbf{Exact two-variable ribbon formula.} For $n=2,m=1$ with variables $(A,B)$, let
+\[
+R_k \;:=\; \bigl\{(\lambda,\mu)\in[0,1]^2 : \lambda D_A + \mu D_B \le D\text{ for all }Q\ll P_k\bigr\}, \qquad
+M \;:=\; \max\Bigl\{\lambda+\mu : (\lambda,\mu)\in\bigcap_k R_k\Bigr\}.
+\]
+Then $C(P)=\frac{1}{M-1}-1$ exactly, and $\frac{1}{2\alpha}-1\le C(P)\le \frac{1}{\alpha}-2$. In particular, for a balanced binary bit-flip channel $A\sim\mathrm{Bern}(1/2)$, $B=A\oplus\mathrm{Bern}(p)$ ($0<p\le 1/2$), $C(P)=(1-2p)/p$ exactly.
+\end{enumerate}
+\end{maintheorem}
+
+\begin{proof}
+(1) By data processing, $D_i\le D$ for every $i$, so $\sum_i D_i - D \le (n-1)D$. Choosing uniform weights $w_J=1/\binom{n}{m}$ in \eqref{eq:visible-test} gives $C(P)\le (n-1)/\alpha$. When $m=n-1$, each surviving view $V_J$ is a single coordinate, so $\sum_i D_i - D = (n-1)D - \sum_{|J|=n-1}(D-D_{V_J})$. Comparing the uniform average with the maximum over weights gives both inequalities; averaging $w$ over a transitive site-permutation invariance group yields uniform weights as optimal. Positivity of $\alpha$ follows from (2) and $\gamma>0$ (connectivity forces any function with zero fibre variance on every view to be constant on the component, so compactness on the unit variance sphere gives $\gamma>0$).
+
+(2) For $Q\ll P_k$, set $f=\sqrt{dQ/dP_k}$. On each fibre of $V_J$, relative entropy dominates squared Hellinger distance $\sum(\sqrt{p}-\sqrt{q})^2$, so weighting by $Q_{V_J}$ yields $D-D_{V_J}\ge \E_{P_k}[\Var_{P_k}(f\mid V_J)]$. For $0\le x\le 1/\sqrt{p_*}$, the second derivative of $x^2\log x^2 - x^2 + 1$ is bounded by $2(2+\log(1/p_*))$ on $[0,1/\sqrt{p_*}]$, giving $D=\E[f^2\log f^2 - f^2 + 1]\le (2+\log(1/p_*))\E[(f-1)^2]\le 2(2+\log(1/p_*))\Var(f)$ (since $\E[f]\le 1$). Combining gives $\alpha\ge \gamma/[2(2+\log(1/p_*))]$. Expanding $dQ/dP_k=1+tg$ ($t\to 0$, $\E[g]=0$) to second order yields $\alpha\le\gamma$. For the counterexample with $A\sim\mathrm{Bern}(s)$ and refresh probability $a$, the maximal correlation is $\rho=1-a$ (hence $\gamma=(1-\rho)/2=a/2$), while placing $Q$ on $(1,1)$ gives $D_A=D_B=\log(1/s)$ and $D-D_A=-\log(1-a+as)$, forcing $C(P)\ge \log(1/s)/[-\log(1-a+as)]-1$ by \eqref{eq:visible-test}.
+
+(3) For $n=2,m=1$, rearranging \eqref{eq:visible-test} gives $\frac{1+c w_A}{1+c}D_A + \frac{1+c w_B}{1+c}D_B \le D$. As $w_A+w_B=1$ ranges over $[0,1]^2$, the pair $(\lambda,\mu)=(\frac{1+c w_A}{1+c},\frac{1+c w_B}{1+c})$ sweeps the entire segment in $[0,1]^2$ of sum $\lambda+\mu = 1 + \frac{1}{1+c}$. Thus $C(P)\le c$ iff $M\ge 1+\frac{1}{1+c}$, i.e., $C(P)=\frac{1}{M-1}-1$. On the balanced binary channel $B=A\oplus\mathrm{Bern}(p)$, the Bonami--Beckner / hypercontractivity ribbon \cite{kamathantharam2012,agkn2014} has maximal diagonal exponent $\lambda=\mu=1/(1+\rho)$ with $\rho=1-2p$, so $M=2/(2-2p)=1/(1-p)$ and $C(P)=\frac{1}{p/(1-p)}-1=(1-2p)/p$.
+\end{proof}
+
+\section{Quantitative Scaling on Cycles and Small-Noise Binary Sources}\label{sec:asymptotics}
+
+Even when $C(P)<\infty$ on every fixed finite law, the constant $C(P)$ can grow rapidly with alphabet size or noise level, and the ratio $R_{\mathrm{det}}/R_{\mathrm{sto}}$ at a fixed separation target exhibits sharp scaling laws. For $n=2,m=1$ with $E=(X,B)$, write the separation gain as $G(W):=I(X;B)-I(X;B\mid W)$, and write $R_s(d),R_d(d)$ for the infimal stochastic and deterministic redundancies at gain $G\ge d$ (equivalently separation cap $\varepsilon=I(X;B)-d$). Define $F_d(r):=\sup\{G(Z): r_{\mathrm{det}}(Z)\le r\}$.
+
+\begin{proposition}[Alternating cycle, small-noise binary channel, and general deletion budgets]\label{prop:asymptotics}
+\leavevmode
+\begin{enumerate}[leftmargin=1.5em]
+\item \textbf{$2N$-edge alternating cycle.} Let $X\sim\mathrm{Unif}(\mathbb{Z}_N)$ and $B=X+U\pmod N$ for an independent fair bit $U$. For any target $d_N\to d\in(0,\log 2)$,
+\[
+R_d(d_N) = \frac{\log 2}{N}\quad(\text{for all large }N),\qquad
+R_s(d_N) \sim \frac{A(d)}{8N^2},\qquad
+\frac{R_d(d_N)}{R_s(d_N)} \sim \frac{8\log 2}{A(d)}\,N,
+\]
+where $A(d):=\min\bigl\{\int_0^1 f'^2 : f\ge 0\text{ periodic},\;\int_0^1 f^2=1,\;\int_0^1 f^2\log f^2=d\bigr\}$ is attained by a unique positive periodic orbit of $y''+y\log y^2=0$ up to translation. Uniformly for $0<Nr<\log 2$, $F_d(r)=[h^{-1}(Nr)/N][\log(N/2)+O(h^{-1}(Nr))]$. Over all separation targets simultaneously on this cycle, the exact price is $C_N = 4N^2/\pi^2 + O(\log N)$.
+\item \textbf{Small-noise binary channel.} For $X\sim\mathrm{Bern}(1/2)$ and $B=X\oplus\mathrm{Bern}(p)$ as $p\downarrow 0$ with $d_p\sim ap$ ($a>0$ fixed),
+\[
+R_s(d_p) \sim a p^2, \qquad R_d(d_p) \sim \min\!\left(\frac{a}{\log 2},\frac{1}{2}\right) p\log\frac{1}{p},
+\]
+and $F_d(r)\sim (\log 2)\,h^{-1}(2r)/2$ for $0<r<h(p)/2$.
+\item \textbf{Arbitrary deletion budget $1\le m<n$.} Choosing integers $1\le k,\ell\le m$ with $m<k+\ell\le n$ and placing $k$ copies of $X$, $\ell$ copies of $B$, and $n-k-\ell$ constants preserves both redundancy costs while scaling the separation gain by $b=k+\ell-1$: $G_n=bG+O_n(r_{\mathrm{sto}})$, transferring both scaling laws to every $(n,m)$ with $d$ replaced by $d/b$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+(1) \emph{Deterministic cut threshold.} Write $M=2N$ for the alternating cycle of edges. If $Nr_{\mathrm{det}}\le Nr<\log 2$, at each vertex $i$ the modal disagreement $e_i$ satisfies $h(e_i)\le H(u_i)$ and $e_i<1/2$; concavity of $h$ on $[0,x]$ with $x=h^{-1}(Nr)$ yields $\sum e_i\le x$ on each parity, so endpoint modal predictions disagree on at most $2x/N<1/N$ of edges. Since every nonconstant cyclic labelling has at least two cuts (mass $\ge 1/N$), all modes equal one label $w_0$ with exception mass $q\le x/N$. Exceptional posteriors contribute at most $q\log(N/2)$ to $G$, while the default posterior contributes at most $\chi^2(Q\|P)\le Mq^2/(1-q)^2=O(Nq^2)$. Tagging one edge with probability $2x$ matches this bound, giving $F_d(r)=[h^{-1}(Nr)/N][\log(N/2)+O(h^{-1}(Nr))]$. At $r=(\log 2)/N$, coloring a consecutive block of odd length nearest $N$ red and the rest blue puts one cut on each parity, costing exactly $(\log 2)/N$ per side with gain $\to\log 2$.
+
+\emph{Stochastic variational limit.} On an edge with law $q$ and endpoint laws $u,v$, convexity gives $\frac{1}{2}[\KL(q\|u)+\KL(q\|v)]\ge -\log\sum\sqrt{uv}\ge 1-\sum\sqrt{uv}$. Putting $f_i=\sqrt{u_i(w)/p_w}$ for each label $w$ yields $\sum_w p_w K_M(f)\le 2M^2 S$ and $\sum_w p_w D_M(f)=G+S$, where $K_M=M\sum(f_{i+1}-f_i)^2$ and $D_M=\mathrm{avg}\,f_i^2\log f_i^2$. Piecewise-linear interpolation $g$ satisfies $D_M\le \int g^2\log g^2 + \frac{6+2\log M}{12M^2}K_M$, uniformly in alphabet size. Passing to the Legendre dual $L(\lambda)=\sup_f\{\lambda\int f^2\log f^2 - \int f'^2\}$ gives $2M^2 r_s\ge A(d)-o(1)$. Conversely, sampling a smooth positive optimizer $f^2$ at the $M$ sites and outputting a cyclic shift achieves $M^2 S\to K(f)/2$ and $G\to d'$.
+
+\emph{Oscillator uniqueness and simultaneous price.} The sharp circle log-Sobolev inequality \cite{ghang2014} gives $\int f'^2\ge 2\pi^2\int f^2\log f^2$, so $L(\lambda)>0$ for $\lambda>2\pi^2$. The Euler--Lagrange equation rescales to $y''+y\log y^2=0$ with potential $V(y)=(y^2\log y^2-y^2)/2$ and energy $y'^2/2+V(y)=e$. Setting $z=\mathrm{sign}(y-1)\sqrt{2V(y)+1}$ and $y=Y(z)$, the period $T(R)=2\int_0^{\pi/2}[Y'(R\sin\theta)+Y'(-R\sin\theta)]\,d\theta$ ($R=\sqrt{2e+1}$) increases strictly with $R$ because $4y^4(\log y)^4 Q''(y)$ (where $Q=(V+1/2)/(V')^2$) has strictly positive Taylor coefficients from degree $4$ onward for both signs of $\log y$. Hence each $\lambda>2\pi^2$ has a unique maximizing orbit up to translation and $A(d)=\lambda d - L(\lambda)$ is exact. For the simultaneous price across all targets, setting $\lambda=2\pi^2$ ($L=0$) gives $G\le (M^2/\pi^2+O(\log M))r_s$, while a small-amplitude cosine perturbation $\delta\cos(2\pi i/M)$ gives $G/r_s\to 1/\sin^2(\pi/M)-2=4N^2/\pi^2+O(1)$.
+
+(2) By binary hypercontractivity (Theorem~\ref{thm:visible}(3)), $r_s\ge pG/(1-2p)$; putting signed biases $\pm\delta$ on the diagonal cells with $\delta^2\approx ap/2$ achieves $r_s=2p(1-p)\delta^2+O(p\delta^4)\sim ap^2$. For $r<h(p)/2$, modal disagreement across $(X,B)$ is strictly below $p$, forcing a common constant mode with exception mass $q\le h^{-1}(2r)/2$ and $G\le q\log 2+O(q^2)$, attained by tagging cell $(0,0)$ with probability $2q/(1-p)$.
+
+(3) Under the $(k,\ell)$ replication, any $m$-deletion can erase either the $X$-block or the $B$-block but never both, preserving both $\rsto$ and $\rdet$, while $G_n=k I(X;W)+\ell I(B;W)-I(X,B;W)=(k+\ell-1)G+O_n(\rsto)$.
+\end{proof}
+
+At the cosine witness $\Prb(W=1\mid X)=\frac{1}{2}+\frac{1}{4}\cos(2\pi X/N)$, the limiting gain is $d=1-s+\log((1+s)/2)\approx 0.0646381320$ with $s=\sqrt{3}/2$, and the witness cost is $\pi^2(1-s)/(2N^2)\approx 0.661138132/N^2$. Numerical quadrature of the exact oscillator orbit (verified in \texttt{verify\_numbers.py}) yields the values in Table~\ref{tab:cycle}, giving the linear ratio $R_d(d_N)/R_s(d_N)\sim 4.29758\,N$.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{@{}lc@{}}
+\toprule
+Quantity (at cosine-witness gain $d=1-\frac{\sqrt{3}}{2}+\log\frac{1+\sqrt{3}/2}{2}$) & Value \\
+\midrule
+Limiting separation gain $d$ & $0.0646381320$ nats \\
+Oscillator turning points $(a,b)$ & $(0.733552912,\,1.244199116)$ \\
+Oscillator period $T=\sqrt{\lambda}$ & $4.493917965$ \\
+Cosine witness scaled cost $N^2 S_{\cos} = \pi^2(1-\sqrt{3}/2)/2$ & $0.661138132$ \\
+Optimal scaled stochastic cost $N^2 R_s(d_N)\to A(d)/8$ & $0.161287776$ \\
+Asymptotic deterministic-to-stochastic ratio $R_d(d_N)/R_s(d_N)$ & $4.29758\,N$ \\
+Simultaneous price over all targets $C_N$ & $4N^2/\pi^2 + O(\log N)$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact quadrature parameters for the $2N$-edge alternating cycle at the cosine-witness gain, verified in \texttt{verify\_numbers.py}.}
+\label{tab:cycle}
+\end{table}
+
+\section{Relation to Prior Work, Scope, and Limitations}\label{sec:limitations}
+
+\paragraph{Proportional slack versus combined error.}
+Our refutation (Theorem~\ref{thm:five-state}) resolves the proportional-slack conjecture of MAIS Issue~\#18 \cite{benson2026issue18}. It is completely consistent with the positive combined-error theorems of Lorell \cite{lorell2025redux} ($n=2$) and Benson \cite{benson2026repo} ($n\ge 3,1\le m\le n-1$), which prove $\inf_{Z=\Gamma(X)}[\TC(X\mid Z)+\rdet(Z)]\le C(n,m)\inf_Y[\TC(X\mid Y)+\rsto(Y)]$. The essential difference is the baseline separation budget $\varepsilon$: a combined-error theorem is free to spend $O(\varepsilon)$ extra separation or deterministic redundancy even when $\Rsto(\varepsilon)=0$, whereas \eqref{eq:conjecture} demands that the entire extra cost scale strictly with $\Rsto(\varepsilon)$. Operationally, when an audit requires independent observers to \emph{reproduce} the same latent label rather than merely agree on its conditional probabilities, private randomness at zero stochastic redundancy can achieve strictly tighter conditional total correlation than any reproducible label.
+
+\paragraph{Connection to common information and hypercontractivity.}
+For $n=2,m=1$, the triple $(\TC(X\mid Y),I(X_2;Y\mid X_1),I(X_1;Y\mid X_2))$ parametrizes the Prabhakaran--Prabhakaran tension region \cite{prabhakaran2014}, interpolating between the G\'acs--K\"orner common part \cite{gacskorner1973,witsenhausen1975} and Wyner common information \cite{wyner1975}. Theorem~\ref{thm:dilution} shows that the deterministic comparison price $C(P)$ equals the sharpest supporting slope at the G\'acs--K\"orner endpoint even when $Z$ is allowed private randomness, and Theorem~\ref{thm:visible} identifies that slope with the hypercontractivity ribbon \cite{kamathantharam2012,agkn2014,beigigohari2015,beigigohari2016}. For $n\ge 3$, when connected components are invisible from individual sites, the zero-cost face itself separates stochastic channels from deterministic partitions (Theorem~\ref{thm:five-state} and Proposition~\ref{prop:minimality}).
+
+\paragraph{Scope and limitations.}
+All theorems assume finite discrete random variables and finite output alphabets, measured in exact Shannon entropy and mutual information (nats). Sample complexity for estimating $\TC$ or redundancy from finite observations is outside our scope. As recorded in Table~\ref{tab:proof-map}, Lean~4.33.0 (\texttt{--trust=0}) mechanizes Theorem~\ref{thm:five-state} in full (all 88 declarations and 53 theorems in \texttt{LatentWitness.lean}, depending only on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}), while Propositions~\ref{prop:minimality}--\ref{prop:asymptotics} and Theorems~\ref{thm:dilution}--\ref{thm:visible} are proved analytically in the manuscript with numerical verification in \texttt{verify\_numbers.py}.
+
+{\raggedright
+\begin{thebibliography}{15}
+
+\bibitem{agkn2014}
+V.~Anantharam, A.~Gohari, S.~Kamath, and C.~Nair.
+\newblock On hypercontractivity and a data processing inequality.
+\newblock In \emph{Proceedings of the IEEE International Symposium on Information Theory (ISIT)}, pp.~3022--3026, 2014.
+\newblock \href{https://doi.org/10.1109/isit.2014.6875389}{doi:10.1109/isit.2014.6875389}.
+
+\bibitem{beigigohari2015}
+S.~Beigi and A.~Gohari.
+\newblock On the duality of additivity and tensorization.
+\newblock \href{https://arxiv.org/abs/1502.00827}{arXiv:1502.00827}, 2015.
+
+\bibitem{beigigohari2016}
+S.~Beigi and A.~Gohari.
+\newblock Phi-entropic measures of correlation.
+\newblock \href{https://arxiv.org/abs/1611.01335}{arXiv:1611.01335}, 2016.
+
+\bibitem{benson2026issue18}
+S.~Benson.
+\newblock Proposed problem: ($\exists$ Stochastic Natural Latent) Implies ($\exists$ Deterministic Natural Latent)?
+\newblock \emph{Math for AI Safety (MAIS) Issue \#18}, August 2026.
+\newblock \url{https://github.com/Math-for-AI-Safety/MAIS/issues/18}.
+
+\bibitem{benson2026repo}
+S.~Benson.
+\newblock \texttt{general\_stoch\_to\_det}: Lean~4 proof of a combined-error stochastic-to-deterministic natural latent theorem.
+\newblock GitHub repository, 2026.
+\newblock \url{https://github.com/satchlj/general_stoch_to_det}.
+
+\bibitem{caputoparisi2021}
+P.~Caputo and D.~Parisi.
+\newblock Block factorization of the relative entropy via spatial mixing.
+\newblock \emph{Communications in Mathematical Physics} 388:793--818, 2021.
+\newblock \href{https://doi.org/10.1007/s00220-021-04237-1}{doi:10.1007/s00220-021-04237-1}.
+
+\bibitem{gacskorner1973}
+P.~G\'acs and J.~K\"orner.
+\newblock Common information is far less than mutual information.
+\newblock \emph{Problems of Control and Information Theory} 2(2):149--162, 1973.
+\newblock \url{https://www.cs.bu.edu/faculty/gacs/papers/commoninf.pdf}.
+
+\bibitem{ghang2014}
+W.~Ghang, Z.~Martin, and S.~Waruhiu.
+\newblock The sharp log-Sobolev inequality on a compact interval.
+\newblock \emph{Involve} 7(2):181--186, 2014.
+\newblock \href{https://arxiv.org/abs/1208.5548}{arXiv:1208.5548}.
+
+\bibitem{kamathantharam2012}
+S.~Kamath and V.~Anantharam.
+\newblock Non-interactive simulation of joint distributions: The Hirschfeld--Gebelein--R\'enyi maximal correlation and the hypercontractivity ribbon.
+\newblock In \emph{50th Annual Allerton Conference on Communication, Control, and Computing}, pp.~1057--1064, 2012.
+\newblock \href{https://doi.org/10.1109/allerton.2012.6483335}{doi:10.1109/allerton.2012.6483335}.
+
+\bibitem{lorell2025redux}
+D.~Lorell.
+\newblock Redux: Stochastic natural latent implies deterministic natural latent.
+\newblock LessWrong, 2025.
+\newblock \url{https://www.lesswrong.com/posts/TgboJpeN95bs84odk/redux-stochastic-natural-latent-implies-deterministic}.
+
+\bibitem{prabhakaran2014}
+V.~M. Prabhakaran and M.~M. Prabhakaran.
+\newblock Assisted common information with an application to secure two-party sampling.
+\newblock \emph{IEEE Transactions on Information Theory} 60(6):3413--3434, 2014.
+\newblock \href{https://doi.org/10.1109/tit.2014.2316011}{doi:10.1109/tit.2014.2316011}, \href{https://arxiv.org/abs/1206.1282}{arXiv:1206.1282}.
+
+\bibitem{watanabe1960}
+S.~Watanabe.
+\newblock Information theoretical analysis of multivariate correlation.
+\newblock \emph{IBM Journal of Research and Development} 4(1):66--82, 1960.
+\newblock \href{https://doi.org/10.1147/rd.41.0066}{doi:10.1147/rd.41.0066}.
+
+\bibitem{wentworth2025bounty}
+J.~Wentworth and D.~Lorell.
+\newblock \$500 bounty problem: Are approximately deterministic natural latents equivalent to approximately stochastic natural latents?
+\newblock LessWrong, April 2025.
+\newblock \url{https://www.lesswrong.com/posts/e9KwDDdAxborNSuCd/usd500-bounty-problem-are-approximately-deterministic}.
+
+\bibitem{witsenhausen1975}
+H.~S. Witsenhausen.
+\newblock On sequences of pairs of dependent random variables.
+\newblock \emph{SIAM Journal on Applied Mathematics} 28(1):100--113, 1975.
+\newblock \href{https://doi.org/10.1137/0128010}{doi:10.1137/0128010}.
+
+\bibitem{wyner1975}
+A.~D. Wyner.
+\newblock The common information of two dependent random variables.
+\newblock \emph{IEEE Transactions on Information Theory} 21(2):163--179, 1975.
+\newblock \href{https://doi.org/10.1109/TIT.1975.1055346}{doi:10.1109/TIT.1975.1055346}.
+
+\end{thebibliography}
+}
+
+\end{document}
